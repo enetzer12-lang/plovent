@@ -34,6 +34,7 @@
 
 ## Sessions (newest first)
 
+- [Session 2027-01-01 13:31 en borgo-handoff](sessions/2027-01-01-1331-en-borgo-handoff.md) (in-progress, 2027-01-01): Record Borgo playtest results and the remaining onboarding step `session`
 - [Session 2027-01-01 13:01 en borgo-valley](sessions/2027-01-01-1301-en-borgo-valley.md) (done, 2027-01-01): Expand Borgo to 500 m square with winding streets, varied density and surrounding countryside `session`
 - [Session 2027-01-01 11:46 en graphics](sessions/2027-01-01-1146-en-graphics.md) (done, 2027-01-01): Play as an animated courier on the rooftops of a rustic Italian market square. `session`
 - [Session 2027-01-01 11:30 en automatic-session-start](sessions/2027-01-01-1130-en-automatic-session-start.md) (done, 2027-01-01): Every new agent session starts with the session-start protocol, without anyone asking for it `session`
