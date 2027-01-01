@@ -13,7 +13,8 @@ namespace Game.Autoplay
     public static class GrappleRoutes
     {
         private static readonly Vector3 StreetStart = new(0f, 0.1f, -72f);
-        private static readonly Vector3 BelowBeam = new(0f, 0.1f, -45f);
+        // From here, a line to the first beam rises at 27 degrees.
+        private static readonly Vector3 BelowBeam = new(0f, 0.1f, -32f);
         private static readonly Vector3 FirstBeam = new(0f, 22f, 8.5f);
         private static readonly Vector3 GapStart = new(0f, 0.1f, 190f);
 
