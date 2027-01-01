@@ -43,4 +43,6 @@ Every hit cuts both lines and replaces the player's velocity. Nothing can hit th
 - **Buildings protect players from attacks,** because every attack needs a clear line to the body.
 - **The feet do not slide,** because the legs are drawn from the distance walked, not from time.
 
-**Not built yet:** sound, a strike animation for the courier, other kinds of creatures, and anything over a network.
+- **Creatures exist only in single player.** `OnlineMode` switches off the "Lanternbacks" and "Herd view" objects on the server and on every joined client, and back on when the player leaves. Otherwise each computer would run its own herd, with colliders that disagree with the server's. The herd waits while it is off, so its injuries stay. The strike button is already sent to the server, but does nothing there.
+
+**Not built yet:** creatures on the server, sound, a strike animation for the courier, and other kinds of creatures.

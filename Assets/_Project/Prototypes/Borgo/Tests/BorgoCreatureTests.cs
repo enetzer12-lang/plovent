@@ -3,6 +3,7 @@ using System.Collections;
 using System.Linq;
 using Game.Core;
 using Game.Gameplay;
+using Game.Modes;
 using Game.Presentation;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
@@ -214,6 +215,37 @@ namespace Game.Sandbox.Borgo.Tests
             CreatureState north = CreatureState.At(new Vector3(0f, 0f, 15f), 180f, creatures.Tuning);
             Assert.That(CreatureCombat.CanReach(north, open.Current, players.Tuning, players.World), Is.False);
             Assert.That(fired, Is.GreaterThan(0));
+        }
+
+        [UnityTest]
+        public IEnumerator CreaturesAreGoneOnline_AndReturnAfterwards()
+        {
+            var online = Object.FindAnyObjectByType<OnlineMode>();
+            SimulatedCreature creature = creatures.Creatures[0];
+            Vector3 body = creature.Current.ToWorld(CreatureShape.BodyCentre);
+            Assert.That(Physics.CheckSphere(body, 0.5f), Is.True, "The check must notice a creature.");
+
+            online.SwitchTo(true);
+            Assert.That(Physics.CheckSphere(body, 0.5f), Is.False, "Its collider is still there.");
+            Assert.That(Object.FindObjectsByType<CreatureSimulation>(), Is.Empty);
+            Assert.That(Object.FindObjectsByType<CreatureView>(), Is.Empty);
+            Assert.That(Object.FindObjectsByType<HerdView>(), Is.Empty);
+            Assert.That(Object.FindObjectsByType<CombatHud>(), Is.Empty);
+
+            // No server is connected, so the game notices by itself that the player is not online any more.
+            yield return null;
+            yield return null;
+            float stride = creature.Current.Stride;
+            Assert.That(Object.FindObjectsByType<CreatureView>().Length, Is.EqualTo(creatures.Creatures.Count));
+            Assert.That(Object.FindObjectsByType<CombatHud>().Length, Is.EqualTo(1));
+            Assert.That(Physics.CheckSphere(creature.Current.ToWorld(CreatureShape.BodyCentre), 0.5f), Is.True);
+            Assert.That(player.Current.Damage, Is.EqualTo(0f));
+            for (int i = 0; i < 50; i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+
+            Assert.That(creature.Current.Stride, Is.GreaterThan(stride), "It should walk again.");
         }
 
         private sealed class ScriptedCommands : ICommandSource
