@@ -20,6 +20,61 @@ namespace Game.Sandbox.Borgo.Tests
         public IEnumerator Unload() => stage.Unload();
 
         [UnityTest]
+        public IEnumerator HoldingStrikeDrawsBothBladesOnceThenSheathesThem()
+        {
+            yield return stage.Begin(CourierStage.Square, (_, _) => new PlayerCommand { Strike = true });
+            Transform belt = stage.Skin.rootBone.Find("Twin blades");
+            Transform left = belt.Find("Left hilt/Blade");
+            Transform right = belt.Find("Right hilt/Blade");
+            Assert.That(left.gameObject.activeSelf || right.gameObject.activeSelf, Is.False);
+
+            int draws = 0;
+            bool drawn = false;
+            float widest = 0, narrowest = float.MaxValue;
+            for (int frame = 0; frame < 60; frame++)
+            {
+                yield return null;
+                Assert.That(left.gameObject.activeSelf, Is.EqualTo(right.gameObject.activeSelf));
+                if (!drawn && left.gameObject.activeSelf) draws++;
+                drawn = left.gameObject.activeSelf;
+                if (!drawn || left.localScale.z < 1f) continue;
+                float gap = Vector3.Distance(left.position, right.position);
+                widest = Mathf.Max(widest, gap);
+                narrowest = Mathf.Min(narrowest, gap);
+            }
+
+            Assert.That(draws, Is.EqualTo(1));
+            Assert.That(widest - narrowest, Is.GreaterThan(0.6f), "The hands should sweep together.");
+            Assert.That(drawn, Is.False);
+            foreach (string side in new[] { "Left", "Right" })
+            {
+                Transform guard = belt.Find(side + " hilt");
+                Transform sheath = belt.Find(side + " sheath");
+                Assert.That(Vector3.Distance(guard.position, sheath.position), Is.LessThan(0.001f));
+                Assert.That(Quaternion.Angle(guard.rotation, sheath.rotation), Is.LessThan(0.1f));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ShootingAndSlashingInTheAirKeepsTheLineAttached()
+        {
+            yield return stage.Begin(CourierStage.Square, (t, s) => CourierStage.AimAt(Tower, s, new PlayerCommand
+            {
+                Yaw = 180, Move = Vector2.up, Jump = t > 0.3f, GrappleRight = t > 0.2f,
+                Fire = t > 0.6f, FireAim = Vector3.up, Strike = t > 0.72f
+            }));
+            // Check the shot before the strike, which can refill the launcher on contact.
+            for (int frame = 0; frame < 41; frame++) yield return null;
+            Assert.That(stage.Player.Current.DartsUsed, Is.EqualTo(1));
+            Assert.That(stage.Player.Current.Right.Attached && !stage.Player.Current.Grounded, Is.True);
+            for (int frame = 41; frame < 54; frame++) yield return null;
+            PlayerState state = stage.Player.Current;
+            Assert.That(state.Right.Attached && !state.Grounded, Is.True);
+            Assert.That(state.DartsUsed, Is.EqualTo(state.StrikeSpent ? 0 : 1));
+            Assert.That(stage.Skin.rootBone.Find("Twin blades/Right hilt/Blade").gameObject.activeSelf, Is.True);
+        }
+
+        [UnityTest]
         public IEnumerator PlantedFeetStandStillInARun()
         {
             yield return stage.Begin(CourierStage.Square, (_, _) => new PlayerCommand { Move = Vector2.right });
