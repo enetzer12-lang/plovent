@@ -21,6 +21,7 @@ namespace Game.Modes
         private const int BatchFrameRate = 60;
 
         private readonly Dictionary<IOnlinePlayer, (SimulatedPlayer Player, PlayerView View)> others = new();
+        private readonly Dictionary<IOnlinePlayer, (PlayerState Previous, PlayerState Current, float At)> steps = new();
         private readonly List<IOnlinePlayer> gone = new();
 
         private PrototypeSession session;
@@ -136,12 +137,35 @@ namespace Game.Modes
 
             foreach (IOnlinePlayer player in network.Players)
             {
-                PlayerState state = player.State;
-                state.Position = player.DrawnPosition;
-                session.Simulation.Show(player == own ? session.Player : Other(player), state);
+                (PlayerState previous, PlayerState current) = LastSteps(player);
+                session.Simulation.Show(player == own ? session.Player : Other(player), previous, current, player.DrawnPosition);
             }
 
             RemoveGone();
+        }
+
+        /// <summary>
+        /// Remembers the step before the current one. Most frames bring no new step. A player whose state
+        /// stays the same for longer is standing still, so then both steps are equal.
+        /// </summary>
+        private (PlayerState Previous, PlayerState Current) LastSteps(IOnlinePlayer player)
+        {
+            PlayerState state = player.State;
+            if (!steps.TryGetValue(player, out (PlayerState Previous, PlayerState Current, float At) last))
+            {
+                last = (state, state, Time.time);
+            }
+            else if (state.Position != last.Current.Position || state.Velocity != last.Current.Velocity)
+            {
+                last = (last.Current, state, Time.time);
+            }
+            else if (Time.time - last.At > 2f * Time.fixedDeltaTime)
+            {
+                last = (state, state, last.At);
+            }
+
+            steps[player] = last;
+            return (last.Previous, last.Current);
         }
 
         /// <summary>Hands the movement over to the network, or takes it back.</summary>
@@ -167,7 +191,7 @@ namespace Game.Modes
                 ownView = ownView ? ownView : FindAnyObjectByType<PlayerView>();
                 other.Player = session.Simulation.AddPlayer(null, player.DrawnPosition);
                 other.View = Instantiate(ownView);
-                other.View.Bind(other.Player);
+                other.View.Bind(other.Player, session.Simulation);
                 others.Add(player, other);
             }
 
@@ -190,6 +214,14 @@ namespace Game.Modes
                 session.Simulation.RemovePlayer(others[player].Player);
                 Destroy(others[player].View.gameObject);
                 others.Remove(player);
+            }
+
+            if (steps.Count > network.Players.Count)
+            {
+                foreach (IOnlinePlayer player in steps.Keys.Where(player => !network.Players.Contains(player)).ToArray())
+                {
+                    steps.Remove(player);
+                }
             }
         }
 

@@ -66,10 +66,16 @@ namespace Game.Gameplay
             player.Previous = player.Current = PlayerState.At(position);
         }
 
-        /// <summary>Shows a state that was stepped elsewhere, such as by the network. Switch this component off first.</summary>
-        public void Show(SimulatedPlayer player, in PlayerState state)
+        /// <summary>
+        /// Shows a player who was stepped elsewhere, such as by the network, at a position that is already
+        /// smoothed between two steps. Switch this component off first.
+        /// </summary>
+        /// <param name="previous">The step before the current one. Animations read the acceleration from the two.</param>
+        public void Show(SimulatedPlayer player, PlayerState previous, PlayerState current, Vector3 position)
         {
-            player.Previous = player.Current = state;
+            previous.Position = current.Position = position;
+            player.Previous = previous;
+            player.Current = current;
         }
 
         /// <summary>Steps any player by these rules. Returns false if they were put back at their spawn point.</summary>

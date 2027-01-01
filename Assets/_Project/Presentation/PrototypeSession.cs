@@ -32,7 +32,7 @@ namespace Game.Presentation
         {
             Player = simulation.AddPlayer(input, spawnPoint.position);
             input.Bind(simulation, Player, followCamera.transform);
-            view.Bind(Player);
+            view.Bind(Player, simulation);
             followCamera.Bind(simulation, Player, input);
             hud.Bind(simulation, Player, input);
             CaptureMouse(true);

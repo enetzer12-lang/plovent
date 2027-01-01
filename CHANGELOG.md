@@ -4,6 +4,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+## [0.2.0] - 2027-01-01
+
+The courier now moves like a person. The controls and the city are the same as in 0.1.0.
+
+### Changed
+
+- The courier moves like a person: feet stay planted in a run, and jumping, falling, landing, sliding, swinging, reeling in and hanging on a wall each look different.
+
 ## [0.1.0] - 2027-01-01
 
 The first version to share: a single-player movement prototype, without creatures or goals yet.

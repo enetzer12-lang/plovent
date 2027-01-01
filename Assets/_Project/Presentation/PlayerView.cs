@@ -18,15 +18,18 @@ namespace Game.Presentation
         [SerializeField, Tooltip("How long a fired line takes to reach its anchor. Visual only.")] private float shotTime = 0.07f;
 
         private SimulatedPlayer player;
-
-        public SimulatedPlayer Player => player;
-
+        private PlayerSimulation simulation;
+        private MovementTuning defaultTuning;
+        private IBodyPose pose;
         private float leftShot;
         private float rightShot;
 
-        public void Bind(SimulatedPlayer ownPlayer)
+        /// <param name="ownSimulation">Lets a jointed body find the ground under its feet. Optional.</param>
+        public void Bind(SimulatedPlayer ownPlayer, PlayerSimulation ownSimulation = null)
         {
             player = ownPlayer;
+            simulation = ownSimulation;
+            pose = GetComponentInChildren<IBodyPose>();
         }
 
         private void LateUpdate()
@@ -42,6 +45,12 @@ namespace Game.Presentation
             // Lean around the middle of the body. Around the feet, the whole body would swing sideways.
             Vector3 centre = Vector3.up * centreHeight;
             transform.position = player.DrawnPosition(PlayerSimulation.DrawBlend) + centre - transform.rotation * centre;
+            if (pose != null)
+            {
+                MovementTuning tuning = simulation != null ? simulation.Tuning : defaultTuning ??= new MovementTuning();
+                pose.Pose(player, tuning, simulation != null ? simulation.World : null, PlayerSimulation.DrawBlend, Time.deltaTime);
+            }
+
             DrawLine(leftLine, leftHand, state.Left, ref leftShot);
             DrawLine(rightLine, rightHand, state.Right, ref rightShot);
         }
@@ -57,7 +66,8 @@ namespace Game.Presentation
                 heading = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
             }
 
-            float lean = state.Grounded ? 0f : maxLean * Mathf.Clamp01(state.Velocity.magnitude / 30f);
+            // A jointed body leans by itself, from the hips.
+            float lean = pose != null || state.Grounded ? 0f : maxLean * Mathf.Clamp01(state.Velocity.magnitude / 30f);
             Quaternion target = Quaternion.LookRotation(heading, Vector3.up) * Quaternion.Euler(lean, 0f, 0f);
             transform.rotation = Quaternion.Slerp(transform.rotation, target, 1f - Mathf.Exp(-turnSpeed * Time.deltaTime));
         }
