@@ -18,7 +18,7 @@ namespace Game.Presentation
         private GUIStyle notice;
         private Texture2D vignette;
 
-        public float HealthOpacity { get; private set; }
+        public bool ShowingHealth => isActiveAndEnabled && view != null && !session.MenuOpen;
         public SimulatedCreature Target { get; private set; }
 
         private void OnEnable()
@@ -30,7 +30,7 @@ namespace Game.Presentation
         {
             creatures.Happened -= Note;
             Target = null;
-            HealthOpacity = recentHealth = hitUntil = knockedOutUntil = 0f;
+            recentHealth = hitUntil = knockedOutUntil = 0f;
         }
 
         private void OnDestroy()
@@ -69,7 +69,6 @@ namespace Game.Presentation
             }
 
             view ??= session.ViewCamera.GetComponent<Camera>();
-            bool danger = false;
             SimulatedCreature best = null;
             float bestScore = float.NegativeInfinity;
             PlayerState player = session.Player.Current;
@@ -83,14 +82,11 @@ namespace Game.Presentation
                     continue;
                 }
 
-                bool attacking = CreatureMotor.IsWindingUp(state, creatures.Tuning);
-                danger |= attacking;
                 if (!held && !CreatureCombat.CanReach(state, player, session.Simulation.Tuning, session.Simulation.World))
                 {
                     continue;
                 }
 
-                danger = true;
                 Vector3 centre = state.ToWorld(CreatureShape.BodyCentre);
                 Vector3 screen = view.WorldToViewportPoint(centre);
                 if (screen.z <= 0f || screen.x < 0f || screen.x > 1f || screen.y < 0f || screen.y > 1f)
@@ -109,14 +105,12 @@ namespace Game.Presentation
             }
 
             Target = best;
-            HealthOpacity = danger || Health < 1f || Time.time < knockedOutUntil
-                ? 1f : Mathf.MoveTowards(HealthOpacity, 0f, Time.deltaTime * 2f);
             recentHealth = Mathf.Max(Health, Mathf.MoveTowards(recentHealth, Health, Time.deltaTime * 0.58f));
         }
 
         private void OnGUI()
         {
-            if (view == null || session.MenuOpen || Event.current.type != EventType.Repaint)
+            if (!ShowingHealth || Event.current.type != EventType.Repaint)
             {
                 return;
             }
@@ -185,22 +179,17 @@ namespace Game.Presentation
 
         private void DrawHealth(Vector2 size)
         {
-            if (HealthOpacity <= 0f)
-            {
-                return;
-            }
-
-            Color saved = GUI.color;
             float flash = Mathf.Clamp01((hitUntil - Time.time) * 2.2f);
             bool critical = Health <= 0.3f;
             if (flash > 0f || critical)
             {
                 vignette ??= MakeVignette();
+                Color saved = GUI.color;
                 GUI.color = new Color(0.64f, 0.1f, 0.06f, Mathf.Max(flash * 0.82f, critical ? 0.38f : 0f));
                 GUI.DrawTexture(new Rect(Vector2.zero, size), vignette);
+                GUI.color = saved;
             }
 
-            GUI.color = new Color(1f, 1f, 1f, HealthOpacity);
             Color fill = critical ? HudInk.Alarm : HudInk.Ivory;
             var centre = new Vector2(88f, size.y - 80f);
             HudInk.Bar(new Rect(108f, centre.y - 8f, 260f, 16f), Health, fill, recentHealth);
@@ -214,8 +203,6 @@ namespace Game.Presentation
                 HudInk.Fill(area, HudInk.Ink);
                 GUI.Label(area, "Knocked out", notice);
             }
-
-            GUI.color = saved;
         }
 
         private static Texture2D MakeVignette()

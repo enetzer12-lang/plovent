@@ -291,6 +291,7 @@ namespace Game.Modes
             }
         }
 
+        private const float MenuScale = 0.8f;
         private static readonly Color Paper = new Color32(248, 240, 218, 255);
         private static readonly Color Gold = new Color32(237, 210, 158, 255);
         private static readonly Color Rule = new Color32(211, 214, 195, 44);
@@ -325,13 +326,13 @@ namespace Game.Modes
             field ??= new GUIStyle(GUI.skin.textField) { fontSize = 26, alignment = TextAnchor.MiddleLeft };
             shade ??= MakeShade();
             Matrix4x4 saved = GUI.matrix;
-            float scale = Mathf.Min(Screen.height / 1080f, Screen.width / 860f);
+            float scale = MenuScale * Mathf.Min(Screen.height / 1080f, Screen.width / 860f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             float width = Screen.width / scale;
             float height = Screen.height / scale;
             float left = Mathf.Min(width * 0.06f, 116f);
             float top = (height - 890f) * 0.5f;
-            GUI.DrawTexture(new Rect(0f, 0f, Mathf.Max(width, 1680f), height), shade);
+            GUI.DrawTexture(new Rect(0f, 0f, Mathf.Max(width, 1680f / MenuScale), height), shade);
             GUI.BeginGroup(new Rect(left, top, 640f, 900f));
             GUI.Label(new Rect(0f, 0f, 160f, 36f), creatures.Count > 0 ? "B O R G O" : "G R A P P L E", key);
             Tint(new Rect(175f, 17f, 465f, 2f), Rule);
@@ -455,7 +456,7 @@ namespace Game.Modes
             var texture = new Texture2D(128, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
             for (int x = 0; x < texture.width; x++)
             {
-                float opacity = Mathf.SmoothStep(0.96f, 0.16f, (x / 127f - 0.44f) / 0.35f);
+                float opacity = Mathf.SmoothStep(0.96f, 0.16f, (x / 127f / MenuScale - 0.44f) / 0.35f);
                 texture.SetPixel(x, 0, new Color(0.04f, 0.11f, 0.13f, opacity));
             }
 

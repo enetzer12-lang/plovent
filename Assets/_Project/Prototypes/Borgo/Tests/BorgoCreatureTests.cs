@@ -249,7 +249,7 @@ namespace Game.Sandbox.Borgo.Tests
         }
 
         [UnityTest]
-        public IEnumerator CombatHudTracksTheFightAndFadesWhenSafe()
+        public IEnumerator CombatHudKeepsPlayerHealthVisibleAfterTheFight()
         {
             var hud = Object.FindAnyObjectByType<CombatHud>();
             var camera = Object.FindAnyObjectByType<FollowCamera>();
@@ -264,16 +264,18 @@ namespace Game.Sandbox.Borgo.Tests
             yield return null;
 
             Assert.That(hud.Target, Is.SameAs(target));
-            Assert.That(hud.HealthOpacity, Is.EqualTo(1f));
+            Assert.That(hud.ShowingHealth, Is.True);
             camera.transform.Rotate(0f, 180f, 0f, Space.World);
             yield return null;
             yield return null;
             Assert.That(hud.Target, Is.Null, "An off-screen attacker must not have floating health bars.");
-            Assert.That(hud.HealthOpacity, Is.EqualTo(1f));
+            Assert.That(hud.ShowingHealth, Is.True);
 
             players.Place(player, new Vector3(0f, 250f, 0f));
             yield return new WaitForSeconds(0.7f);
-            Assert.That(hud.HealthOpacity, Is.Zero);
+            Assert.That(hud.Target, Is.Null);
+            Assert.That(player.Current.Damage, Is.Zero);
+            Assert.That(hud.ShowingHealth, Is.True, "Full health stays visible outside combat.");
         }
 
         private sealed class ScriptedCommands : ICommandSource
