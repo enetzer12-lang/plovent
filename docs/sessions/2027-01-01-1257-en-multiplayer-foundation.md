@@ -24,9 +24,9 @@ Set up the multiplayer foundation for up to 8 players per session
 
 ## Evidence
 
-- Unity 6000.7.1f1, run through `verify.run_tests`: EditMode 33/33 and PlayMode 13/13 passed.
+- Unity 6000.7.1f1, run through `verify.run_tests`: EditMode 33/33 and PlayMode 18/18 passed with Netcode installed and `main` merged.
 - `python tools/dev.py check` passed.
-- Not tested: anything over a network. No networking package is installed, and nothing uses the roster yet.
+- Not tested: anything over a network on this branch. Nothing uses Netcode or the roster yet.
 
 ## Decisions
 
