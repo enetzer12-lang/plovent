@@ -29,7 +29,7 @@ Set up the multiplayer foundation for up to 8 players per session
 
 ## Decisions
 
-At most 8 players per session, set by `en`. The networking package is still open: [0005](../decisions/0005-networking.md).
+At most 8 players per session, on a dedicated server that `en` hosts on Proxmox. Unity Netcode 7.3.0 is approved for the spike only; the final choice is still open: [0005](../decisions/0005-networking.md).
 
 ## Failed approaches
 
@@ -37,9 +37,9 @@ None.
 
 ## Open problems
 
-- The package for the spike and who hosts a session both need a human answer.
-- Unity creates `ProjectSettings/UIToolkitProjectSettings.asset` by itself. It is not committed here, and `verify` and `session start` stop while it is untracked.
+- Smart App Control in Windows blocks the unsigned DLLs that Unity's Burst compiler generates, in the Editor and in builds.
+- The pinned Editor has no Linux build support installed here, which a Linux server needs.
 
 ## Next step
 
-After a human approves the package, create a `spike/` branch, install `com.unity.netcode` 7.3.0 there and run `PlayerMotor.Step` from `PredictionUpdate` with two players.
+Create a `spike/` branch, install `com.unity.netcode` 7.3.0 there and run `PlayerMotor.Step` from `PredictionUpdate` with two players.

@@ -9,7 +9,7 @@ paths: [Assets/_Project/Networking/, Packages/manifest.json]
 
 # 0005: Networking solution
 
-**Status: open.** Do not install a networking package until this is accepted.
+**Status: open.** Do not install a networking package outside a `spike/` branch until this is accepted. On 2027-01-01 `en` approved Unity Netcode 7.3.0, with the Entities and Transport packages it needs, for the spike.
 
 **Context.** Grapple movement is fast, driven by physics, and depends on exact anchor points. Waiting for a server makes it feel slow, so each client must predict its own movement and correct small errors without visible jumps. This is the hardest technical risk in the project, and it shapes the movement system.
 
@@ -17,8 +17,8 @@ paths: [Assets/_Project/Networking/, Packages/manifest.json]
 
 1. Grapple physics that feels immediate at 100 ms or more of delay.
 2. Prediction and correction for swinging players, including near other players and moving creatures.
-3. Authority: who decides the truth, and how easily players can cheat.
-4. Hosting cost for a two-person team.
+3. Authority: **a dedicated server decides the truth**, chosen by `en` on 2027-01-01. Players never host.
+4. Hosting cost for a two-person team: `en` hosts the server on their own Proxmox machine, so the server has to build and run without a screen.
 5. Player count per session: **at most 8**, set by `en` on 2027-01-01. `SessionRoster.MaxPlayers` holds the number.
 
 ## Options
