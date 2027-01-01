@@ -20,7 +20,7 @@ MonoBehaviour:
   PhysicsRunMode: 4
   AutomaticStateReplication: 1
   ClientServerTickRate:
-    SimulationTickRate: 60
+    SimulationTickRate: 50
     PredictedFixedStepSimulationTickRatio: 1
     NetworkTickRate: 0
     MaxSimulationStepsPerFrame: 1
