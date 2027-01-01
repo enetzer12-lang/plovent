@@ -37,6 +37,7 @@ namespace Game.Gameplay
 
         private readonly List<SimulatedPlayer> players = new();
         private IWorldQuery world;
+        private int nextId;
 
         public MovementTuning Tuning => tuning;
         public IReadOnlyList<SimulatedPlayer> Players => players;
@@ -48,9 +49,15 @@ namespace Game.Gameplay
 
         public SimulatedPlayer AddPlayer(ICommandSource source, Vector3 spawnPoint)
         {
-            var player = new SimulatedPlayer(players.Count, source, spawnPoint);
+            var player = new SimulatedPlayer(nextId++, source, spawnPoint);
             players.Add(player);
             return player;
+        }
+
+        /// <summary>Takes a player out of the simulation. Their id is never used again.</summary>
+        public bool RemovePlayer(SimulatedPlayer player)
+        {
+            return players.Remove(player);
         }
 
         /// <summary>Puts a player somewhere else, standing still and with no lines attached.</summary>

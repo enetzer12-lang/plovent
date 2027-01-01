@@ -22,7 +22,7 @@
 - [0002: Assembly boundaries](decisions/0002-assembly-boundaries.md) (accepted, 2026-12-31): Which code assemblies exist and which ones may depend on which. `architecture assemblies`
 - [0003: Input becomes commands](decisions/0003-input-as-commands.md) (accepted, 2026-12-31): Players, AI and the network all drive the simulation through the same commands. `architecture input simulation`
 - [0004: Separate saves](decisions/0004-separate-saves.md) (accepted, 2026-12-31): Single-player saves and multiplayer persistence never share a format or storage. `architecture saves`
-- [0005: Networking solution](decisions/0005-networking.md) (open, 2026-12-31): Open. Compares networking options for fast grapple physics, and defines the spike that decides. `networking multiplayer grapple`
+- [0005: Networking solution](decisions/0005-networking.md) (open, 2027-01-01): Open. Compares networking options for fast grapple physics, and defines the spike that decides. `networking multiplayer grapple`
 - [0006: Merge on passing checks](decisions/0006-merge-on-checks.md) (accepted, 2026-12-31): Pull requests merge without human approval when two checks pass. `github workflow`
 - [0007: Public repository](decisions/0007-public-repository.md) (accepted, 2026-12-31): The repository is public for now, because GitHub then enforces the merge rules for free. `github workflow privacy`
 
@@ -34,6 +34,7 @@
 
 ## Sessions (newest first)
 
+- [Session 2027-01-01 12:57 en multiplayer-foundation](sessions/2027-01-01-1257-en-multiplayer-foundation.md) (in-progress, 2027-01-01): Set up the multiplayer foundation for up to 8 players per session `session`
 - [Session 2027-01-01 11:46 en graphics](sessions/2027-01-01-1146-en-graphics.md) (done, 2027-01-01): Play as an animated courier on the rooftops of a rustic Italian market square. `session`
 - [Session 2027-01-01 11:30 en automatic-session-start](sessions/2027-01-01-1130-en-automatic-session-start.md) (done, 2027-01-01): Every new agent session starts with the session-start protocol, without anyone asking for it `session`
 - [Session 2027-01-01 10:58 en playtest-tools](sessions/2027-01-01-1058-en-playtest-tools.md) (done, 2027-01-01): Add repeatable playtest and autoplay commands, so people can play while agents work and agents can measure changes `session`

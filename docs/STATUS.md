@@ -14,7 +14,7 @@ paths: []
 **Priorities**
 
 1. `lm` creates a GitHub account and follows the [onboarding guide](guides/onboarding.md).
-2. Set the number of players per session, then run the [networking spike](decisions/0005-networking.md) before movement counts as finished.
+2. Sessions hold at most 8 players. Run the [networking spike](decisions/0005-networking.md) before movement counts as finished; its package needs a human yes first.
 
 **Known breakage:** none.
 
