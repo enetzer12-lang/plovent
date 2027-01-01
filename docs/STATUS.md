@@ -9,12 +9,12 @@ paths: []
 
 # Project status
 
-**Milestone:** foundation. The repository, Unity project, tooling, docs and GitHub merge rules are in place. There is no gameplay yet.
+**Milestone:** foundation. The repository, Unity project, tooling, docs and GitHub merge rules are in place. The first gameplay is a grapple movement prototype: [how it works](knowledge/grapple-movement.md).
 
 **Priorities**
 
 1. `lm` creates a GitHub account and follows the [onboarding guide](guides/onboarding.md).
-2. First gameplay branch: a single-player grapple movement prototype in a grey-box scene.
+2. Play the grapple prototype and tune how it feels, before building anything on top of it.
 
 **Known breakage:** none.
 

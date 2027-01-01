@@ -1,0 +1,76 @@
+using Game.Core;
+using Game.Gameplay;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+
+namespace Game.Presentation
+{
+    /// <summary>Starts the movement prototype: one local player with an input, a body, a camera and a HUD.</summary>
+    public sealed class PrototypeSession : MonoBehaviour
+    {
+        [SerializeField] private PlayerSimulation simulation;
+        [SerializeField] private LocalPlayerInput input;
+        [SerializeField] private PlayerView view;
+        [SerializeField] private FollowCamera followCamera;
+        [SerializeField] private PrototypeHud hud;
+        [SerializeField] private Transform spawnPoint;
+
+        public SimulatedPlayer Player { get; private set; }
+
+        private void Start()
+        {
+            Player = simulation.AddPlayer(input, spawnPoint.position);
+            input.Bind(simulation, Player, followCamera.transform);
+            view.Bind(Player);
+            followCamera.Bind(simulation, Player, input);
+            hud.Bind(simulation, Player, input);
+            CaptureMouse(true);
+        }
+
+        private void Update()
+        {
+            Tune();
+            if (InputSystem.actions.FindAction("UI/Cancel").WasPressedThisFrame())
+            {
+                CaptureMouse(false);
+            }
+            else if (InputSystem.actions.FindAction("UI/Click").WasPressedThisFrame())
+            {
+                CaptureMouse(true);
+            }
+        }
+
+        /// <summary>Lets a playtester find the right feel without a new build.</summary>
+        private void Tune()
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null)
+            {
+                return;
+            }
+
+            MovementTuning tuning = simulation.Tuning;
+            tuning.SteerStrength = Adjust(tuning.SteerStrength, 0f, keyboard.leftBracketKey, keyboard.rightBracketKey);
+            tuning.MoveResponse = Adjust(tuning.MoveResponse, 0.1f, keyboard.minusKey, keyboard.equalsKey);
+        }
+
+        /// <summary>Changes a scale by 10% for each key press.</summary>
+        private static float Adjust(float value, float min, KeyControl less, KeyControl more)
+        {
+            int change = (more.wasPressedThisFrame ? 1 : 0) - (less.wasPressedThisFrame ? 1 : 0);
+            return change == 0 ? value : Mathf.Clamp(Mathf.Round(value * 10f + change) / 10f, min, 3f);
+        }
+
+        private void OnDisable()
+        {
+            CaptureMouse(false);
+        }
+
+        private static void CaptureMouse(bool captured)
+        {
+            Cursor.lockState = captured ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !captured;
+        }
+    }
+}
