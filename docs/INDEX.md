@@ -13,6 +13,7 @@
 - [Onboarding](guides/onboarding.md) (current, 2026-12-31): From a blank Windows computer to a first merged pull request. `setup onboarding`
 - [Packaging guide](guides/packaging.md) (current, 2027-01-01): How to make builds, and how players get one self-updating file from GitHub Releases. `build release`
 - [Playtesting guide](guides/playtesting.md) (current, 2027-01-01): How to play while agents change the code, and how agents measure their own changes. `playtest autoplay testing workflow`
+- [Multiplayer server guide](guides/server.md) (current, 2027-01-01): How to install, update, test and repair the dedicated multiplayer server. `multiplayer server release linux`
 - [Troubleshooting](guides/troubleshooting.md) (current, 2026-12-31): Symptoms, causes and fixes for common problems. `help errors`
 - [Unity guide](guides/unity.md) (current, 2026-12-31): Editor version, assets, scenes, LFS file types, and connecting agents to Unity. `unity assets lfs agents`
 

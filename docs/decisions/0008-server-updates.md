@@ -4,12 +4,12 @@ summary: The multiplayer server installs each release by itself, from the same c
 tags: [networking, multiplayer, release, server]
 status: accepted
 updated: 2027-01-01
-paths: [tools/devlib/release.py, tools/devlib/build.py]
+paths: [tools/devlib/release.py, tools/devlib/server.py, tools/server/]
 ---
 
 # 0008: Server updates
 
-**Status: accepted** by `en` on 2027-01-01, including the changes to `tools/` and the software on the server. Nothing here is built yet.
+**Status: accepted** by `en` on 2027-01-01, including the changes to `tools/` and the software on the server. How to use it: [server guide](../guides/server.md).
 
 **Context.** The server and every player simulate the same movement and the same map, so both must run the same version. Players already get each release [by themselves](../guides/packaging.md#the-one-file-players-download) when they start the game. The server has to follow at nearly the same time, or nobody can join.
 
@@ -26,7 +26,7 @@ paths: [tools/devlib/release.py, tools/devlib/build.py]
 3. It switches when nobody is playing. If people are playing, it warns them and switches after 15 minutes.
 4. It keeps the previous version. If the new one does not start properly, it goes back and logs why. Players with the new version then see that the server is not ready, until a fixed release is out.
 5. When joining, the game and the server compare versions. If they differ, the player reads what to do: restart the game to update it, or wait for the server.
-6. Saved player data lives outside the version folders, and is copied before each update.
+6. Saved player data will live outside the version folders, and be copied before each update. There is none yet.
 
 Unreleased versions run as a second server on another port, which a developer starts by hand.
 

@@ -95,6 +95,7 @@ namespace Game.Modes
             if (network.Serve(port, session.SpawnPoint, Version))
             {
                 Debug.Log($"[Server] version {Version} is ready on port {port}");
+                gameObject.AddComponent<ServerStatus>().Begin(network, Version, Argument("-state"), Argument("-notice"));
                 return;
             }
 
@@ -256,6 +257,12 @@ namespace Game.Modes
             {
                 GUI.Label(new Rect(Screen.width - 220f, 16f, 200f, 60f),
                     $"{network.Players.Count} of {SessionRoster.MaxPlayers} players\nping {network.Ping:0} ms", text);
+                if (network.RestartsIn is { } seconds)
+                {
+                    string when = seconds > 90f ? $"in {Mathf.CeilToInt(seconds / 60f)} minutes" : "in a moment";
+                    GUI.Label(new Rect(Screen.width / 2f - 260f, 16f, 520f, 60f),
+                        $"The server restarts {when} for an update. Restart the game afterwards.", text);
+                }
             }
 
             if (!MenuIsOpen)

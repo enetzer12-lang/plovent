@@ -48,6 +48,7 @@ namespace Game.Networking
         private float retryAt;
         private string lostBecause;
         private bool turnedAway;
+        private float? restartAt;
 
         public static NetworkSession Active { get; private set; }
 
@@ -66,6 +67,12 @@ namespace Game.Networking
         public int CorrectedTicks { get; internal set; }
         public float LargestCorrection { get; internal set; }
 #endif
+
+        /// <summary>People the server has let in. Only the server knows this.</summary>
+        public int PlayerCount => roster.Count;
+
+        /// <summary>Seconds until the server restarts for an update, or null if none is planned.</summary>
+        public float? RestartsIn => restartAt is { } at ? Mathf.Max(0f, at - Time.unscaledTime) : null;
 
         /// <summary>Round trip to the server in milliseconds.</summary>
         public float Ping => Phase == SessionPhase.Online ? Netcode.LocalConnection.RTT : 0f;
@@ -129,6 +136,12 @@ namespace Game.Networking
             Connect();
         }
 
+        /// <summary>Server only: tells every player when the server will restart.</summary>
+        public void AnnounceRestart(int seconds)
+        {
+            Netcode.RPC.Invoke(new RestartNotice { Seconds = seconds }, Netcode.AllConnections);
+        }
+
         /// <summary>Ends the session, whatever it is doing.</summary>
         public void End(string reason = "")
         {
@@ -141,6 +154,7 @@ namespace Game.Networking
 
             retryAt = 0f;
             lostBecause = null;
+            restartAt = null;
             Netcode.Shutdown();
             players.Clear();
         }
@@ -223,6 +237,11 @@ namespace Game.Networking
             }
             else if (Phase != SessionPhase.Offline)
             {
+                foreach (RestartNotice notice in Netcode.RPC.Query<RestartNotice>())
+                {
+                    restartAt = Time.unscaledTime + notice.Seconds;
+                }
+
                 foreach (SessionFull full in Netcode.RPC.Query<SessionFull>())
                 {
                     End($"The server is full: {full.MaxPlayers} players are already in.");
@@ -269,6 +288,7 @@ namespace Game.Networking
 
             // Netcode is still inside its own update here, so Update ends the session afterwards.
             lostBecause = otherVersion || (turnedAway && Phase == SessionPhase.Connecting) ? "The server runs another version. Restart the game to update it, or try again later."
+                : Phase == SessionPhase.Online && restartAt != null ? "The server is being updated. Restart the game to update it too."
                 : Phase == SessionPhase.Online ? "The connection to the server was lost."
                 : "The server does not answer.";
         }
