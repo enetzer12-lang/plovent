@@ -15,6 +15,7 @@ namespace Game.Gameplay
         private const float LeavingGroundSpeed = 0.5f;
         private const int MaxSlides = 5;
         private const int LineIterations = 4;
+        private const float MinSteerSpeed = 1f;
 
         public static PlayerState Step(PlayerState state, in PlayerCommand command, MovementTuning tuning,
             IWorldQuery world, float deltaTime)
@@ -44,18 +45,29 @@ namespace Game.Gameplay
             }
 
             bool reeling = command.Jump && state.AnyLineAttached;
+            float awayLeft = 0f;
+            float awayRight = 0f;
             if (state.Grounded && !reeling)
             {
                 AccelerateOnGround(ref state, wish, tuning, deltaTime);
             }
             else
             {
+                if (state.AnyLineAttached)
+                {
+                    Vector3 sideways = SidewaysInput(state, wish, tuning);
+                    awayLeft = SteeringAway(state.Left, state, sideways, tuning);
+                    awayRight = SteeringAway(state.Right, state, sideways, tuning);
+                    float turn = Mathf.Max(0f, sideways.magnitude - Mathf.Max(awayLeft, awayRight));
+                    TurnOnLine(ref state, wish, turn, tuning, deltaTime);
+                }
+
                 AccelerateInAir(ref state, wish, tuning, deltaTime);
             }
 
-            ShortenLine(ref state.Left, state, reeling, tuning, deltaTime);
-            ShortenLine(ref state.Right, state, reeling, tuning, deltaTime);
-            ApplyLines(ref state, tuning, deltaTime);
+            ShortenLine(ref state.Left, state, reeling, awayLeft, tuning, deltaTime);
+            ShortenLine(ref state.Right, state, reeling, awayRight, tuning, deltaTime);
+            ApplyLines(ref state, Mathf.Max(awayLeft, awayRight), tuning, deltaTime);
             state.Velocity = Vector3.ClampMagnitude(state.Velocity, tuning.MaxSpeed);
 
             Slide(ref state, world, deltaTime);
@@ -133,8 +145,40 @@ namespace Game.Gameplay
             state.Velocity += Vector3.down * (tuning.Gravity * deltaTime);
         }
 
-        private static void ShortenLine(ref GrappleLine line, in PlayerState state, bool reeling, MovementTuning tuning,
-            float deltaTime)
+        /// <summary>The part of the input across the flight direction, 0 to 1. It fades out at low speed.</summary>
+        private static Vector3 SidewaysInput(in PlayerState state, Vector3 wish, MovementTuning tuning)
+        {
+            Vector3 flat = Vector3.ProjectOnPlane(state.Velocity, Vector3.up);
+            float speed = flat.magnitude;
+            return speed < MinSteerSpeed
+                ? Vector3.zero
+                : Vector3.ProjectOnPlane(wish, flat / speed) * Mathf.Clamp01(speed / tuning.RunSpeed);
+        }
+
+        /// <summary>How much sideways input pulls against a line, 0 to 1.</summary>
+        private static float SteeringAway(in GrappleLine line, in PlayerState state, Vector3 sideways, MovementTuning tuning)
+        {
+            return line.Attached
+                ? Mathf.Clamp01(Vector3.Dot(sideways, (Chest(state, tuning) - line.Anchor).normalized))
+                : 0f;
+        }
+
+        /// <summary>Turns the flight direction towards the input without changing the speed.</summary>
+        private static void TurnOnLine(ref PlayerState state, Vector3 wish, float amount, MovementTuning tuning, float deltaTime)
+        {
+            if (amount <= 0f)
+            {
+                return;
+            }
+
+            var flat = new Vector3(state.Velocity.x, 0f, state.Velocity.z);
+            float radians = tuning.LineTurnAcceleration * amount * deltaTime / flat.magnitude;
+            Vector3 turned = Vector3.RotateTowards(flat, wish.normalized * flat.magnitude, radians, 0f);
+            state.Velocity = new Vector3(turned.x, state.Velocity.y, turned.z);
+        }
+
+        private static void ShortenLine(ref GrappleLine line, in PlayerState state, bool reeling, float away,
+            MovementTuning tuning, float deltaTime)
         {
             if (!line.Attached)
             {
@@ -146,14 +190,23 @@ namespace Game.Gameplay
             line.Length = Mathf.Max(tuning.MinLineLength, Mathf.Min(line.Length, distance));
 
             float target = reeling ? tuning.ReelSpeed : state.Grounded ? 0f : tuning.SwingReelSpeed;
-            line.ReelSpeed = Mathf.MoveTowards(line.ReelSpeed, target, tuning.ReelAcceleration * deltaTime);
+            float rate = tuning.ReelAcceleration;
+            if (away > 0f)
+            {
+                // A taut line cancels every push away from its anchor, so steering has to let some line out.
+                target = target * (1f - tuning.SteerReelCut * away) - tuning.SteerPayOutSpeed * away;
+                target = distance < tuning.MaxRange ? target : Mathf.Max(0f, target);
+                rate = tuning.SteerReelAcceleration;
+            }
+
+            line.ReelSpeed = Mathf.MoveTowards(line.ReelSpeed, target, rate * deltaTime);
 
             // Measured from the real distance, so a blocked player does not store up a huge pull.
             line.Length = Mathf.Max(tuning.MinLineLength, Mathf.Max(line.Length, distance) - line.ReelSpeed * deltaTime);
         }
 
         /// <summary>Bends the velocity so that the step ends inside the reach of every attached line.</summary>
-        private static void ApplyLines(ref PlayerState state, MovementTuning tuning, float deltaTime)
+        private static void ApplyLines(ref PlayerState state, float away, MovementTuning tuning, float deltaTime)
         {
             if (!state.AnyLineAttached)
             {
@@ -168,7 +221,16 @@ namespace Game.Gameplay
                 next = Constrain(state.Right, next);
             }
 
+            float speedBefore = state.Velocity.magnitude;
             state.Velocity = (next - chest) / deltaTime;
+
+            // Letting line out costs speed. Give it back, but never more than the player had.
+            float speed = state.Velocity.magnitude;
+            if (away > 0f && speed > MinSteerSpeed && speed < speedBefore)
+            {
+                float kept = Mathf.Min(speedBefore, speed + tuning.SteerMomentumKept * away * deltaTime);
+                state.Velocity *= kept / speed;
+            }
         }
 
         private static Vector3 Constrain(in GrappleLine line, Vector3 chest)

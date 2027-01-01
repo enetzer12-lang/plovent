@@ -125,11 +125,57 @@ namespace Game.Tests.EditMode
             Assert.That(reeled.Position.y, Is.GreaterThan(state.Position.y));
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void SteeringOnALine_WidensOrTightensTheCorner(bool reel)
+        {
+            (float freeTurn, float freeSpeed) = Corner(0f, reel);
+            (float awayTurn, float awaySpeed) = Corner(-1f, reel);
+
+            Assert.That(freeTurn, Is.GreaterThan(20f), "The line should pull the player around the corner.");
+            Assert.That(awayTurn, Is.InRange(freeTurn * 0.25f, freeTurn * 0.75f), "Steering away should widen the arc.");
+            Assert.That(awaySpeed, Is.GreaterThan(freeSpeed * 0.85f), "Steering away should keep momentum.");
+
+            // Compared early, before a reeled-in player has passed the anchor.
+            Assert.That(Corner(1f, reel, 20).turn, Is.GreaterThan(Corner(0f, reel, 20).turn * 1.1f));
+        }
+
         [Test]
         public void TheSameCommands_GiveExactlyTheSameResult()
         {
             Assert.That(RandomRun(7), Is.EqualTo(RandomRun(7)));
             Assert.That(RandomRun(7), Is.Not.EqualTo(RandomRun(8)));
+        }
+
+        /// <summary>
+        /// Flies past an anchor on the right while the view follows the flight. Returns how many degrees
+        /// the player turned to the right, and the final speed.
+        /// </summary>
+        private (float turn, float speed) Corner(float steer, bool reel, int steps = 50)
+        {
+            PlayerState state = Falling(new Vector3(0f, 15f, 0f), Vector3.forward * 30f);
+            state.Left = new GrappleLine { Attached = true, Anchor = new Vector3(20f, 23f, 25f), Length = 100f };
+            state.GrappleLeftHeld = true;
+            float turn = 0f;
+            for (int i = 0; i < steps; i++)
+            {
+                float heading = Heading(state);
+                state = Run(state, new PlayerCommand
+                {
+                    Move = new Vector2(steer, 0f),
+                    Yaw = heading,
+                    GrappleLeft = true,
+                    Jump = reel,
+                }, 1);
+                turn += Mathf.DeltaAngle(heading, Heading(state));
+            }
+
+            return (turn, state.Velocity.magnitude);
+        }
+
+        private static float Heading(in PlayerState state)
+        {
+            return Mathf.Atan2(state.Velocity.x, state.Velocity.z) * Mathf.Rad2Deg;
         }
 
         private PlayerState RandomRun(int seed)
