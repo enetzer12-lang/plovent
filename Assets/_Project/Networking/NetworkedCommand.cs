@@ -13,6 +13,7 @@ namespace Game.Networking
         public bool Jump;
         public bool GrappleLeft;
         public bool GrappleRight;
+        public bool Strike;
         public bool Respawn;
 
         public static NetworkedCommand From(in PlayerCommand command) => new()
@@ -23,6 +24,7 @@ namespace Game.Networking
             Jump = command.Jump,
             GrappleLeft = command.GrappleLeft,
             GrappleRight = command.GrappleRight,
+            Strike = command.Strike,
             Respawn = command.Respawn,
         };
 
@@ -34,6 +36,7 @@ namespace Game.Networking
             Jump = Jump,
             GrappleLeft = GrappleLeft,
             GrappleRight = GrappleRight,
+            Strike = Strike,
             Respawn = Respawn,
         };
 
@@ -44,6 +47,7 @@ namespace Game.Networking
             merged.Jump |= earlier.Jump;
             merged.GrappleLeft |= earlier.GrappleLeft;
             merged.GrappleRight |= earlier.GrappleRight;
+            merged.Strike |= earlier.Strike;
             merged.Respawn |= earlier.Respawn;
             return merged;
         }

@@ -25,6 +25,7 @@ namespace Game.Modes
         private readonly Dictionary<IOnlinePlayer, (SimulatedPlayer Player, PlayerView View)> others = new();
         private readonly Dictionary<IOnlinePlayer, (PlayerState Previous, PlayerState Current, float At)> steps = new();
         private readonly List<IOnlinePlayer> gone = new();
+        private readonly List<GameObject> creatures = new();
 
         private PrototypeSession session;
         private NetworkSession network;
@@ -57,6 +58,7 @@ namespace Game.Modes
         {
             session = ownSession;
             originalTuning = JsonUtility.ToJson(session.Simulation.Tuning);
+            FindCreatures();
             address = PlayerPrefs.GetString(AddressKey, "");
             password = PlayerPrefs.GetString(PasswordKey, "");
 
@@ -95,6 +97,7 @@ namespace Game.Modes
             // Nobody plays on the server, so the scene's own player never starts.
             session.enabled = false;
             session.Simulation.enabled = false;
+            ShowCreatures(false);
             ushort port = ushort.TryParse(Argument("-port"), out ushort chosen) ? chosen : NetworkSession.DefaultPort;
             string required = PasswordFromFile();
             if (required == "")
@@ -130,7 +133,8 @@ namespace Game.Modes
             PlayerState state = session.Player.Current;
             Debug.Log($"[Online] {network.Phase}, {network.Players.Count} players, ping {network.Ping:0} ms, "
                 + $"corrected {network.CorrectedTicks} of {network.ReplayedTicks} ticks, largest {network.LargestCorrection * 1000f:0.0} mm, "
-                + $"at {state.Position:0}, {state.Velocity.magnitude:0} m/s, {others.Count} others drawn");
+                + $"at {state.Position:0}, {state.Velocity.magnitude:0} m/s, {others.Count} others drawn, "
+                + $"{FindObjectsByType<CreatureView>().Length} creatures");
         }
 #else
         private static string Version => Application.version;
@@ -188,11 +192,12 @@ namespace Game.Modes
         }
 
         /// <summary>Hands the movement over to the network, or takes it back.</summary>
-        private void SwitchTo(bool nowOnline)
+        internal void SwitchTo(bool nowOnline)
         {
             online = nowOnline;
             session.Simulation.enabled = !online;
             session.AllowTuning = !online;
+            ShowCreatures(!online);
             if (online)
             {
                 JsonUtility.FromJsonOverwrite(originalTuning, session.Simulation.Tuning);
@@ -200,6 +205,27 @@ namespace Game.Modes
             else
             {
                 session.Simulation.Place(session.Player, session.SpawnPoint);
+            }
+        }
+
+        /// <summary>The objects that hold the creatures with their colliders, their visuals and the combat HUD.</summary>
+        private void FindCreatures()
+        {
+            foreach (Type part in new[] { typeof(CreatureSimulation), typeof(HerdView), typeof(CombatHud) })
+            {
+                creatures.AddRange(FindObjectsByType(part).Select(found => ((Component)found).gameObject));
+            }
+        }
+
+        /// <summary>
+        /// Creatures exist only in single player. Every computer would run its own herd, so their colliders
+        /// would disagree with the server's, and the network would overwrite what they do to players.
+        /// </summary>
+        private void ShowCreatures(bool shown)
+        {
+            foreach (GameObject part in creatures)
+            {
+                part.SetActive(shown);
             }
         }
 
@@ -265,7 +291,8 @@ namespace Game.Modes
             }
         }
 
-        private bool MenuIsOpen => !Application.isBatchMode && network.Phase != SessionPhase.Serving
+        /// <summary>The autopilot leaves the mouse free without wanting the menu, which would switch its controls off.</summary>
+        private bool MenuIsOpen => !Application.isBatchMode && !HasArgument("-autoplay") && network.Phase != SessionPhase.Serving
             && Application.isFocused && Cursor.lockState == CursorLockMode.None && session.Player != null;
 
         private void OnGUI()

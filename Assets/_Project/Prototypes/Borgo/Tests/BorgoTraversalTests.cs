@@ -27,6 +27,10 @@ namespace Game.Sandbox.Borgo.Tests
             simulation = session.GetComponent<PlayerSimulation>();
             player = session.Player;
             Assert.That(player, Is.Not.Null);
+
+            // These tests measure the city itself. Creatures walk about and would stand in the way.
+            Object.FindAnyObjectByType<CreatureSimulation>().gameObject.SetActive(false);
+            Physics.SyncTransforms();
         }
 
         [UnityTearDown]

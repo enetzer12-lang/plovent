@@ -23,6 +23,9 @@ namespace Game.Core
         public bool GrappleLeft;
         public bool GrappleRight;
 
+        /// <summary>Strikes at weak points within reach. The faster the player moves, the harder it hits.</summary>
+        public bool Strike;
+
         /// <summary>Returns the player to their spawn point.</summary>
         public bool Respawn;
     }

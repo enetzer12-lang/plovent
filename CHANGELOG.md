@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ### Added
 
+- Lanternbacks: five giant creatures that walk the streets of Borgo and hunt you. Press F to burst their glowing embers. They snap, stomp, shoot bolts and shake you off, and every ember you burst takes one of these abilities away. They are only in single player for now.
 - Online play for up to 8 people in Borgo. Press Esc, then enter the address and password of a server.
 
 ## [0.2.0] - 2027-01-01
