@@ -9,7 +9,8 @@ namespace Game.Networking
 {
     /// <summary>
     /// The herd of a multiplayer session. The server decides every step <see cref="LeadTicks"/> early, so that
-    /// it reaches the clients before they predict that step. Creatures are then in the same place for everyone.
+    /// it reaches the clients before they predict that step. Creatures are then in the same place for everyone,
+    /// and each player's fight with them is part of the movement that Netcode replays.
     /// </summary>
     public sealed class OnlineHerd
     {
@@ -22,14 +23,39 @@ namespace Game.Networking
         /// <summary>Like the simulation rate in Assets/NetcodeConfig.asset and the fixed time step.</summary>
         public const float TickTime = 0.02f;
 
+        /// <summary>How fast a player who grabs a creature is drawn next to it instead of in the past, per second.</summary>
+        private const float ShiftRate = 12f;
+
+        /// <summary>What a shot meets on its way, besides players.</summary>
+        private sealed class Flight
+        {
+            /// <summary>Its age when it hits the city or burns out.</summary>
+            public float End;
+
+            /// <summary>Server only: the step in which it hit somebody.</summary>
+            public uint SpentAt = uint.MaxValue;
+
+            /// <summary>Client only: it is not drawn any more.</summary>
+            public bool Gone;
+        }
+
         private readonly PlayerSimulation players;
         private readonly CreatureSimulation creatures;
         private readonly HerdTimeline timeline;
         private readonly List<NetworkedCreature> ghosts = new();
+        private readonly Dictionary<EmberShot, Flight> flights = new();
+        private readonly List<EmberShot> burnt = new();
         private readonly CreatureState[] before;
         private readonly CreatureState[] after;
         private readonly CreatureState[] posed;
+        private readonly int[] strikers;
         private uint preparedTick;
+
+        // Only for showing it on a client.
+        private readonly List<CombatEvent> noted = new();
+        private readonly List<EmberBolt> flying = new();
+        private readonly List<SimulatedPlayer> hunted = new();
+        private uint announced;
 
         internal OnlineHerd(PlayerSimulation players, CreatureSimulation creatures)
         {
@@ -40,15 +66,10 @@ namespace Game.Networking
             before = new CreatureState[size];
             after = new CreatureState[size];
             posed = new CreatureState[size];
+            strikers = new int[size];
         }
 
         public int Size => timeline.Count;
-
-#if DEVELOPMENT_BUILD || UNITY_EDITOR
-        /// <summary>Steps that a client had to guess, because the server's message was not there yet.</summary>
-        public int GuessedTicks { get; private set; }
-        public int PredictedTicks { get; private set; }
-#endif
 
         internal void Add(NetworkedCreature creature) => ghosts.Add(creature);
 
@@ -57,11 +78,16 @@ namespace Game.Networking
         internal void Clear()
         {
             timeline.Clear();
+            flights.Clear();
+            noted.Clear();
             preparedTick = 0;
+            announced = 0;
         }
 
+        // --- Simulation, on the server and in the prediction of a client -----------------------------
+
         /// <summary>
-        /// Call before a player moves. Every player asks, but only the first one in a step causes any work. The
+        /// Call before a player moves. On the server, only the first player in a step causes any work. The
         /// colliders then stand where the creatures were at the end of the step before, as in single player.
         /// </summary>
         /// <param name="ticks">Usually 1. More when the server or client is catching up.</param>
@@ -81,12 +107,54 @@ namespace Game.Networking
             else
             {
                 Receive();
+                PoseAt(start);
             }
 
-            PoseAt(start);
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
             Measure(tick, server);
 #endif
+        }
+
+        /// <summary>
+        /// Call after a player has moved: everything the herd does to them in this step, and their strike. The
+        /// order is the same as in <see cref="CreatureSimulation"/>.
+        /// </summary>
+        /// <param name="previous">The player before this step, or the same as the player if they were put back.</param>
+        internal void Meet(ref PlayerState player, PlayerState previous, NetworkedPlayer self, uint tick, uint ticks, float deltaTime)
+        {
+            if (Size == 0)
+            {
+                return;
+            }
+
+            CreatureTuning tuning = creatures.Tuning;
+            uint start = tick - ticks;
+            timeline.CopyTo(before, start);
+            CreatureContact.HoldOn(ref player, previous, before);
+            CreatureCombat.StepPlayer(ref player, previous.StrikeHeld, tuning, deltaTime);
+            for (uint step = start + 1; step <= tick; step++)
+            {
+                timeline.CopyTo(after, step);
+                MeetBolts(ref player, ref previous, self, step);
+                for (int i = 0; i < Size; i++)
+                {
+                    CreatureContact.Carry(ref player, i, before[i], after[i]);
+                    if (CreatureMotor.Lands(before[i], after[i], tuning)
+                        && CreatureContact.Touches(after[i], i, player, tuning, out float damage)
+                        && CreatureCombat.CanReach(after[i], player, players.Tuning, players.World))
+                    {
+                        Hurt(ref player, ref previous, self, CreatureCombat.ThrowAway(after[i], player, tuning), damage);
+                    }
+
+                    before[i] = after[i];
+                }
+            }
+
+            if (CreatureContact.TryStrike(ref player, previous, after, tuning, players.Tuning,
+                out int struck, out int ember, out float power))
+            {
+                Strike(self, struck, ember, power);
+            }
         }
 
         /// <summary>Server only: decides all steps up to the given one.</summary>
@@ -96,21 +164,21 @@ namespace Game.Networking
             {
                 // Nobody was online, so the herd waited. It goes on where it stopped.
                 timeline.Clear();
+                flights.Clear();
                 Record(start);
             }
 
             PoseAt(start);
-            timeline.CopyTo(before, start);
             for (uint tick = timeline.Newest + 1; tick <= until; tick++)
             {
-                creatures.Decide(before, (tick - start) * TickTime, TickTime);
+                creatures.Decide(posed, (tick - start) * TickTime, TickTime);
                 Record(tick);
             }
 
             foreach (NetworkedCreature ghost in ghosts)
             {
                 SimulatedCreature creature = creatures.Creatures[ghost.Number];
-                ghost.Publish(creatures.Herds, until, creature.Current, NetworkIdOf(creature.Prey), 0);
+                ghost.Publish(creatures.Herds, until, creature.Current, NetworkIdOf(creature.Prey), strikers[ghost.Number]);
             }
         }
 
@@ -131,6 +199,7 @@ namespace Game.Networking
                 if (ghost.Tick != 0 && ghost.Number < Size)
                 {
                     timeline.Record(ghost.Number, ghost.Tick, ghost.Herd, ghost.State);
+                    strikers[ghost.Number] = ghost.StruckBy;
                 }
             }
         }
@@ -139,6 +208,112 @@ namespace Game.Networking
         {
             timeline.CopyTo(posed, tick);
             creatures.Pose(posed);
+        }
+
+        private void MeetBolts(ref PlayerState player, ref PlayerState previous, NetworkedPlayer self, uint step)
+        {
+            foreach (EmberShot shot in timeline.Shots)
+            {
+                Flight flight = FlightOf(shot);
+                if (step <= shot.Tick || step > flight.SpentAt)
+                {
+                    continue;
+                }
+
+                float age = (step - 1 - shot.Tick) * TickTime;
+                if (age < flight.End && CreatureCombat.BoltHits(Place(shot, age), Place(shot, Mathf.Min(age + TickTime, flight.End)),
+                    previous, player, creatures.Tuning))
+                {
+                    flight.SpentAt = self.IsServer ? step : flight.SpentAt;
+                    Hurt(ref player, ref previous, self, CreatureContact.PushByBolt(player, shot.Bolt.Velocity, creatures.Tuning),
+                        creatures.Tuning.BoltDamage);
+                }
+            }
+        }
+
+        private Flight FlightOf(EmberShot shot)
+        {
+            if (!flights.TryGetValue(shot, out Flight flight))
+            {
+                CreatureTuning tuning = creatures.Tuning;
+                flight = new Flight
+                {
+                    End = creatures.ClearWay(shot.Bolt.Position, shot.Bolt.Velocity.normalized, tuning.BoltSpeed * tuning.BoltLifetime)
+                        / tuning.BoltSpeed,
+                };
+                flights.Add(shot, flight);
+                Forget(shot.Tick);
+            }
+
+            return flight;
+        }
+
+        /// <summary>A server runs for days, so it must not keep every shot it ever saw.</summary>
+        private void Forget(uint now)
+        {
+            burnt.Clear();
+            foreach (EmberShot shot in flights.Keys)
+            {
+                if (shot.Tick + HerdTimeline.Kept < now)
+                {
+                    burnt.Add(shot);
+                }
+            }
+
+            foreach (EmberShot shot in burnt)
+            {
+                flights.Remove(shot);
+            }
+        }
+
+        private static Vector3 Place(EmberShot shot, float age) => shot.Bolt.Position + shot.Bolt.Velocity * age;
+
+        private void Hurt(ref PlayerState player, ref PlayerState previous, NetworkedPlayer self, Vector3 velocity, float damage)
+        {
+            if (CreatureCombat.IsSpared(player, creatures.Tuning))
+            {
+                return;
+            }
+
+            Vector3 position = player.Position;
+            bool knockedOut = CreatureCombat.Hurt(ref player, velocity, damage, creatures.Tuning);
+            if (knockedOut)
+            {
+                player = previous = PlayerState.At(self.SpawnPoint);
+            }
+
+            Note(self, new CombatEvent(knockedOut ? CombatEventKind.PlayerKnockedOut : CombatEventKind.PlayerHurt,
+                position, self.Shown, damage));
+        }
+
+        private void Strike(NetworkedPlayer self, int creature, int ember, float damage)
+        {
+            if (self.IsServer)
+            {
+                creatures.Damage(creature, ember, damage);
+                strikers[creature] = self.NetworkId;
+            }
+
+            Note(self, new CombatEvent(CombatEventKind.EmberHit, after[creature].ToWorld(CreatureShape.Embers[ember]),
+                self.Shown, damage, ember));
+        }
+
+        /// <summary>A client shows its own hits at once. Replaying the same step must not show them again.</summary>
+        private void Note(NetworkedPlayer self, in CombatEvent happened)
+        {
+            if (!self.IsServer && !Netcode.Time.IsFirstTimeFullyPredictingTick)
+            {
+                return;
+            }
+
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            self.Struck += happened.Kind == CombatEventKind.EmberHit ? 1 : 0;
+            self.Suffered += happened.Kind == CombatEventKind.EmberHit ? 0 : 1;
+#endif
+            if (!self.IsServer)
+            {
+                noted.Add(happened);
+            }
         }
 
         private static int NetworkIdOf(SimulatedPlayer player)
@@ -154,6 +329,124 @@ namespace Game.Networking
             return 0;
         }
 
+        // --- Showing it on a client ------------------------------------------------------------------
+
+        /// <summary>
+        /// Client only: shows the herd where the local player's own steps meet it. Call it in LateUpdate, after
+        /// every player has been shown.
+        /// </summary>
+        public void Show()
+        {
+            if (Size == 0 || !Now(out uint tick, out float blend))
+            {
+                return;
+            }
+
+            Receive();
+            if (timeline.Newest == 0)
+            {
+                return;
+            }
+
+            timeline.CopyTo(before, tick - 1);
+            timeline.CopyTo(after, tick);
+            hunted.Clear();
+            for (int i = 0; i < Size; i++)
+            {
+                hunted.Add(null);
+                if (timeline.HerdAt(i, tick - 1) != timeline.HerdAt(i, tick))
+                {
+                    before[i] = after[i];
+                }
+            }
+
+            foreach (NetworkedCreature ghost in ghosts)
+            {
+                if (ghost.Number < Size)
+                {
+                    hunted[ghost.Number] = PlayerWith(ghost.Prey);
+                }
+            }
+
+            FlyBolts(tick);
+            creatures.Show(before, after, hunted, flying, blend);
+            creatures.Pose(after);
+            Announce(tick);
+            foreach (CombatEvent happened in noted)
+            {
+                creatures.Raise(happened);
+            }
+
+            noted.Clear();
+        }
+
+        /// <summary>
+        /// Other players are drawn a little in the past, and creatures are not. So somebody who holds on to a
+        /// creature would hang in the air behind it. This moves them along with the part they hold.
+        /// </summary>
+        /// <returns>Where to draw the player.</returns>
+        public Vector3 KeepOnCreature(IOnlinePlayer player, ref PlayerState state)
+        {
+            var self = (NetworkedPlayer)player;
+            Vector3 position = player.DrawnPosition;
+            Vector3 shift = default;
+            if (timeline.Newest != 0 && Netcode.InterpolationTick.IsValid && Now(out uint tick, out float blend))
+            {
+                uint past = Netcode.InterpolationTick.TickIndexForValidTick;
+                float pastBlend = Netcode.Time.InterpolationTickFraction;
+                CarryLine(ref state.Right, ref shift);
+                CarryLine(ref state.Left, ref shift);
+                for (int i = 0; i < Size; i++)
+                {
+                    CreatureState then = Drawn(i, past, pastBlend);
+                    if (CreatureCombat.StandsOn(then, state))
+                    {
+                        shift = Drawn(i, tick, blend).ToWorld(then.ToLocal(position)) - position;
+                    }
+                }
+
+                void CarryLine(ref GrappleLine line, ref Vector3 moved)
+                {
+                    if (line.Attached && line.Creature > 0 && line.Creature <= Size)
+                    {
+                        Vector3 held = Drawn(line.Creature - 1, past, pastBlend).ToLocal(line.Anchor);
+                        Vector3 anchor = Drawn(line.Creature - 1, tick, blend).ToWorld(held);
+                        moved = anchor - line.Anchor;
+                        line.Anchor = anchor;
+                    }
+                }
+            }
+
+            self.Shift = Vector3.Lerp(self.Shift, shift, 1f - Mathf.Exp(-ShiftRate * Time.deltaTime));
+            return position + self.Shift;
+        }
+
+        /// <summary>A creature between the step before the given one and that step.</summary>
+        private CreatureState Drawn(int creature, uint tick, float blend)
+        {
+            CreatureState from = timeline.At(creature, tick - 1);
+            CreatureState state = timeline.At(creature, tick);
+            state.Position = Vector3.Lerp(from.Position, state.Position, blend);
+            state.Yaw = Mathf.LerpAngle(from.Yaw, state.Yaw, blend);
+            return state;
+        }
+
+        /// <summary>The steps to draw between. The same as Netcode's smoothing uses for our own player.</summary>
+        private static bool Now(out uint tick, out float blend)
+        {
+            var time = Netcode.Time;
+            tick = 0;
+            blend = 0f;
+            if (!time.ServerTick.IsValid)
+            {
+                return false;
+            }
+
+            tick = time.ServerTick.TickIndexForValidTick - (time.IsPartialTick ? 1u : 0u);
+            blend = time.IsPartialTick ? time.ServerTickFraction : 0f;
+            return true;
+        }
+
         private static SimulatedPlayer PlayerWith(int networkId)
         {
             foreach (NetworkedPlayer candidate in NetworkSession.Active.OnlinePlayers)
@@ -167,52 +460,52 @@ namespace Game.Networking
             return null;
         }
 
-        // --- Showing it on a client ------------------------------------------------------------------
-
-        private readonly List<EmberBolt> flying = new();
-        private readonly List<SimulatedPlayer> hunted = new();
-        private uint announced;
-
-        /// <summary>Client only: shows the herd where the local player's own steps meet it. Call it in LateUpdate.</summary>
-        public void Show()
+        /// <summary>A bolt ends at the first player it reaches on this screen, even if the server decides otherwise.</summary>
+        private void FlyBolts(uint tick)
         {
-            var time = Netcode.Time;
-            if (Size == 0 || !time.ServerTick.IsValid)
+            flying.Clear();
+            foreach (EmberShot shot in timeline.Shots)
             {
-                return;
-            }
-
-            Receive();
-            if (timeline.Newest == 0)
-            {
-                return;
-            }
-
-            // Like Netcode's smoothing of our own player: between the last two full steps.
-            uint tick = time.ServerTick.TickIndexForValidTick - (time.IsPartialTick ? 1u : 0u);
-            float blend = time.IsPartialTick ? time.ServerTickFraction : 0f;
-            timeline.CopyTo(before, tick - 1);
-            timeline.CopyTo(after, tick);
-            hunted.Clear();
-            for (int i = 0; i < Size; i++)
-            {
-                hunted.Add(null);
-            }
-
-            foreach (NetworkedCreature ghost in ghosts)
-            {
-                if (ghost.Number < Size)
+                Flight flight = FlightOf(shot);
+                if (flight.Gone || tick < shot.Tick)
                 {
-                    hunted[ghost.Number] = PlayerWith(ghost.Prey);
+                    continue;
+                }
+
+                float age = (tick - shot.Tick) * TickTime;
+                EmberBolt bolt = shot.Bolt;
+                bolt.Position = Place(shot, Mathf.Min(age, flight.End));
+                bolt.Age = age;
+                flight.Gone = age >= flight.End || ReachesSomeone(bolt);
+                if (flight.Gone)
+                {
+                    noted.Add(new CombatEvent(CombatEventKind.BoltBurst, bolt.Position));
+                }
+                else
+                {
+                    flying.Add(bolt);
+                }
+            }
+        }
+
+        private bool ReachesSomeone(in EmberBolt bolt)
+        {
+            foreach (NetworkedPlayer player in NetworkSession.Active.OnlinePlayers)
+            {
+                if (player.Shown != null && CreatureShape.DistanceToSegment(player.Shown.Current.Position + Vector3.up,
+                    bolt.Position - bolt.Velocity * TickTime, bolt.Position) <= creatures.Tuning.BoltRadius)
+                {
+                    return true;
                 }
             }
 
-            creatures.Show(before, after, hunted, flying, blend);
-            creatures.Pose(after);
-            Announce(tick);
+            return false;
         }
 
-        /// <summary>Turns what the creatures did since the last call into events for effects and the HUD.</summary>
+        /// <summary>
+        /// Turns what the creatures did since the last call into events for effects and the HUD. The state says
+        /// it all, so nobody has to send events, and someone who joins late misses nothing that still matters.
+        /// </summary>
         private void Announce(uint until)
         {
             until = Math.Min(until, timeline.Newest);
@@ -230,14 +523,69 @@ namespace Game.Networking
                 if (timeline.HerdAt(0, announced) != timeline.HerdAt(0, announced - 1))
                 {
                     creatures.Raise(new CombatEvent(CombatEventKind.HerdArrived, default));
+                    continue;
+                }
+
+                for (int i = 0; i < Size; i++)
+                {
+                    Announce(i, timeline.At(i, announced - 1), timeline.At(i, announced));
                 }
             }
         }
 
+        private void Announce(int creature, in CreatureState was, in CreatureState state)
+        {
+            if (CreatureMotor.Lands(was, state, creatures.Tuning))
+            {
+                switch (state.Mode)
+                {
+                    case CreatureMode.Stomp:
+                        creatures.Raise(new CombatEvent(CombatEventKind.StompLanded, state.Position));
+                        break;
+                    case CreatureMode.Pulse:
+                        creatures.Raise(new CombatEvent(CombatEventKind.PulseLanded, state.ToWorld(CreatureShape.BodyCentre)));
+                        break;
+                    case CreatureMode.Spit:
+                        creatures.Raise(new CombatEvent(CombatEventKind.BoltFired, state.ToWorld(CreatureShape.Head)));
+                        break;
+                }
+            }
+
+            NetworkedPlayer striker = null;
+            foreach (NetworkedPlayer candidate in NetworkSession.Active.OnlinePlayers)
+            {
+                striker = candidate.NetworkId == strikers[creature] ? candidate : striker;
+            }
+
+            for (int i = 0; i < CreatureShape.Embers.Length; i++)
+            {
+                float lost = was.Embers[i] - state.Embers[i];
+                bool burst = state.Embers[i] <= 0f;
+
+                // Our own hits already flashed when we struck.
+                if (lost > 0f && (burst || striker == null || !striker.IsOwn))
+                {
+                    creatures.Raise(new CombatEvent(burst ? CombatEventKind.EmberBurst : CombatEventKind.EmberHit,
+                        state.ToWorld(CreatureShape.Embers[i]), striker?.Shown, lost, i));
+                }
+            }
+
+            if (was.Alive && !state.Alive)
+            {
+                creatures.Raise(new CombatEvent(CombatEventKind.CreatureDied, state.Position, striker?.Shown));
+            }
+        }
+
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
+        // --- Measuring -------------------------------------------------------------------------------
+
         private const uint LogEvery = 25;
 
-        /// <summary>Notes where the creatures are in the same steps on every computer, for comparing the logs.</summary>
+        /// <summary>Steps that a client had to guess, because the server's message was not there yet.</summary>
+        public int GuessedTicks { get; private set; }
+        public int PredictedTicks { get; private set; }
+
+        /// <summary>Notes what the creatures do in the same steps on every computer, for comparing the logs.</summary>
         private void Measure(uint tick, bool server)
         {
             if (!server && !Netcode.Time.IsFirstTimeFullyPredictingTick)
@@ -253,12 +601,21 @@ namespace Game.Networking
                 return;
             }
 
-            timeline.CopyTo(after, tick);
             var line = new System.Text.StringBuilder($"[Herd] {tick} {(guessed ? "guessed" : "known")}");
-            foreach (CreatureState creature in after)
+            for (int i = 0; i < Size; i++)
             {
-                line.Append(FormattableString.Invariant(
-                    $" {creature.Position.x:0.0000},{creature.Position.z:0.0000},{creature.Yaw:0.000},{(int)creature.Mode}"));
+                CreatureState creature = timeline.At(i, tick);
+                line.Append(FormattableString.Invariant($" {creature.Position.x:0.0000},{creature.Position.z:0.0000},{creature.Yaw:0.000},")
+                    + FormattableString.Invariant($"{(int)creature.Mode},{creature.Embers.x + creature.Embers.y + creature.Embers.z:0.00},")
+                    + timeline.HerdAt(i, tick));
+            }
+
+            foreach (NetworkedPlayer player in NetworkSession.Active.OnlinePlayers)
+            {
+                if (server || player.IsOwn)
+                {
+                    line.Append($" | {player.NetworkId} {player.Struck} {player.Suffered}");
+                }
             }
 
             Debug.Log(line.ToString());

@@ -98,6 +98,8 @@ namespace Game.Gameplay
         [SerializeField] private CreaturePaths paths = new();
         [SerializeField, Tooltip("The path point where each creature starts.")] private int[] starts = Array.Empty<int>();
 
+        private static readonly RaycastHit[] BoltHits = new RaycastHit[32];
+
         private readonly List<SimulatedCreature> creatures = new();
         private readonly List<EmberBolt> bolts = new();
 
@@ -213,6 +215,23 @@ namespace Game.Gameplay
             }
 
             Physics.SyncTransforms();
+        }
+
+        /// <summary>How far a bolt can fly before it hits the city. Creatures do not stop it.</summary>
+        public float ClearWay(Vector3 from, Vector3 direction, float longest)
+        {
+            int count = gameObject.scene.GetPhysicsScene().Raycast(from, direction, BoltHits, longest,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                // Only creatures have a body, because only they move.
+                if (BoltHits[i].rigidbody == null)
+                {
+                    longest = Mathf.Min(longest, BoltHits[i].distance);
+                }
+            }
+
+            return longest;
         }
 
         /// <summary>Client only: the player's own herd waits, and an empty one takes its place.</summary>

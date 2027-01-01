@@ -73,7 +73,9 @@ namespace Game.Modes
             if (HasArgument("-bot"))
             {
                 InvokeRepeating(nameof(Report), 5f, 5f);
-                source = new WanderingBot(() => session.Player.Current);
+                source = Argument("-bot") == "fight"
+                    ? new FightingBot(() => session.Player.Current, creatures)
+                    : new WanderingBot(() => session.Player.Current);
             }
 #endif
             network = NetworkSession.Create(session.Simulation, creatures, source);
@@ -163,7 +165,8 @@ namespace Game.Modes
             {
                 (PlayerState previous, PlayerState current) = LastSteps(player);
                 player.Shown = player == own ? session.Player : Other(player);
-                session.Simulation.Show(player.Shown, previous, current, player.DrawnPosition);
+                Vector3 position = player == own ? player.DrawnPosition : network.Herd.KeepOnCreature(player, ref current);
+                session.Simulation.Show(player.Shown, previous, current, position);
             }
 
             if (online)

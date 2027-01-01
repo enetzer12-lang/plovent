@@ -15,6 +15,9 @@ namespace Game.Modes
         private readonly Func<PlayerState> state;
         private readonly float offset = UnityEngine.Random.value * CycleSeconds;
 
+        /// <summary>Where to go instead of around the city.</summary>
+        public Vector3? Goal { get; set; }
+
         public WanderingBot(Func<PlayerState> state)
         {
             this.state = state;
@@ -28,6 +31,11 @@ namespace Game.Modes
             Vector3 outwards = flat.sqrMagnitude > 1f ? flat.normalized : Vector3.forward;
             Vector3 along = Vector3.Cross(Vector3.up, outwards);
             Vector3 heading = (along + outwards * Mathf.Clamp((CircuitRadius - flat.magnitude) / 20f, -1f, 1f)).normalized;
+            if (Goal is { } goal)
+            {
+                heading = Vector3.ProjectOnPlane(goal - position, Vector3.up).normalized;
+            }
+
             Vector3 right = Vector3.Cross(Vector3.up, heading);
             bool left = phase is >= 0.2f and < 1.4f;
             return new PlayerCommand

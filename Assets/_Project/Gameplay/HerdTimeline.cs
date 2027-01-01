@@ -24,7 +24,7 @@ namespace Game.Gameplay
     /// </summary>
     public sealed class HerdTimeline
     {
-        private const int Kept = 256;
+        public const int Kept = 256;
 
         /// <summary>Lost messages leave holes of a few steps. After a longer one, the track starts again.</summary>
         private const uint LongestGap = 50;

@@ -26,6 +26,16 @@ namespace Game.Networking
         public SimulatedPlayer Shown { get; set; }
 
         internal int NetworkId => Ghost.OwnerNetworkId.Value;
+        internal Vector3 SpawnPoint => spawnPoint.Value;
+
+        /// <summary>Client only: how far this player is drawn from <see cref="DrawnPosition"/> to stay on a creature.</summary>
+        internal Vector3 Shift { get; set; }
+
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        /// <summary>Strikes that hit, and attacks that did, for comparing a client with the server.</summary>
+        internal int Struck { get; set; }
+        internal int Suffered { get; set; }
+#endif
 
         /// <summary>
         /// Where to draw this player in LateUpdate. The transform of our own player still holds the last tick
@@ -84,6 +94,7 @@ namespace Game.Networking
                 previous = next;
             }
 
+            session.Herd.Meet(ref next, previous, this, tick, ticks, context.TickedDeltaTime);
             state.Value = next;
             transform.position = next.Position;
             if (IsServer)
