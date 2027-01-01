@@ -31,6 +31,7 @@ namespace Game.Presentation
 
         private void Update()
         {
+            TuneSteering();
             if (InputSystem.actions.FindAction("UI/Cancel").WasPressedThisFrame())
             {
                 CaptureMouse(false);
@@ -38,6 +39,24 @@ namespace Game.Presentation
             else if (InputSystem.actions.FindAction("UI/Click").WasPressedThisFrame())
             {
                 CaptureMouse(true);
+            }
+        }
+
+        /// <summary>Lets a playtester find the right steering strength without a new build.</summary>
+        private void TuneSteering()
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null)
+            {
+                return;
+            }
+
+            int change = (keyboard.rightBracketKey.wasPressedThisFrame ? 1 : 0)
+                - (keyboard.leftBracketKey.wasPressedThisFrame ? 1 : 0);
+            if (change != 0)
+            {
+                float percent = Mathf.Round(simulation.Tuning.SteerStrength * 100f) + change * 10f;
+                simulation.Tuning.SteerStrength = Mathf.Clamp(percent, 0f, 300f) / 100f;
             }
         }
 

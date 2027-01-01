@@ -45,6 +45,7 @@ namespace Game.Gameplay
             }
 
             bool reeling = command.Jump && state.AnyLineAttached;
+            float startSpeed = state.Velocity.magnitude;
             float awayLeft = 0f;
             float awayRight = 0f;
             if (state.Grounded && !reeling)
@@ -53,21 +54,16 @@ namespace Game.Gameplay
             }
             else
             {
-                if (state.AnyLineAttached)
-                {
-                    Vector3 sideways = SidewaysInput(state, wish, tuning);
-                    awayLeft = SteeringAway(state.Left, state, sideways, tuning);
-                    awayRight = SteeringAway(state.Right, state, sideways, tuning);
-                    float turn = Mathf.Max(0f, sideways.magnitude - Mathf.Max(awayLeft, awayRight));
-                    TurnOnLine(ref state, wish, turn, tuning, deltaTime);
-                }
-
+                Vector3 sideways = SidewaysInput(state, wish, tuning);
+                awayLeft = SteeringAway(state.Left, state, sideways, tuning);
+                awayRight = SteeringAway(state.Right, state, sideways, tuning);
+                TurnFlight(ref state, wish, tuning, deltaTime);
                 AccelerateInAir(ref state, wish, tuning, deltaTime);
             }
 
             ShortenLine(ref state.Left, state, reeling, awayLeft, tuning, deltaTime);
             ShortenLine(ref state.Right, state, reeling, awayRight, tuning, deltaTime);
-            ApplyLines(ref state, Mathf.Max(awayLeft, awayRight), tuning, deltaTime);
+            ApplyLines(ref state, startSpeed, Mathf.Max(awayLeft, awayRight), tuning, deltaTime);
             state.Velocity = Vector3.ClampMagnitude(state.Velocity, tuning.MaxSpeed);
 
             Slide(ref state, world, deltaTime);
@@ -138,17 +134,29 @@ namespace Game.Gameplay
             if (amount > 0.001f)
             {
                 Vector3 direction = wish / amount;
-                float missing = tuning.AirControlSpeed * amount - Vector3.Dot(state.Velocity, direction);
-                state.Velocity += direction * Mathf.Clamp(missing, 0f, tuning.AirAcceleration * amount * deltaTime);
+                Vector3 before = Flat(state.Velocity);
+                float against = Mathf.Clamp01(-Vector3.Dot(direction, before.normalized));
+                float rate = Mathf.Lerp(tuning.AirAcceleration, tuning.AirBrake, against);
+                float missing = tuning.AirControlSpeed * amount - Vector3.Dot(before, direction);
+                Vector3 after = before + direction * Mathf.Clamp(missing, 0f, rate * amount * deltaTime);
+
+                // Pushing across the flight direction would otherwise add speed without end.
+                after = Vector3.ClampMagnitude(after, Mathf.Max(before.magnitude, tuning.AirControlSpeed * amount));
+                state.Velocity = new Vector3(after.x, state.Velocity.y, after.z);
             }
 
             state.Velocity += Vector3.down * (tuning.Gravity * deltaTime);
         }
 
+        private static Vector3 Flat(Vector3 vector)
+        {
+            return new Vector3(vector.x, 0f, vector.z);
+        }
+
         /// <summary>The part of the input across the flight direction, 0 to 1. It fades out at low speed.</summary>
         private static Vector3 SidewaysInput(in PlayerState state, Vector3 wish, MovementTuning tuning)
         {
-            Vector3 flat = Vector3.ProjectOnPlane(state.Velocity, Vector3.up);
+            Vector3 flat = Flat(state.Velocity);
             float speed = flat.magnitude;
             return speed < MinSteerSpeed
                 ? Vector3.zero
@@ -163,17 +171,23 @@ namespace Game.Gameplay
                 : 0f;
         }
 
-        /// <summary>Turns the flight direction towards the input without changing the speed.</summary>
-        private static void TurnOnLine(ref PlayerState state, Vector3 wish, float amount, MovementTuning tuning, float deltaTime)
+        /// <summary>Turns the flight direction towards the input, equally fast at any speed and without changing it.</summary>
+        private static void TurnFlight(ref PlayerState state, Vector3 wish, MovementTuning tuning, float deltaTime)
         {
-            if (amount <= 0f)
+            Vector3 flat = Flat(state.Velocity);
+            float speed = flat.magnitude;
+            if (speed < MinSteerSpeed || wish.sqrMagnitude < 0.0001f)
             {
                 return;
             }
 
-            var flat = new Vector3(state.Velocity.x, 0f, state.Velocity.z);
-            float radians = tuning.LineTurnAcceleration * amount * deltaTime / flat.magnitude;
-            Vector3 turned = Vector3.RotateTowards(flat, wish.normalized * flat.magnitude, radians, 0f);
+            // Input against the flight brakes instead of turning the player around.
+            float amount = Vector3.Dot(wish, flat) < 0f
+                ? Vector3.ProjectOnPlane(wish, flat / speed).magnitude
+                : wish.magnitude;
+            amount *= Mathf.Clamp01(speed / tuning.RunSpeed) * tuning.SteerStrength;
+            float rate = state.AnyLineAttached ? tuning.LineTurnRate : tuning.AirTurnRate;
+            Vector3 turned = Vector3.RotateTowards(flat, wish.normalized * speed, rate * amount * deltaTime * Mathf.Deg2Rad, 0f);
             state.Velocity = new Vector3(turned.x, state.Velocity.y, turned.z);
         }
 
@@ -194,7 +208,8 @@ namespace Game.Gameplay
             if (away > 0f)
             {
                 // A taut line cancels every push away from its anchor, so steering has to let some line out.
-                target = target * (1f - tuning.SteerReelCut * away) - tuning.SteerPayOutSpeed * away;
+                float payOut = tuning.SteerPayOut * tuning.SteerStrength * Flat(state.Velocity).magnitude;
+                target = target * (1f - Mathf.Clamp01(tuning.SteerReelCut * tuning.SteerStrength) * away) - payOut * away;
                 target = distance < tuning.MaxRange ? target : Mathf.Max(0f, target);
                 rate = tuning.SteerReelAcceleration;
             }
@@ -206,7 +221,8 @@ namespace Game.Gameplay
         }
 
         /// <summary>Bends the velocity so that the step ends inside the reach of every attached line.</summary>
-        private static void ApplyLines(ref PlayerState state, float away, MovementTuning tuning, float deltaTime)
+        private static void ApplyLines(ref PlayerState state, float startSpeed, float away, MovementTuning tuning,
+            float deltaTime)
         {
             if (!state.AnyLineAttached)
             {
@@ -221,14 +237,15 @@ namespace Game.Gameplay
                 next = Constrain(state.Right, next);
             }
 
-            float speedBefore = state.Velocity.magnitude;
             state.Velocity = (next - chest) / deltaTime;
 
-            // Letting line out costs speed. Give it back, but never more than the player had.
+            // Letting line out costs speed. Give it back, but never more than the player would have without
+            // a line: the speed at the start of the step, less what climbing costs.
             float speed = state.Velocity.magnitude;
-            if (away > 0f && speed > MinSteerSpeed && speed < speedBefore)
+            float free = Mathf.Sqrt(Mathf.Max(0f, startSpeed * startSpeed - 2f * tuning.Gravity * (next.y - chest.y)));
+            if (away > 0f && speed > MinSteerSpeed && speed < free)
             {
-                float kept = Mathf.Min(speedBefore, speed + tuning.SteerMomentumKept * away * deltaTime);
+                float kept = Mathf.Min(free, speed + tuning.SteerMomentumKept * away * deltaTime);
                 state.Velocity *= kept / speed;
             }
         }
