@@ -144,6 +144,7 @@ namespace Game.Autoplay
                 {
                     float end = driver.Seconds + 0.08f;
                     bool pressed = false;
+                    int used = driver.State.DartsUsed;
                     while (driver.Seconds < end || !pressed)
                     {
                         pressed = driver.Seconds >= end - 0.04f;
@@ -153,9 +154,10 @@ namespace Game.Autoplay
                     }
 
                     driver.Fire = false;
-                    if (i == 0)
+                    yield return driver.Until(() => driver.State.DartsUsed > used, 0.04f);
+                    if (i <= 1)
                     {
-                        yield return driver.Screenshot($"aimed-{below * 100f:0}-cm-below");
+                        yield return driver.Screenshot($"aimed-{below * 100f:0}-cm-below-{i + 1}");
                     }
 
                     yield return driver.Wait(0.1f);
