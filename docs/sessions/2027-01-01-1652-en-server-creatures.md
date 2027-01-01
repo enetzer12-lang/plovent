@@ -18,7 +18,7 @@ One herd of creatures, run by the multiplayer server, that everyone sees in the 
 ## What changed
 
 - The server runs one herd for everyone and decides it 0.2 s ahead: [how it works](../knowledge/creatures-and-combat.md#online).
-- Strikes, hits taken and bolts are part of each player's predicted step. Damage, bursts, kills and new herds come from the server.
+- Strikes, darts, hits taken and bolts are part of each player's predicted step. Damage, bursts, kills and new herds come from the server.
 - The rules between one creature and one player moved to `CreatureContact`, which single player shares.
 - `-bot fight` hunts creatures, and `[Herd]` log lines let the server and clients be compared.
 
@@ -26,7 +26,8 @@ One herd of creatures, run by the multiplayer server, that everyone sees in the 
 
 - Online measurements: [0005](../decisions/0005-networking.md#result-with-creatures).
 - Single player is unchanged: the six creature routes gave reports identical to those from before the change, and `dev.py autoplay` passed all 31 measurements.
-- EditMode 64 of 64, PlayMode 32 of 33. The remaining one, `CourierFilm.Film`, runs only by name.
+- After merging darts (#17) and blades (#18): all seven creature routes identical to `main` at 351aeba.
+- EditMode 69 of 69, PlayMode 38 of 39. The remaining one, `CourierFilm.Film`, runs only by name.
 - A window client with three bots showed creatures, bolts, hits and kills.
 
 ## Decisions
@@ -46,4 +47,4 @@ One herd of creatures, run by the multiplayer server, that everyone sees in the 
 
 ## Next step
 
-Put a test build on the server once `en` agrees, and play it with a second person. Then merge the pull request.
+Play 0.3.0 online with a second person, and fix what feels wrong.

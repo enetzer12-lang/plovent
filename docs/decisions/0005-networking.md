@@ -64,6 +64,7 @@ Measured on 2027-01-01 with development builds on one PC, through the same kind 
 | 100 ms | Travelling | 5 mm | 14 of 102,000; 7 to 19 without creatures | None |
 | 100 ms | Fighting, one joins late | 5 mm | 194 of 142,000 | Same on the server and every client |
 | 60 ms | Fighting, two herds killed | 5 mm | 218 of 237,000 | Same |
+| 100 ms | Fighting, with darts | 3 mm | 69 of 118,000 | Same |
 | 200 ms | Fighting | 14 cm, always a guess | 451 of 175,000 | Two bots counted three hits that the server had not counted |
 
 - Bandwidth per player was 24 to 29 KiB/s down and 8 KiB/s up. The server used 0.1 to 0.2 of a core on a desktop PC.
