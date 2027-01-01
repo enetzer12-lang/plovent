@@ -61,4 +61,4 @@ Prototype single-player grapple movement in a grey-box scene: run, jump, two gra
 
 ## Next step
 
-`en` plays the newest playtest build and says whether the camera and the body now look right in fast flight. `en` has settled on 150% line steering and 100% response. Then change the numbers on the scene's "Prototype session" object and in `Assets/_Project/Core/MovementTuning.cs`, run `python tools/dev.py verify --publish`, and mark pull request 2 ready.
+`en` sets the number of players per session, which decision 0005 needs. Then start the networking spike described there.

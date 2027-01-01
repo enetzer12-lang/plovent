@@ -4,7 +4,7 @@
 
 ## Project
 
-- [Project status](STATUS.md) (current, 2026-12-31): Current milestone, priorities and known breakage. `status`
+- [Project status](STATUS.md) (current, 2027-01-01): Current milestone, priorities and known breakage. `status`
 
 ## Guides
 

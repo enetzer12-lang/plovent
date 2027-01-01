@@ -17,7 +17,7 @@ Add repeatable playtest and autoplay commands, so people can play while agents w
 
 ## What changed
 
-- `dev.py playtest` makes a playable build of one scene in its own folder. `dev.py autoplay` plays four routes and checks 13 measurements.
+- `dev.py playtest` makes a playable build of one scene in its own folder. `dev.py autoplay` plays eight routes and checks 31 measurements.
 - New assembly `Game.Autoplay`, left out of development and release builds.
 - The grapple level moved from `Sandbox/en` to `Assets/_Project/Prototypes/Grapple`, because shared tools may not depend on a Sandbox folder.
 - New skill `change-gameplay` and a playtesting guide.
@@ -25,7 +25,7 @@ Add repeatable playtest and autoplay commands, so people can play while agents w
 ## Evidence
 
 - Tooling tests: 28/28 passed.
-- `autoplay` passed all 13 checks. Two runs of one build gave identical reports and samples, in about 5 seconds each.
+- `autoplay` passed all 31 checks with the tuned movement. An earlier version with 13 checks ran twice: two runs of one build gave identical reports and samples, in about 5 seconds each.
 - Halving gravity in the scene failed the jump height and air time checks. An unknown route failed with "Nothing was measured".
 - A development build passed its smoke test and did not contain `Game.Autoplay.dll`.
 - Not tested: a release build, which needs a tag on `main`, and `playtest --play`.
@@ -41,9 +41,8 @@ Add repeatable playtest and autoplay commands, so people can play while agents w
 
 ## Open problems
 
-- This branch contains the grapple prototype from pull request 2, so merge that one first.
 - Swinging reaches the 55 m/s limit. Whether that is too fast is for `en` to say.
 
 ## Next step
 
-Merge pull request 2 after `en` has played it. Then merge `main` into this branch, run `python tools/dev.py verify --publish`, and merge this one.
+None for this branch once it is merged. Measure the next gameplay change with the `change-gameplay` skill.
