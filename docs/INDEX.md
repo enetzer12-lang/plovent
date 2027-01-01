@@ -34,6 +34,7 @@
 
 ## Sessions (newest first)
 
+- [Session 2027-01-01 13:53 en single-file-release](sessions/2027-01-01-1353-en-single-file-release.md) (in-progress, 2027-01-01): Let friends download one self-updating Plovent.exe with the Borgo city from GitHub Releases `session`
 - [Session 2027-01-01 13:31 en borgo-handoff](sessions/2027-01-01-1331-en-borgo-handoff.md) (done, 2027-01-01): Record Borgo playtest results and the remaining onboarding step `session`
 - [Session 2027-01-01 13:01 en borgo-valley](sessions/2027-01-01-1301-en-borgo-valley.md) (done, 2027-01-01): Expand Borgo to 500 m square with winding streets, varied density and surrounding countryside `session`
 - [Session 2027-01-01 11:46 en graphics](sessions/2027-01-01-1146-en-graphics.md) (done, 2027-01-01): Play as an animated courier on the rooftops of a rustic Italian market square. `session`
