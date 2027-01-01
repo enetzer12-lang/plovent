@@ -38,6 +38,7 @@
 
 ## Sessions (newest first)
 
+- [Session 2027-01-01 16:48 en ui-overhaul](sessions/2027-01-01-1648-en-ui-overhaul.md) (in-progress, 2027-01-01): Clear the top-left controls from gameplay and redesign player health and creature weak-point feedback. `session`
 - [Session 2027-01-01 15:06 en release-0-2-0](sessions/2027-01-01-1506-en-release-0-2-0.md) (done, 2027-01-01): Publish version 0.2.0 with the new courier animation `session`
 - [Session 2027-01-01 14:37 en player-animation](sessions/2027-01-01-1437-en-player-animation.md) (done, 2027-01-01): Make the courier's body follow the real movement: planted feet, and distinct poses for running, jumping, falling, swinging, sliding and landing `session`
 - [Session 2027-01-01 14:03 en roaming-creatures](sessions/2027-01-01-1403-en-roaming-creatures.md) (done, 2027-01-01): Giant creatures roam the Borgo streets, hunt the player, and die when every weak point is destroyed `session`
