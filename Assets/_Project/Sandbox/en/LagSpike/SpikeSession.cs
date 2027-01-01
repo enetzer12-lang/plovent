@@ -46,6 +46,13 @@ namespace Game.Sandbox.LagSpike
         private void Start()
         {
             role = Argument("-spikeRole", "client");
+            if (role == "client" && !Application.isBatchMode)
+            {
+                gameObject.AddComponent<SpikeHuman>();
+                Application.targetFrameRate = -1;
+                QualitySettings.vSyncCount = 1;
+            }
+
             report = Argument("-spikeReport", "");
             duration = float.Parse(Argument("-spikeSeconds", "30"));
             ushort port = ushort.Parse(Argument("-spikePort", "7979"));
@@ -131,7 +138,9 @@ namespace Game.Sandbox.LagSpike
             }
 
             Measure();
-            if (elapsed > WarmUp + duration)
+
+            // No duration means: keep running until someone stops it.
+            if (duration > 0f && elapsed > WarmUp + duration)
             {
                 SpikeStats.Write(report, role, duration);
                 Debug.Log("[Spike] report written");
@@ -187,6 +196,15 @@ namespace Game.Sandbox.LagSpike
             box.transform.SetParent(transform);
             box.transform.position = position;
             box.transform.localScale = size;
+            if (!Application.isBatchMode)
+            {
+                float shade = 0.45f + Mathf.Abs(position.x * 3f + position.z * 7f) % 5f * 0.09f;
+                Renderer surface = box.GetComponent<Renderer>();
+
+                // The default material of a new primitive is not part of a build, but the prefab's is.
+                surface.sharedMaterial = playerPrefab.GetComponent<Renderer>().sharedMaterial;
+                surface.material.color = size.y > 1f ? new Color(shade, shade * 0.92f, shade * 0.8f) : new Color(0.3f, 0.36f, 0.3f);
+            }
         }
 
         private static string Argument(string name, string fallback)

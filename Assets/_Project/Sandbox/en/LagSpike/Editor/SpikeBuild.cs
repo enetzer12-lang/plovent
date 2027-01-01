@@ -57,25 +57,34 @@ namespace Game.Sandbox.LagSpike.Editor
 
         private static void CreateAssets()
         {
-            if (AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath) == null)
+            bool missing = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath) == null;
+            if (missing)
             {
                 GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
                 UnityEngine.Object.DestroyImmediate(body.GetComponent<Collider>());
                 PrefabUtility.SaveAsPrefabAsset(body, PrefabPath);
                 UnityEngine.Object.DestroyImmediate(body);
+            }
 
+            // Applied to an existing prefab too, so that a changed setting here reaches it.
+            {
                 GameObject contents = PrefabUtility.LoadPrefabContents(PrefabPath);
                 if (!contents.TryGetComponent(out GhostObject ghost))
                 {
                     ghost = contents.AddComponent<GhostObject>();
                 }
 
+                ghost.FullTickSmoothing = FullTickSmoothingMode.Interpolate;
                 ghost.HasOwner = true;
                 ghost.SupportAutoCommandTarget = true;
                 ghost.DefaultGhostMode = GhostMode.OwnerPredicted;
                 ghost.SupportedGhostModes = GhostModeMask.All;
                 ghost.UseUniformScale = true;
-                contents.AddComponent<SpikePlayer>();
+                if (missing)
+                {
+                    contents.AddComponent<SpikePlayer>();
+                }
+
                 PrefabUtility.SaveAsPrefabAsset(contents, PrefabPath);
                 PrefabUtility.UnloadPrefabContents(contents);
             }

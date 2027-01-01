@@ -22,17 +22,22 @@ SECONDS = int(os.environ.get("SPIKE_SECONDS", 20))
 LIMIT = SECONDS + 25
 JITTER = 0.005
 LOSS = float(os.environ.get("SPIKE_LOSS", 0.02))
+# An SSH host name runs the server there instead of here. It needs the server build in REMOTE_HOME.
+REMOTE = os.environ.get("SPIKE_REMOTE", "")
+REMOTE_ADDRESS = os.environ.get("SPIKE_REMOTE_ADDRESS", "")
+REMOTE_HOME = "/opt/aot-spike"
+SSH = ["ssh", "-o", "BatchMode=yes", "-o", "ClearAllForwardings=yes", REMOTE]
 REORDER = "SPIKE_REORDER" in os.environ
 
 
 class Proxy(threading.Thread):
     """Forwards packets with delay, jitter and loss, and counts them. 28 bytes per packet are the IP and UDP headers."""
 
-    def __init__(self, port, server_port, round_trip):
+    def __init__(self, port, server_port, round_trip, address=REMOTE_ADDRESS):
         super().__init__(daemon=True)
         self.front = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.front.bind(("127.0.0.1", port))
-        self.server = ("127.0.0.1", server_port)
+        self.server = (address or "127.0.0.1", server_port)
         self.backs, self.owners = {}, {}
         self.up = self.down = 0
         self.first = self.last = None
@@ -83,7 +88,7 @@ class Proxy(threading.Thread):
                 if sock is self.front:
                     if source not in self.backs:
                         back = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-                        back.bind(("127.0.0.1", 0))
+                        back.bind(("127.0.0.1" if self.server[0] == "127.0.0.1" else "", 0))
                         self.backs[source], self.owners[back] = back, source
                     self.send(self.backs[source], data, self.server)
                     self.up += len(data) + 28
@@ -100,13 +105,24 @@ def launch(name, arguments):
                              "-spikeSeconds", str(SECONDS), *arguments]), report
 
 
+def launch_remote(name, port):
+    """The server stops by itself; RuntimeMaxSec ends it if nobody ever joins."""
+    report = OUT / f"{name}.json"
+    report.unlink(missing_ok=True)
+    log = open(OUT / f"{name}.log", "w", encoding="utf-8")
+    command = (f"systemd-run --quiet --wait --collect --pipe --uid=aot --gid=aot -p RuntimeMaxSec={LIMIT} "
+               f"-p WorkingDirectory={REMOTE_HOME}/out {REMOTE_HOME}/game/LagSpike.x86_64 -logFile - -spikeRole server "
+               f"-spikePort {port} -spikeSeconds {SECONDS} -spikeReport {REMOTE_HOME}/out/{name}.json")
+    return subprocess.Popen([*SSH, command.replace("--quiet ", "")], stdout=log, stderr=subprocess.STDOUT), report
+
+
 def scenario(text, index):
     players, delay = (int(part) for part in text.split("x"))
     text = f"{text}-{index}"
     port = 8100 + index * 10
     proxy = Proxy(port + 1, port, delay)
     proxy.start()
-    server = launch(f"{text}-server", ["-spikeRole", "server", "-spikePort", str(port), *os.environ.get("SPIKE_SERVER_ARGS", "").split()])
+    server = launch_remote(f"{text}-server", port) if REMOTE else launch(f"{text}-server", ["-spikeRole", "server", "-spikePort", str(port), *os.environ.get("SPIKE_SERVER_ARGS", "").split()])
     time.sleep(3)
     clients = [launch(f"{text}-client{i}", ["-spikeRole", "client", "-spikePort", str(port + 1)])
                for i in range(players)]
@@ -127,6 +143,10 @@ def main():
         print(f"WARN {len(late)} processes did not end in time and were stopped")
 
     for text, players, proxy, (_, server_report), clients in runs:
+        if REMOTE:
+            found = subprocess.run([*SSH, f"cat {REMOTE_HOME}/out/{text}-server.json"], capture_output=True, text=True)
+            if found.returncode == 0:
+                server_report.write_text(found.stdout)
         proxy.running = False
         span = max(1e-3, (proxy.last or 1) - (proxy.first or 0))
         print(f"\n== {text}: per player {proxy.down / span / players / 1024:.1f} KiB/s down, "
@@ -148,4 +168,5 @@ def main():
             print(line)
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -59,6 +59,12 @@ namespace Game.Gameplay
             player.Previous = player.Current = PlayerState.At(position);
         }
 
+        /// <summary>Lag spike only: shows a state that the network simulated, so camera and input can read it.</summary>
+        public void Present(SimulatedPlayer player, in PlayerState state)
+        {
+            player.Previous = player.Current = state;
+        }
+
         private void FixedUpdate()
         {
             foreach (SimulatedPlayer player in players)

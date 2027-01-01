@@ -46,7 +46,9 @@ namespace Game.Sandbox.LagSpike
 
         public override void PredictionGatherInput(PredictionGatherInputContext context)
         {
-            input.Capture(SpikeBot.Next(state.Value, Netcode.Tick.TickIndexForValidTick, Ghost.OwnerNetworkId.Value));
+            input.Capture(SpikeHuman.Active
+                ? SpikeHuman.Active.NextInput(Netcode.Tick.TickIndexForValidTick)
+                : SpikeBot.Next(state.Value, Netcode.Tick.TickIndexForValidTick, Ghost.OwnerNetworkId.Value));
         }
 
         public override void PredictionUpdate(PredictionUpdateContext context)
@@ -67,7 +69,7 @@ namespace Game.Sandbox.LagSpike
             SpikeStats.MotorTicks += Stopwatch.GetTimestamp() - started;
             SpikeStats.MotorSteps++;
 
-            if (next.Position.y < KillHeight)
+            if (current.Respawn || next.Position.y < KillHeight)
             {
                 next = PlayerState.At(SpikeSession.SpawnPoint(Ghost.OwnerNetworkId.Value));
             }

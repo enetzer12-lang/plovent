@@ -12,5 +12,6 @@ namespace Game.Sandbox.LagSpike
         public bool Jump;
         public bool GrappleLeft;
         public bool GrappleRight;
+        public bool Respawn;
     }
 }
