@@ -61,8 +61,9 @@ namespace Game.Autoplay
         // What the simulated hands are holding.
         public bool Forward { get; set; }
         public bool Jump { get; set; }
-        public bool Left { get; set; }
-        public bool Right { get; set; }
+
+        /// <summary>Holds the grapple line.</summary>
+        public bool Line { get; set; }
         public bool StrafeLeft { get; set; }
         public bool StrafeRight { get; set; }
         public bool Strike { get; set; }
@@ -95,7 +96,7 @@ namespace Game.Autoplay
         {
             route = name;
             report.routes.Add(name);
-            Forward = Jump = Left = Right = StrafeLeft = StrafeRight = Strike = Fire = false;
+            Forward = Jump = Line = StrafeLeft = StrafeRight = Strike = Fire = false;
             Look(0f, 5f);
             yield return Wait(0.1f);
             simulation.Place(player, position);
@@ -154,11 +155,11 @@ namespace Game.Autoplay
         }
 
         /// <summary>Aims at a point, attaches, swings below it and lets go once past it.</summary>
-        public IEnumerator Swing(Vector3 anchor, bool leftHand, float timeout = 3f)
+        public IEnumerator Swing(Vector3 anchor, float timeout = 3f)
         {
             lookAt = anchor;
             yield return Until(() => WouldAttachNear(anchor), 1.5f);
-            Hold(leftHand, true);
+            Line = true;
             yield return Wait(0.1f);
             Look(0f, 0f);
 
@@ -166,13 +167,13 @@ namespace Game.Autoplay
             float end = Time.time + timeout;
             while (Time.time < end && Position.z < anchor.z + 2f)
             {
-                GrappleLine line = leftHand ? State.Left : State.Right;
+                GrappleLine line = State.Right;
                 Jump = line.Attached && line.Length > anchor.y * 0.6f;
                 yield return null;
             }
 
             Jump = false;
-            Hold(leftHand, false);
+            Line = false;
         }
 
         public void Check(string name, float value, float min, float max, string unit)
@@ -214,7 +215,6 @@ namespace Game.Autoplay
             keys.Set(Key.A, StrafeLeft);
             keys.Set(Key.D, StrafeRight);
             keys.Set(Key.F, Strike);
-            keys.Set(Key.Q, Fire);
             if (tapped != Key.None)
             {
                 keys.Set(tapped, true);
@@ -223,8 +223,8 @@ namespace Game.Autoplay
             InputSystem.QueueStateEvent(keyboard, keys);
 
             InputSystem.QueueStateEvent(mouse, new MouseState { delta = Turn() }
-                .WithButton(MouseButton.Left, Left)
-                .WithButton(MouseButton.Right, Right));
+                .WithButton(MouseButton.Left, Fire)
+                .WithButton(MouseButton.Right, Line));
         }
 
         public void SaveSamples()
@@ -235,18 +235,6 @@ namespace Game.Autoplay
         private float BodyOnScreen()
         {
             return viewCamera.WorldToViewportPoint(body.TransformPoint(Vector3.up * (simulation.Tuning.Height * 0.5f))).x;
-        }
-
-        private void Hold(bool leftHand, bool held)
-        {
-            if (leftHand)
-            {
-                Left = held;
-            }
-            else
-            {
-                Right = held;
-            }
         }
 
         private bool WouldAttachNear(Vector3 anchor)

@@ -12,7 +12,7 @@ namespace Game.Presentation
         private const float TopMargin = 90f;
 
         /// <summary>Keeps markers off the list of controls in the top left corner.</summary>
-        private const float ControlsHeight = 330f;
+        private const float ControlsHeight = 360f;
 
         [SerializeField] private PrototypeSession session;
         [SerializeField] private CreatureSimulation creatures;
@@ -106,7 +106,7 @@ namespace Game.Presentation
             var bar = new Rect(width * 0.5f - 180f, 1004f, 360f, 16f);
             Fill(new Rect(bar.x - 3f, bar.y - 3f, bar.width + 6f, bar.height + 6f), new Color(0f, 0f, 0f, 0.6f));
             Fill(new Rect(bar.x, bar.y, bar.width * health, bar.height), health > 0.4f ? Color.white : Alarm);
-            Text(new Rect(width * 0.5f - 300f, 1026f, 600f, 36f), $"F  strike the glowing embers     Q  shoot     {creatures.AliveCount} left", label, Color.white);
+            Text(new Rect(width * 0.5f - 300f, 1026f, 600f, 36f), $"F  strike the glowing embers     Left mouse  shoot     {creatures.AliveCount} left", label, Color.white);
             int darts = creatures.Tuning.Darts;
             for (int i = 0; i < darts; i++)
             {

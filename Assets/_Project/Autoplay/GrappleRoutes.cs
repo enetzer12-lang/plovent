@@ -13,6 +13,8 @@ namespace Game.Autoplay
     public static class GrappleRoutes
     {
         private static readonly Vector3 StreetStart = new(0f, 0.1f, -72f);
+        private static readonly Vector3 BelowBeam = new(0f, 0.1f, -45f);
+        private static readonly Vector3 FirstBeam = new(0f, 22f, 8.5f);
         private static readonly Vector3 GapStart = new(0f, 0.1f, 190f);
 
         public static IEnumerable<(string name, Func<AutoplayDriver, IEnumerator> play)> All()
@@ -80,8 +82,8 @@ namespace Game.Autoplay
             yield return TurnBody(driver, "in the air", 60f);
             driver.Check("still in the air", driver.State.Grounded ? 0f : 1f, 1f, 1f, "");
 
-            yield return driver.Begin("body-turn", StreetStart);
-            yield return AttachBoth(driver);
+            yield return driver.Begin("body-turn", BelowBeam);
+            yield return Attach(driver);
             driver.Jump = true;
             yield return driver.Wait(0.3f);
             yield return TurnBody(driver, "on a line", 30f);
@@ -127,7 +129,7 @@ namespace Game.Autoplay
             yield return driver.Until(() => driver.Position.z > -50f, 4f);
             for (int i = 0; i < 4; i++)
             {
-                yield return driver.Swing(new Vector3(0f, 22f + i * 3f, 8.5f + i * 50f), leftHand: i % 2 == 0);
+                yield return driver.Swing(new Vector3(0f, 22f + i * 3f, 8.5f + i * 50f));
                 if (i == 1)
                 {
                     yield return driver.Screenshot("after-second-swing");
@@ -150,42 +152,38 @@ namespace Game.Autoplay
             driver.Jump = true;
             yield return driver.Wait(0.1f);
             driver.Jump = false;
-            yield return driver.Swing(new Vector3(15f, 32f, 231f), leftHand: false);
+            yield return driver.Swing(new Vector3(15f, 32f, 231f));
             yield return driver.Screenshot("first-pillar");
-            yield return driver.Swing(new Vector3(-15f, 32f, 249f), leftHand: true);
-            yield return driver.Swing(new Vector3(15f, 32f, 291f), leftHand: false);
+            yield return driver.Swing(new Vector3(-15f, 32f, 249f));
+            yield return driver.Swing(new Vector3(15f, 32f, 291f));
             yield return driver.Until(() => driver.State.Grounded, 5f);
             driver.Check("landing point", driver.Position.z, 300f, 440f, "m");
             driver.Check("time", driver.Seconds, 3f, 10f, "s");
             driver.Check("lowest point", driver.Lowest, -20f, 1f, "m");
         }
 
-        /// <summary>Both lines at once, reeled in: the strongest take-off in the game.</summary>
+        /// <summary>A line to the first beam, reeled in from a standing start.</summary>
         private static IEnumerator Launch(AutoplayDriver driver)
         {
-            yield return driver.Begin("launch", StreetStart);
-            yield return AttachBoth(driver);
-            driver.Check("lines attached", (driver.State.Left.Attached ? 1 : 0) + (driver.State.Right.Attached ? 1 : 0), 2f, 2f, "");
+            yield return driver.Begin("launch", BelowBeam);
+            yield return Attach(driver);
+            driver.Check("line attached", driver.State.AnyLineAttached ? 1f : 0f, 1f, 1f, "");
 
             driver.Measure();
             driver.Jump = true;
             yield return driver.Wait(0.5f);
-            yield return driver.Screenshot("both-lines");
-            driver.Left = driver.Right = driver.Jump = false;
+            yield return driver.Screenshot("reeling");
+            driver.Line = driver.Jump = false;
             yield return driver.Until(() => driver.State.Velocity.y < 0f, 3f);
             driver.Check("top speed", driver.TopSpeed, 25f, 50f, "m/s");
             driver.Check("height", driver.Highest, 8f, 30f, "m");
         }
 
-        private static IEnumerator AttachBoth(AutoplayDriver driver)
+        private static IEnumerator Attach(AutoplayDriver driver)
         {
-            driver.Look(-25f, -25f);
+            driver.LookAt(FirstBeam);
             yield return driver.Wait(0.4f);
-            driver.Left = true;
-            yield return driver.Wait(0.06f);
-            driver.Look(25f, -25f);
-            yield return driver.Wait(0.4f);
-            driver.Right = true;
+            driver.Line = true;
             yield return driver.Wait(0.06f);
             driver.Look(0f, -5f);
             yield return driver.Wait(0.3f);
@@ -194,11 +192,11 @@ namespace Game.Autoplay
         /// <summary>Weaves left and right in fast flight. The body may turn, but must stay in place on the screen.</summary>
         private static IEnumerator Framing(AutoplayDriver driver)
         {
-            yield return driver.Begin("framing", StreetStart);
-            yield return AttachBoth(driver);
+            yield return driver.Begin("framing", BelowBeam);
+            yield return Attach(driver);
             driver.Jump = true;
             yield return driver.Wait(0.5f);
-            driver.Left = driver.Right = driver.Jump = false;
+            driver.Line = driver.Jump = false;
             driver.Forward = true;
             yield return driver.Wait(0.2f);
             driver.Measure();

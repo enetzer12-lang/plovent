@@ -196,8 +196,8 @@ namespace Game.Autoplay
             yield return Watch(driver, creature, () => creature.Current.Mode == CreatureMode.Walk && creature.Current.AttackCooldown < 0.1f, 6f);
             hits = 0;
             float health = creature.Current.Embers[CreatureShape.ThroatEmber];
-            driver.Left = true;
-            yield return Watch(driver, creature, () => driver.State.Left.Attached, 0.5f);
+            driver.Line = true;
+            yield return Watch(driver, creature, () => driver.State.Right.Attached, 0.5f);
             driver.Jump = true;
             yield return Watch(driver, creature, () => creature.Current.Mode == CreatureMode.Snap, 2f);
             driver.Measure();
@@ -325,12 +325,12 @@ namespace Game.Autoplay
             float Distance() => Vector3.Distance(driver.Position + Vector3.up * driver.Tuning.ChestHeight, Target());
             driver.LookAt(Target());
             yield return driver.Wait(0.12f);
-            driver.Left = true;
+            driver.Line = true;
             float end = driver.Seconds + 1.5f;
             while (driver.Seconds < end && creature.Current.Alive && Distance() > strikeDistance)
             {
                 driver.LookAt(Target());
-                driver.Jump = driver.State.Left.Attached;
+                driver.Jump = driver.State.Right.Attached;
                 yield return null;
             }
 
@@ -341,7 +341,7 @@ namespace Game.Autoplay
                 yield return driver.Screenshot($"strike-{pass}");
             }
 
-            driver.Strike = driver.Left = driver.Jump = false;
+            driver.Strike = driver.Line = driver.Jump = false;
             yield return driver.Until(() => driver.State.Grounded, 1f);
         }
 

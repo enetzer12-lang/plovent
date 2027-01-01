@@ -20,7 +20,6 @@ namespace Game.Presentation
         private InputAction move;
         private InputAction look;
         private InputAction jump;
-        private InputAction grappleLeft;
         private InputAction grappleRight;
         private InputAction respawn;
         private InputAction strike;
@@ -28,7 +27,6 @@ namespace Game.Presentation
 
         // A tap can start and end between two simulation steps, so remember it until the next one.
         private bool jumpTapped;
-        private bool leftTapped;
         private bool rightTapped;
         private bool respawnTapped;
         private bool strikeTapped;
@@ -99,14 +97,13 @@ namespace Game.Presentation
                 Yaw = Yaw,
                 Aim = Aim(),
                 Jump = jumpTapped || jump.IsPressed(),
-                GrappleLeft = leftTapped || grappleLeft.IsPressed(),
                 GrappleRight = rightTapped || grappleRight.IsPressed(),
                 Respawn = respawnTapped,
                 Strike = strikeTapped || strike.IsPressed(),
                 Fire = fires,
                 FireAim = fires ? Aim(true) : default,
             };
-            jumpTapped = leftTapped = rightTapped = respawnTapped = strikeTapped = fireTapped = false;
+            jumpTapped = rightTapped = respawnTapped = strikeTapped = fireTapped = false;
             return command;
         }
 
@@ -145,7 +142,6 @@ namespace Game.Presentation
             move = map.FindAction("Move", throwIfNotFound: true);
             look = map.FindAction("Look", throwIfNotFound: true);
             jump = map.FindAction("Jump", throwIfNotFound: true);
-            grappleLeft = map.FindAction("GrappleLeft", throwIfNotFound: true);
             grappleRight = map.FindAction("GrappleRight", throwIfNotFound: true);
             respawn = map.FindAction("Respawn", throwIfNotFound: true);
             strike = map.FindAction("Attack", throwIfNotFound: true);
@@ -155,7 +151,6 @@ namespace Game.Presentation
         private void Update()
         {
             jumpTapped |= jump.WasPressedThisFrame();
-            leftTapped |= grappleLeft.WasPressedThisFrame();
             rightTapped |= grappleRight.WasPressedThisFrame();
             respawnTapped |= respawn.WasPressedThisFrame();
             strikeTapped |= strike.WasPressedThisFrame();

@@ -267,8 +267,9 @@ namespace Game.Presentation
 
                 Vector3 chest = player.DrawnPosition(PlayerSimulation.DrawBlend) + Vector3.up * players.Tuning.ChestHeight;
                 Vector3 aim = (end - chest).normalized;
-                float side = PlayerView.FiresWithRight(player.Current) ? ShoulderWidth : -ShoulderWidth;
-                Vector3 wrist = chest + aim * ArmLength + Vector3.Cross(Vector3.up, aim).normalized * side;
+
+                // The launcher is on the left wrist, because the right hand holds the line.
+                Vector3 wrist = chest + aim * ArmLength - Vector3.Cross(Vector3.up, aim).normalized * ShoulderWidth;
                 streak.SetPosition(0, Vector3.Lerp(wrist, end, part));
                 streak.SetPosition(1, end);
             }

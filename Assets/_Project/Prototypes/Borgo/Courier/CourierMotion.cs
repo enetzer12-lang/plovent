@@ -195,16 +195,13 @@ namespace Game.Sandbox.Borgo
             Leg(right, rightFoot, hipsPlace, hipsTurn, facing, brace);
             Look(state, velocity, chestTurn, facing, toBody, air, landingSoon, dt);
             pointing = dartAim.Step(state, dt);
-            bool firesRight = PlayerView.FiresWithRight(state);
-            GrappleLine leftLine = firesRight ? state.Left : Pointing(state.Left, state, position, tuning);
-            GrappleLine rightLine = firesRight ? Pointing(state.Right, state, position, tuning) : state.Right;
-            Arm(left, leftLine, -step, chestTurn, facing, dt, gait, effort, slide, bend, arms, hang, reel, rise, plunge, brace, landingSoon);
-            Arm(right, rightLine, step, chestTurn, facing, dt, gait, effort, slide, bend, arms, hang, reel, rise, plunge, brace, landingSoon);
+            Arm(left, Pointing(state.Left, state, position, tuning), -step, chestTurn, facing, dt, gait, effort, slide, bend, arms, hang, reel, rise, plunge, brace, landingSoon);
+            Arm(right, state.Right, step, chestTurn, facing, dt, gait, effort, slide, bend, arms, hang, reel, rise, plunge, brace, landingSoon);
             Scarf(velocity, chestTurn, facing, dt);
             wasGrounded = state.Grounded;
         }
 
-        /// <summary>A free hand that has just fired a dart reaches along its path, like along a line.</summary>
+        /// <summary>The hand with the launcher, if it has just fired a dart and holds no line, reaches along its path, like along a line.</summary>
         private GrappleLine Pointing(GrappleLine line, in PlayerState state, Vector3 position, MovementTuning tuning)
         {
             if (!line.Attached && pointing)
