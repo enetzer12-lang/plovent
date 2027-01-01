@@ -2,7 +2,7 @@
 title: Session 2027-01-01 14:37 en player-animation
 summary: Make the courier's body follow the real movement: planted feet, and distinct poses for running, jumping, falling, swinging, sliding and landing
 tags: [session]
-status: in-progress
+status: done
 updated: 2027-01-01
 paths: [Assets/_Project/Prototypes/Borgo/Courier/, Assets/_Project/Presentation/]
 ---
@@ -28,7 +28,8 @@ Make the courier's body follow the real movement: planted feet, and distinct pos
 - The five `CourierMotionTests` pass. Run against the old animation, three of them fail: planted feet, landing and hanging from a line. The other two also pass with the old animation, so they only guard against future breakage.
 - `python tools/dev.py verify` on 4f62ef0: EditMode 29/29, PlayMode 22/23. The one not run is `CourierFilm.Film`, which only runs by name.
 - A Windows playtest build of Borgo made from the same code passed the autoplay routes `run-and-jump`, `body-turn` and `tuning-keys`: 12.0 m/s run speed, 2.4 m jump height, and 0.12 to 0.14 s for the body to turn from left to right.
-- Not tested: play by a person, frame rate, other computers, and the body without a simulation (`Bind` with one argument).
+- `en` approved the animations and asked to merge them.
+- Not tested: frame rate, other computers, and the body without a simulation (`Bind` with one argument).
 
 ## Decisions
 
@@ -42,10 +43,9 @@ None. Poses stay calculated: clips would need an animation package or outside as
 
 ## Open problems
 
-- Nobody has judged the feel by playing yet.
 - The networking spike has its own `CourierMotion.Bind`. When it merges this, it should call `PlayerView.Bind(player, simulation)` and drop that method.
 - The creatures branch adds strikes, and the courier has no strike animation.
 
 ## Next step
 
-Play Borgo and note which pose feels wrong. Then tune its angles in `CourierMotion` and film it again with `CourierFilm`.
+After the creatures branch merges, add a strike pose to `CourierMotion` that reads `PlayerState.StrikeTimer`, and add a strike take to `CourierFilm`.
