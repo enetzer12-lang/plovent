@@ -14,6 +14,7 @@ namespace Game.Presentation
         [SerializeField] private LineRenderer rightLine;
         [SerializeField] private float turnSpeed = 25f;
         [SerializeField, Tooltip("Largest forward lean at high speed, in degrees.")] private float maxLean = 35f;
+        [SerializeField, Tooltip("Height of the point the body turns and leans around.")] private float centreHeight = 0.9f;
         [SerializeField, Tooltip("How long a fired line takes to reach its anchor. Visual only.")] private float shotTime = 0.07f;
 
         private SimulatedPlayer player;
@@ -33,8 +34,11 @@ namespace Game.Presentation
             }
 
             PlayerState state = player.Current;
-            transform.position = player.DrawnPosition(PlayerSimulation.DrawBlend);
             Turn(state);
+
+            // Lean around the middle of the body. Around the feet, the whole body would swing sideways.
+            Vector3 centre = Vector3.up * centreHeight;
+            transform.position = player.DrawnPosition(PlayerSimulation.DrawBlend) + centre - transform.rotation * centre;
             DrawLine(leftLine, leftHand, state.Left, ref leftShot);
             DrawLine(rightLine, rightHand, state.Right, ref rightShot);
         }
