@@ -132,6 +132,7 @@ namespace Game.Networking
             timeline.CopyTo(before, start);
             CreatureContact.HoldOn(ref player, previous, before);
             CreatureCombat.StepPlayer(ref player, previous.StrikeHeld, tuning, deltaTime);
+            Fire(ref player, previous, self, deltaTime);
             for (uint step = start + 1; step <= tick; step++)
             {
                 timeline.CopyTo(after, step);
@@ -153,7 +154,7 @@ namespace Game.Networking
             if (CreatureContact.TryStrike(ref player, previous, after, tuning, players.Tuning,
                 out int struck, out int ember, out float power))
             {
-                Strike(self, struck, ember, power);
+                Wound(self, struck, ember, power, after[struck]);
             }
         }
 
@@ -286,7 +287,36 @@ namespace Game.Networking
                 position, self.Shown, damage));
         }
 
-        private void Strike(NetworkedPlayer self, int creature, int ember, float damage)
+        private void Fire(ref PlayerState player, in PlayerState previous, NetworkedPlayer self, float deltaTime)
+        {
+            DartShot shot = CreatureContact.Shoot(ref player, previous, before, creatures.Tuning, players.Tuning, players.World, deltaTime);
+            if (shot.Empty)
+            {
+                Note(self, new CombatEvent(CombatEventKind.OutOfDarts, player.Position, self.Shown));
+            }
+
+            if (!shot.Fired)
+            {
+                return;
+            }
+
+            Note(self, new CombatEvent(CombatEventKind.DartFired, shot.End, self.Shown));
+            if (shot.Creature >= 0)
+            {
+                if (self.IsServer)
+                {
+                    creatures.Notice(shot.Creature, self.Shown);
+                }
+
+                Wound(self, shot.Creature, shot.Ember, creatures.Tuning.DartDamage, before[shot.Creature]);
+            }
+            else if (shot.Blocked)
+            {
+                Note(self, new CombatEvent(CombatEventKind.DartBlocked, shot.End, self.Shown));
+            }
+        }
+
+        private void Wound(NetworkedPlayer self, int creature, int ember, float damage, in CreatureState state)
         {
             if (self.IsServer)
             {
@@ -294,7 +324,7 @@ namespace Game.Networking
                 strikers[creature] = self.NetworkId;
             }
 
-            Note(self, new CombatEvent(CombatEventKind.EmberHit, after[creature].ToWorld(CreatureShape.Embers[ember]),
+            Note(self, new CombatEvent(CombatEventKind.EmberHit, state.ToWorld(CreatureShape.Embers[ember]),
                 self.Shown, damage, ember));
         }
 
@@ -308,9 +338,9 @@ namespace Game.Networking
 
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
             self.Struck += happened.Kind == CombatEventKind.EmberHit ? 1 : 0;
-            self.Suffered += happened.Kind == CombatEventKind.EmberHit ? 0 : 1;
+            self.Suffered += happened.Kind is CombatEventKind.PlayerHurt or CombatEventKind.PlayerKnockedOut ? 1 : 0;
 #endif
-            if (!self.IsServer)
+            if (!self.IsServer && self.Shown != null)
             {
                 noted.Add(happened);
             }
@@ -371,6 +401,7 @@ namespace Game.Networking
             FlyBolts(tick);
             creatures.Show(before, after, hunted, flying, blend);
             creatures.Pose(after);
+            ShowDartsOfOthers();
             Announce(tick);
             foreach (CombatEvent happened in noted)
             {
@@ -485,6 +516,27 @@ namespace Game.Networking
                 {
                     flying.Add(bolt);
                 }
+            }
+        }
+
+        /// <summary>A dart is not sent either: the number of darts used and the aim are enough to draw it.</summary>
+        private void ShowDartsOfOthers()
+        {
+            foreach (NetworkedPlayer player in NetworkSession.Active.OnlinePlayers)
+            {
+                PlayerState state = player.State;
+                if (!player.IsOwn && player.Shown != null && state.DartsUsed > player.DartsSeen && player.DartsSeen >= 0)
+                {
+                    DartShot shot = CreatureContact.Trace(PlayerMotor.Chest(player.Shown.Current, players.Tuning),
+                        state.FireAim.normalized, after, creatures.Tuning, players.World);
+                    noted.Add(new CombatEvent(CombatEventKind.DartFired, shot.End, player.Shown));
+                    if (shot.Blocked && shot.Creature < 0)
+                    {
+                        noted.Add(new CombatEvent(CombatEventKind.DartBlocked, shot.End, player.Shown));
+                    }
+                }
+
+                player.DartsSeen = state.DartsUsed;
             }
         }
 

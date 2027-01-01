@@ -41,6 +41,10 @@ namespace Game.Gameplay
 
         public MovementTuning Tuning => tuning;
         public IReadOnlyList<SimulatedPlayer> Players => players;
+
+        /// <summary>The creatures that share this world, or null while there are none.</summary>
+        public CreatureSimulation Creatures { get; internal set; }
+
         public IWorldQuery World => world ??= new PhysicsWorldQuery(gameObject.scene.GetPhysicsScene(), tuning,
             gameObject.AddComponent<CapsuleCollider>());
 

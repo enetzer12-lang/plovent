@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Game.Modes
 {
-    /// <summary>Hunts creatures for a person in tests with many clients: swings there, pulls itself to an ember and strikes.</summary>
+    /// <summary>Hunts creatures for a person in tests with many clients: swings there, shoots darts, pulls itself to an ember and strikes.</summary>
     public sealed class FightingBot : ICommandSource
     {
         private const float DiveRange = 24f;
@@ -33,9 +33,13 @@ namespace Game.Modes
             Vector3? ember = NearestEmber(chest);
             travel.Goal = ember;
             float diving = Time.time - diveStart;
+            bool fires = ember is { } seen && Vector3.Distance(chest, seen) < creatures.Tuning.DartRange && Time.time % 0.5f < 0.1f;
             if (ember is not { } target || (Vector3.Distance(chest, target) > DiveRange && diving > DiveSeconds))
             {
-                return travel.NextCommand();
+                PlayerCommand command = travel.NextCommand();
+                command.Fire = fires;
+                command.FireAim = fires ? (ember.Value - chest).normalized : default;
+                return command;
             }
 
             if (diving > DiveSeconds + RestSeconds)
@@ -51,6 +55,8 @@ namespace Game.Modes
                 Move = pulls ? Vector2.up : Vector2.down,
                 Yaw = Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg,
                 Aim = way.normalized,
+                Fire = fires,
+                FireAim = fires ? way.normalized : default,
                 GrappleLeft = pulls,
                 Jump = pulls,
                 Strike = pulls && way.magnitude < StrikeDistance,

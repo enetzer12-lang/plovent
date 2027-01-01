@@ -38,6 +38,8 @@
 
 ## Sessions (newest first)
 
+- [Session 2027-01-01 17:49 en twin-blades](sessions/2027-01-01-1749-en-twin-blades.md) (done, 2027-01-01): The courier draws two 62 cm blades on F and returns them to the belt after one slash. `session`
+- [Session 2027-01-01 16:53 en secondary-fire](sessions/2027-01-01-1653-en-secondary-fire.md) (done, 2027-01-01): A secondary ranged weapon that damages creatures from a distance, while the strike stays the main source of damage `session`
 - [Session 2027-01-01 16:52 en server-creatures](sessions/2027-01-01-1652-en-server-creatures.md) (done, 2027-01-01): One herd of creatures, run by the multiplayer server, that everyone sees in the same place, with strikes, damage and kills that count for all players `session`
 - [Session 2027-01-01 15:06 en release-0-2-0](sessions/2027-01-01-1506-en-release-0-2-0.md) (done, 2027-01-01): Publish version 0.2.0 with the new courier animation `session`
 - [Session 2027-01-01 14:37 en player-animation](sessions/2027-01-01-1437-en-player-animation.md) (done, 2027-01-01): Make the courier's body follow the real movement: planted feet, and distinct poses for running, jumping, falling, swinging, sliding and landing `session`

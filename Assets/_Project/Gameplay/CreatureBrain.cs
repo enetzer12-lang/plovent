@@ -80,6 +80,12 @@ namespace Game.Gameplay
             return command;
         }
 
+        /// <summary>Being hurt from a distance gives the player away, unless it already hunts someone.</summary>
+        internal void Notice(SimulatedPlayer player)
+        {
+            Prey ??= player;
+        }
+
         private SimulatedPlayer ChoosePrey(in CreatureState state, IReadOnlyList<SimulatedPlayer> players)
         {
             SimulatedPlayer nearest = null;

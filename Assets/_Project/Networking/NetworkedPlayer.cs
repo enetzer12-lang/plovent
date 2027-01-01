@@ -31,6 +31,9 @@ namespace Game.Networking
         /// <summary>Client only: how far this player is drawn from <see cref="DrawnPosition"/> to stay on a creature.</summary>
         internal Vector3 Shift { get; set; }
 
+        /// <summary>Client only: how many darts this player had used when last drawn, or -1 before that.</summary>
+        internal int DartsSeen { get; set; } = -1;
+
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
         /// <summary>Strikes that hit, and attacks that did, for comparing a client with the server.</summary>
         internal int Struck { get; set; }

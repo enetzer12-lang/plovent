@@ -4,6 +4,23 @@ using UnityEngine;
 
 namespace Game.Gameplay
 {
+    /// <summary>What came of a player's fire button in one step.</summary>
+    public struct DartShot
+    {
+        public bool Fired;
+
+        /// <summary>The player tried, but has no darts left.</summary>
+        public bool Empty;
+
+        /// <summary>Something solid is in the way. If a creature was hit, it is behind it.</summary>
+        public bool Blocked;
+        public Vector3 End;
+
+        /// <summary>The creature whose weak point was hit, or -1.</summary>
+        public int Creature;
+        public int Ember;
+    }
+
     /// <summary>
     /// What one step of a herd does to one player, and the other way round. Single player and the network
     /// call the same rules, and a client can replay them, because they change nothing but that player.
@@ -90,8 +107,42 @@ namespace Game.Gameplay
             }
 
             player.StrikeSpent = true;
+            player.DartsUsed = 0;
             damage = CreatureCombat.StrikeDamage(player.Velocity.magnitude, tuning);
             return true;
+        }
+
+        /// <summary>
+        /// Steps the player's launcher. Call it after the player has moved and before the creatures do: the
+        /// player aimed from where they stood, at where the creatures still are.
+        /// </summary>
+        public static DartShot Shoot(ref PlayerState player, in PlayerState previous, IReadOnlyList<CreatureState> herd,
+            CreatureTuning tuning, MovementTuning movement, IWorldQuery world, float deltaTime)
+        {
+            bool fires = CreatureCombat.StepLauncher(ref player, previous.FireHeld, tuning, deltaTime, out bool empty);
+            return fires
+                ? Trace(PlayerMotor.Chest(previous, movement), player.FireAim.normalized, herd, tuning, world)
+                : new DartShot { Empty = empty, Creature = -1, Ember = -1 };
+        }
+
+        /// <summary>Where a dart ends. It flies so fast that it gets there at once.</summary>
+        public static DartShot Trace(Vector3 from, Vector3 direction, IReadOnlyList<CreatureState> herd, CreatureTuning tuning, IWorldQuery world)
+        {
+            var shot = new DartShot { Fired = true, Creature = -1, Ember = -1 };
+            float distance = tuning.DartRange;
+            shot.Blocked = world.Raycast(from, direction, distance, out SurfaceHit wall);
+            distance = shot.Blocked ? wall.Distance : distance;
+            for (int i = 0; i < herd.Count; i++)
+            {
+                if (CreatureCombat.TryFindEmberAhead(herd[i], from, direction, ref distance, out int ember))
+                {
+                    shot.Creature = i;
+                    shot.Ember = ember;
+                }
+            }
+
+            shot.End = from + direction * distance;
+            return shot;
         }
 
         private static int Holder(in GrappleLine line, in GrappleLine before, IReadOnlyList<CreatureState> herd)

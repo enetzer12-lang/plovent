@@ -16,6 +16,8 @@ There are no animation clips. `CourierMotion` reads the simulated player every f
 | `PlayerView` | Places the body, calls the pose, then draws the lines from the wrists |
 | `IBodyPose` | What `PlayerView` calls. A body without one, such as the greybox capsule, leans as a whole instead |
 | `CourierMotion` | Mixes the poses and writes the joints |
+| `CourierBlades` | Moves the hands from the belt through a two-blade cut and back, and trails each tip |
+| `BladeMeshes` | Builds the 62 cm steel blades, wrapped hilts and leather sheaths in the courier's material |
 | `Stride` | Path of one foot in a walk or run |
 | `Limb` | Bends an arm or leg so that its end reaches a point |
 | `Spring` | Carries weight from one pose to the next |
@@ -33,4 +35,10 @@ There are no animation clips. `CourierMotion` reads the simulated player every f
 - **Feet find the ground with a ray each.** If `PlayerView.Bind` gets no simulation, they use the plane from `GroundNormal`.
 - **It supports any number of players.** Nothing looks for the local one.
 
-**Not built yet:** a strike, being hit, hands on ledges, and feet that turn on the spot.
+## Twin blades
+
+Press F to draw and slash once. [Two views of the cut](../screenshots/twin-blades.jpg). Set `COURIER_TAKES=strike` and `COURIER_SMOOTH=1` for a closer look. The blades follow the courier's facing. The right hand sweeps above the left. The arm pose briefly takes priority over aiming and grappling, while line tension and dart simulation continue.
+
+`CourierBlades.Step` reads the remaining strike time and the active window. The hands reach, draw and cut during the first 0.25 s, then return by 0.45 s. The steel is hidden inside each sheath at rest. The short trails are separate from the wide arc in `HerdView`. The meshes have no colliders. Combat still measures hits from the player's chest.
+
+Future poses include being hit, hands on ledges, and feet that turn on the spot.

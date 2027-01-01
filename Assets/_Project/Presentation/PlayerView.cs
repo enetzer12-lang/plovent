@@ -21,6 +21,7 @@ namespace Game.Presentation
         private PlayerSimulation simulation;
         private MovementTuning defaultTuning;
         private IBodyPose pose;
+        private DartAim dartAim;
         private float leftShot;
         private float rightShot;
 
@@ -61,6 +62,12 @@ namespace Game.Presentation
             Vector3 heading = state.MoveInput.sqrMagnitude > 0.01f
                 ? state.MoveInput.normalized
                 : Vector3.ProjectOnPlane(state.Velocity, Vector3.up);
+            if (dartAim.Step(state, Time.deltaTime))
+            {
+                // For a moment after a shot, face where it went, or the arm would point through the body.
+                heading = Vector3.ProjectOnPlane(state.FireAim, Vector3.up).normalized;
+            }
+
             if (heading.magnitude < 0.5f)
             {
                 heading = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
@@ -81,6 +88,23 @@ namespace Game.Presentation
                 line.SetPosition(0, hand.position);
                 line.SetPosition(1, Vector3.Lerp(hand.position, state.Anchor, shot));
             }
+        }
+    }
+
+    /// <summary>Knows from one frame to the next whether the player has just fired a dart.</summary>
+    public struct DartAim
+    {
+        private const float Duration = 0.35f;
+
+        private int used;
+        private float left;
+
+        /// <returns>True while the body should still point where the last dart went.</returns>
+        public bool Step(in PlayerState state, float deltaTime)
+        {
+            left = state.DartsUsed > used ? Duration : Mathf.Max(0f, left - deltaTime);
+            used = state.DartsUsed;
+            return left > 0f;
         }
     }
 }

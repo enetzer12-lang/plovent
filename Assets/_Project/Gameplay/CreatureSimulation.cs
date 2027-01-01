@@ -58,6 +58,9 @@ namespace Game.Gameplay
         PlayerHurt,
         PlayerKnockedOut,
         HerdArrived,
+        DartFired,
+        DartBlocked,
+        OutOfDarts,
 
         /// <summary>Other creatures are shown now, because the player joined or left a server.</summary>
         HerdReplaced,
@@ -78,7 +81,7 @@ namespace Game.Gameplay
         public CombatEventKind Kind { get; }
         public Vector3 Position { get; }
 
-        /// <summary>The player who struck or was hurt, if any.</summary>
+        /// <summary>The player who struck, fired or was hurt, if any.</summary>
         public SimulatedPlayer Player { get; }
         public float Amount { get; }
 
@@ -147,6 +150,37 @@ namespace Game.Gameplay
             BringHerd();
         }
 
+        private void OnEnable()
+        {
+            players.Creatures = this;
+        }
+
+        private void OnDisable()
+        {
+            // Online, only this component is off: the creatures are still there, and darts are aimed at them.
+            if (!gameObject.activeInHierarchy)
+            {
+                players.Creatures = null;
+            }
+        }
+
+        /// <summary>Finds the first weak point on a straight line, if one is closer than the given distance.</summary>
+        public bool TryFindEmberAhead(Vector3 from, Vector3 direction, ref float distance, out SimulatedCreature target, out int ember)
+        {
+            target = null;
+            ember = -1;
+            foreach (SimulatedCreature creature in creatures)
+            {
+                if (CreatureCombat.TryFindEmberAhead(creature.Current, from, direction, ref distance, out int found))
+                {
+                    target = creature;
+                    ember = found;
+                }
+            }
+
+            return target != null;
+        }
+
         private void FixedUpdate()
         {
             float deltaTime = Time.fixedDeltaTime;
@@ -157,6 +191,9 @@ namespace Game.Gameplay
                 CreatureContact.HoldOn(ref state, player.Previous, states);
                 CreatureCombat.StepPlayer(ref state, player.Previous.StrikeHeld, tuning, deltaTime);
                 player.Current = state;
+
+                // Before the creatures move, because the player aimed at where they still are.
+                Fire(player, deltaTime);
             }
 
             MoveBolts(deltaTime);
@@ -200,6 +237,9 @@ namespace Game.Gameplay
             CreatureMotor.Damage(ref state, ember, amount);
             creatures[creature].Current = state;
         }
+
+        /// <summary>Server only: a dart gives the player away.</summary>
+        public void Notice(int creature, SimulatedPlayer player) => creatures[creature].Brain.Notice(player);
 
         /// <summary>Puts the colliders where the creatures are in one step. Dead creatures have none.</summary>
         public void Pose(IReadOnlyList<CreatureState> herd)
@@ -489,10 +529,41 @@ namespace Game.Gameplay
             }
 
             player.Current = state;
-            SimulatedCreature target = creatures[creature];
+            Wound(player, creatures[creature], ember, damage);
+        }
+
+        private void Fire(SimulatedPlayer player, float deltaTime)
+        {
+            PlayerState state = player.Current;
+            DartShot shot = CreatureContact.Shoot(ref state, player.Previous, states, tuning, players.Tuning, players.World, deltaTime);
+            player.Current = state;
+            if (shot.Empty)
+            {
+                Raise(new CombatEvent(CombatEventKind.OutOfDarts, state.Position, player));
+            }
+
+            if (!shot.Fired)
+            {
+                return;
+            }
+
+            Raise(new CombatEvent(CombatEventKind.DartFired, shot.End, player));
+            if (shot.Creature >= 0)
+            {
+                creatures[shot.Creature].Brain.Notice(player);
+                Wound(player, creatures[shot.Creature], shot.Ember, tuning.DartDamage);
+            }
+            else if (shot.Blocked)
+            {
+                Raise(new CombatEvent(CombatEventKind.DartBlocked, shot.End, player));
+            }
+        }
+
+        private void Wound(SimulatedPlayer player, SimulatedCreature target, int ember, float damage)
+        {
             CreatureState hit = target.Current;
             bool burst = CreatureMotor.Damage(ref hit, ember, damage);
-            target.Current = states[creature] = hit;
+            target.Current = states[target.Id] = hit;
             Vector3 position = hit.ToWorld(CreatureShape.Embers[ember]);
             Happened?.Invoke(new CombatEvent(burst ? CombatEventKind.EmberBurst : CombatEventKind.EmberHit, position, player, damage, ember));
             if (burst && !hit.Alive)
