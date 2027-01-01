@@ -27,11 +27,13 @@
 
 ## Knowledge
 
+- [How grapple movement works](knowledge/grapple-movement.md) (current, 2027-01-01): The movement prototype's parts, where to tune it, and traps found while building it. `movement grapple physics tuning gotchas`
 - [Tooling gotchas](knowledge/tooling-gotchas.md) (current, 2026-12-31): Surprising behaviour of Git LFS, Smart Merge, Unity and the agents that the scripts work around. `tooling git lfs agents gotchas`
 - [How the Unity project is set up](knowledge/unity-project-setup.md) (current, 2026-12-31): Non-obvious facts about the URP template, packages and the Bootstrap scene. `unity urp packages gotchas`
 
 ## Sessions (newest first)
 
 - [Session 2027-01-01 10:58 en playtest-tools](sessions/2027-01-01-1058-en-playtest-tools.md) (in-progress, 2027-01-01): Add repeatable playtest and autoplay commands, so people can play while agents work and agents can measure changes `session`
+- [Session 2027-01-01 10:28 en grapple-prototype](sessions/2027-01-01-1028-en-grapple-prototype.md) (in-progress, 2027-01-01): Prototype single-player grapple movement in a grey-box scene: run, jump, two grapple lines and swinging `session`
 - [Session 2026-12-31 23:52 en fresh-clone-clean](sessions/2026-12-31-2352-en-fresh-clone-clean.md) (done, 2027-01-01): Keep a fresh clone clean after Unity's first import, and prove the GitHub workflow with this pull request `session`
 - [Session 2026-12-31 en foundation](sessions/2026-12-31-2111-en-foundation.md) (done, 2026-12-31): Built the local foundation, Unity project, tooling and docs (phases 1 to 4). `session foundation`
