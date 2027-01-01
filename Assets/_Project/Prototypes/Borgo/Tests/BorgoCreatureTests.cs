@@ -217,6 +217,23 @@ namespace Game.Sandbox.Borgo.Tests
             Assert.That(fired, Is.GreaterThan(0));
         }
 
+        [Test]
+        public void OnAServer_CreaturesStaySolidAndStandWhereTheyArePut()
+        {
+            Object.FindAnyObjectByType<OnlineMode>().HandOverCreatures();
+            Assert.That(creatures.enabled, Is.False, "The network must step them.");
+
+            CreatureState[] herd = creatures.Creatures.Select(creature => creature.Current).ToArray();
+            herd[0].Position += Vector3.up * 300f;
+            creatures.Pose(herd);
+            Vector3 body = herd[0].ToWorld(CreatureShape.BodyCentre);
+            Assert.That(players.World.Raycast(body + Vector3.left * 30f, Vector3.right, 60f, out _), Is.True, "Lines must find it.");
+
+            herd[0].Mode = CreatureMode.Dead;
+            creatures.Pose(herd);
+            Assert.That(players.World.Raycast(body + Vector3.left * 30f, Vector3.right, 60f, out _), Is.False);
+        }
+
         [UnityTest]
         public IEnumerator OnlineTheOwnHerdWaits_AndReturnsAfterwards()
         {

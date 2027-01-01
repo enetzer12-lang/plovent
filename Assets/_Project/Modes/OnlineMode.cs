@@ -231,18 +231,19 @@ namespace Game.Modes
         }
 
         /// <summary>On a server the network steps the creatures, and nobody looks at them.</summary>
-        private void HandOverCreatures()
+        internal void HandOverCreatures()
         {
             if (creatures)
             {
                 creatures.enabled = false;
             }
 
+            // Only the components: the HUD shares its object with the creatures' colliders, which players need.
             foreach (Type part in new[] { typeof(HerdView), typeof(CombatHud) })
             {
                 foreach (UnityEngine.Object found in FindObjectsByType(part))
                 {
-                    ((Component)found).gameObject.SetActive(false);
+                    ((Behaviour)found).enabled = false;
                 }
             }
         }
