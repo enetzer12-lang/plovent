@@ -18,6 +18,7 @@ Set up the multiplayer foundation for up to 8 players per session
 ## What changed
 
 - Online play works in Borgo. `NetworkSession` runs the dedicated server or joins one, `NetworkedPlayer` steps the shared movement rules, and `OnlineMode` in the new `Game.Modes` adds the join panel (Esc) and shows the players. Online, the scene's own courier, camera and controls stay; only the network steps the player.
+- Players need a shared password, which `en` chose over a list of approved players. `SessionPassword` proves it without sending it, in Netcode's approval step, so nobody gets a player or sees others before that.
 - The server refuses a ninth player and other game versions, and drops players who vanish after 10 seconds.
 - `dev.py build --server` builds the Linux server, `dev.py server install|push` puts it on a machine, and `dev.py release` now publishes it with the game: [server guide](../guides/server.md).
 - The updater on the server installs releases by itself, warns players, and goes back if a version does not start. `ServerStatus` and `RestartNotice` are the game's side of it.
@@ -31,10 +32,10 @@ Set up the multiplayer foundation for up to 8 players per session
 
 ## Evidence
 
-- Unity 6000.7.1f1, run through `verify.run_tests`: EditMode 34/34 passed, and PlayMode 24/25. The one not run is `CourierFilm.Film`, which only runs by name.
+- Unity 6000.7.1f1, run through `verify.run_tests`: EditMode 37/37 passed, and PlayMode 24/25. The one not run is `CourierFilm.Film`, which only runs by name.
 - `python tools/dev.py check` passed.
 - 8 bots against the server on `aot-server`, with 100 ms of added delay and 2% loss: all joined at the first attempt, no corrections over 1 mm in about 20,000 replayed ticks each. The same on one PC: one bot had 16 corrections, 5 mm at most.
-- In the same runs, a ninth player and a client with another version were refused with the right message, and a killed client was removed and its slot used again.
+- In the same runs, a ninth player, a wrong password, a missing password and a client with another version were refused with the right message, and a killed client was removed and its slot used again.
 - The server used 344 MB of memory at most.
 - The 9 updater tests passed on `aot-server`. They are skipped on Windows.
 - Practice updates on `aot-server`, with releases that existed only there: with a bot online, 0.2.0 waited the full grace time of 20 seconds and then started. A 0.2.1 that never reported itself was replaced by 0.2.0 after 20 seconds.
@@ -48,11 +49,12 @@ At most 8 players per session, on a dedicated server that `en` hosts on Proxmox.
 ## Failed approaches
 
 - After building the Linux server, the Editor itself defines `UNITY_SERVER`. Borgo then started as a server in the tests, with no local player. `OnlineMode` checks `!UNITY_EDITOR` too.
+- `ClientServerBootstrap.CreateClientWorld` connects by itself to port 7979, and `CreateServerWorld` listens there, so the real connection failed. `NetworkSession` sets `AutoConnectPort` to 0.
 - Netcode reports a wrong game version as `InvalidRpc`, or as `ClosedByRemote` if the server notices first, and not as `BadProtocolVersion`.
 
 ## Open problems
 
-- Anyone who can reach the server can join. Do not open it to the internet before there is a check.
+- One shared password cannot shut out a single person, and the traffic is not encrypted. Keep the server in a private network.
 - Borgo still builds its collision mesh separately on both sides, with slightly different values.
 - Smart App Control in Windows blocks the unsigned DLLs that Unity's Burst compiler generates, and Netcode's source generator. `en` turned it off; `lm` may have to as well.
 - A release now needs the Linux build modules in the pinned Editor. `lm` does not have them yet.
@@ -60,4 +62,4 @@ At most 8 players per session, on a dedicated server that `en` hosts on Proxmox.
 
 ## Next step
 
-Have `en` play online and judge the join panel, the courier and other players. Then run `verify --publish` and merge. After that, add a check on who can join.
+Have `en` play online and judge the join panel, the courier and other players. Then run `verify --publish` and merge.

@@ -19,7 +19,13 @@ python tools/dev.py server push --host <ssh name>      # try that build there no
 
 It needs 64-bit Linux with systemd and Python 3.12 or newer, root access with an SSH key, working DNS, 2 GB of memory, and UDP port 7979 open to the players. Building it needs the modules **Linux Build Support (Mono)** and **Linux Dedicated Server Build Support** in the pinned Editor.
 
-**Anyone who can reach the port can join.** Keep it in a private network.
+## Who can join
+
+Players need the shared password. `server install` creates a random one in `/etc/plovent/password` and keeps it on later installs. Show it with `cat /etc/plovent/password`. To change it, edit the file and run `systemctl restart plovent-server`, which ends running games. Everyone then needs the new one, so this is also how to shut somebody out.
+
+**Never write the password in this public repository**, including issues and pull requests.
+
+The server asks each connection for a proof of the password and lets nobody in, or see other players, without it. The password itself is not sent. The game traffic is not encrypted, so keep the server in a private network all the same.
 
 ## How an update happens
 

@@ -8,7 +8,7 @@ User=plovent
 Group=plovent
 WorkingDirectory=/var/lib/plovent
 Environment=HOME=/var/lib/plovent
-ExecStart=/opt/plovent/current/Plovent.x86_64 -logFile - -state /var/lib/plovent -notice /opt/plovent/notice.txt
+ExecStart=/opt/plovent/current/Plovent.x86_64 -logFile - -state /var/lib/plovent -notice /opt/plovent/notice.txt -password-file /etc/plovent/password
 Restart=always
 RestartSec=5
 NoNewPrivileges=yes

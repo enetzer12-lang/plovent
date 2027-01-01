@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Game.Core;
 using Game.Gameplay;
@@ -18,6 +19,7 @@ namespace Game.Modes
     public sealed class OnlineMode : MonoBehaviour
     {
         private const string AddressKey = "online.address";
+        private const string PasswordKey = "online.password";
         private const int BatchFrameRate = 60;
 
         private readonly Dictionary<IOnlinePlayer, (SimulatedPlayer Player, PlayerView View)> others = new();
@@ -30,9 +32,10 @@ namespace Game.Modes
         private string originalTuning;
         private bool online;
         private string address;
+        private string password;
         private GUIStyle text;
 
-        private static Rect Panel => new(Screen.width / 2f - 210f, Screen.height / 2f - 110f, 420f, 220f);
+        private static Rect Panel => new(Screen.width / 2f - 210f, Screen.height / 2f - 140f, 420f, 280f);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Install()
@@ -55,6 +58,7 @@ namespace Game.Modes
             session = ownSession;
             originalTuning = JsonUtility.ToJson(session.Simulation.Tuning);
             address = PlayerPrefs.GetString(AddressKey, "");
+            password = PlayerPrefs.GetString(PasswordKey, "");
 
             ICommandSource source = session.Input;
             if (Application.isBatchMode)
@@ -81,7 +85,7 @@ namespace Game.Modes
             }
             else if (Argument("-join") is { } server)
             {
-                network.Join(server, Version);
+                network.Join(server, Version, PasswordFromFile() ?? "");
             }
 #endif
         }
@@ -92,8 +96,22 @@ namespace Game.Modes
             session.enabled = false;
             session.Simulation.enabled = false;
             ushort port = ushort.TryParse(Argument("-port"), out ushort chosen) ? chosen : NetworkSession.DefaultPort;
-            if (network.Serve(port, session.SpawnPoint, Version))
+            string required = PasswordFromFile();
+            if (required == "")
             {
+                // An empty file is a mistake, and must not open the server to everyone.
+                Debug.LogError("[Server] The password file is missing or empty.");
+                Application.Quit(1);
+                return;
+            }
+
+            if (network.Serve(port, session.SpawnPoint, Version, required ?? ""))
+            {
+                if (required == null)
+                {
+                    Debug.LogWarning("[Server] There is no -password-file, so anyone can join.");
+                }
+
                 Debug.Log($"[Server] version {Version} is ready on port {port}");
                 gameObject.AddComponent<ServerStatus>().Begin(network, Version, Argument("-state"), Argument("-notice"));
                 return;
@@ -276,11 +294,14 @@ namespace Game.Modes
             {
                 GUILayout.Label("Server address");
                 address = GUILayout.TextField(address, 100, GUILayout.Height(28f));
+                GUILayout.Label("Password");
+                password = GUILayout.PasswordField(password, '*', 100, GUILayout.Height(28f));
                 GUI.enabled = address.Trim().Length > 0;
                 if (GUILayout.Button("Join", GUILayout.Height(34f)))
                 {
                     PlayerPrefs.SetString(AddressKey, address.Trim());
-                    network.Join(address, Version);
+                    PlayerPrefs.SetString(PasswordKey, password.Trim());
+                    network.Join(address, Version, password.Trim());
                 }
 
                 GUI.enabled = true;
@@ -296,6 +317,27 @@ namespace Game.Modes
 
             GUILayout.Label(network.Message, text);
             GUILayout.EndArea();
+        }
+
+        /// <summary>The password comes from a file, because other programs can see command lines.</summary>
+        /// <returns>Null without the argument, and an empty text if the file is missing or empty.</returns>
+        private static string PasswordFromFile()
+        {
+            string path = Argument("-password-file");
+            if (path == null)
+            {
+                return null;
+            }
+
+            try
+            {
+                return File.ReadAllText(path).Trim();
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                Debug.LogError($"{path}: {exception.Message}");
+                return "";
+            }
         }
 
         private static bool HasArgument(string name) => Array.IndexOf(Environment.GetCommandLineArgs(), name) >= 0;

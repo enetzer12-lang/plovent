@@ -14,10 +14,17 @@ command -v python3 >/dev/null || { echo "This machine needs python3."; exit 1; }
 id plovent >/dev/null 2>&1 || useradd --system --home-dir /var/lib/plovent --create-home --shell /usr/sbin/nologin plovent
 mkdir -p /opt/plovent/versions
 tar x --no-same-owner -C / -f -
+mkdir -p /etc/plovent
+if [ ! -s /etc/plovent/password ]; then
+  # Without letters and digits that look alike, because people type it.
+  python3 -c 'import secrets; print("-".join("".join(secrets.choice("abcdefghjkmnpqrstuvwxyz23456789") for _ in range(4)) for _ in range(4)))' > /etc/plovent/password
+fi
+chown root:plovent /etc/plovent/password
+chmod 640 /etc/plovent/password
 systemctl daemon-reload
 systemctl enable --quiet plovent-server
 systemctl enable --quiet --now plovent-update.timer
-echo "Installed. The updater looks for releases every 3 minutes."
+echo "Installed. The updater looks for releases every 3 minutes. The players' password is in /etc/plovent/password."
 """
 PUSH = """set -e
 mkdir -p /opt/plovent/versions/@NAME@

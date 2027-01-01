@@ -6,6 +6,8 @@ using System.Net.Sockets;
 using System.Threading.Tasks;
 using Game.Core;
 using Game.Gameplay;
+using Unity.Collections;
+using Unity.Entities;
 using Unity.Netcode;
 using Unity.Networking.Transport;
 using UnityEngine;
@@ -32,7 +34,7 @@ namespace Game.Networking
         private const float RetryDelay = 1f;
         private const float SpawnRadius = 1.5f;
 
-        // The message that the session is full has to arrive before the connection closes.
+        // The reason for a refusal has to arrive before the connection closes.
         private const float RefusalDelay = 1f;
 
         [SerializeField] private GameObject playerPrefab;
@@ -40,10 +42,12 @@ namespace Game.Networking
         private readonly SessionRoster roster = new();
         private readonly Dictionary<ulong, GameObject> spawned = new();
         private readonly List<(Connection Connection, float At)> refused = new();
+        private readonly Dictionary<Entity, (Connection Connection, string Challenge)> challenged = new();
         private readonly List<NetworkedPlayer> players = new();
         private NetworkEndpoint endpoint;
         private Vector3 spawnCentre;
         private int version;
+        private string password = "";
         private int attempts;
         private float retryAt;
         private string lostBecause;
@@ -92,10 +96,18 @@ namespace Game.Networking
             return Quaternion.Euler(0f, slot * 360f / SessionRoster.MaxPlayers, 0f) * Vector3.forward * SpawnRadius;
         }
 
-        public bool Serve(ushort port, Vector3 spawn, string gameVersion)
+        /// <param name="sessionPassword">What players have to know. Empty lets everyone in.</param>
+        public bool Serve(ushort port, Vector3 spawn, string gameVersion, string sessionPassword)
         {
             spawnCentre = spawn;
             version = VersionNumber(gameVersion);
+            password = sessionPassword;
+            if (ClientServerBootstrap.ServerWorld is not { IsCreated: true })
+            {
+                ClientServerBootstrap.CreateServerWorld("Server");
+            }
+
+            RequireApproval(ClientServerBootstrap.ServerWorld);
             if (!Netcode.Listen(NetworkEndpoint.AnyIpv4.WithPort(port)))
             {
                 Message = $"Port {port} cannot be used.";
@@ -108,7 +120,7 @@ namespace Game.Networking
         }
 
         /// <param name="address">A name or an IPv4 address, with or without a port.</param>
-        public async void Join(string address, string gameVersion)
+        public async void Join(string address, string gameVersion, string sessionPassword)
         {
             if (Phase != SessionPhase.Offline)
             {
@@ -119,6 +131,7 @@ namespace Game.Networking
             Message = "";
             attempts = 0;
             turnedAway = false;
+            password = sessionPassword;
             version = VersionNumber(gameVersion);
             NetworkEndpoint? found = await Resolve(address);
             if (this == null || Phase != SessionPhase.Connecting)
@@ -199,9 +212,18 @@ namespace Game.Networking
             world.EntityManager.CreateSingleton(new GameProtocolVersion { Version = version });
         }
 
+        /// <summary>Without approval a connection gets no player, sees nobody and can only send password messages.</summary>
+        private static void RequireApproval(NetcodeWorld world)
+        {
+            using EntityQuery query = world.EntityManager.CreateEntityQuery(ComponentType.ReadWrite<NetworkStreamDriver>());
+            query.GetSingletonRW<NetworkStreamDriver>().ValueRW.RequireConnectionApproval = true;
+        }
+
         private void Awake()
         {
             Active = this;
+            // Otherwise every new world connects or listens by itself, before it can ask for approval.
+            ClientServerBootstrap.AutoConnectPort = 0;
             Netcode.RegisterPrefab(playerPrefab);
             Netcode.OnConnectionEvent += OnConnection;
         }
@@ -233,10 +255,17 @@ namespace Game.Networking
 
             if (Phase == SessionPhase.Serving)
             {
+                CheckAnswers();
                 CloseRefused();
             }
             else if (Phase != SessionPhase.Offline)
             {
+                if (Phase == SessionPhase.Connecting && !AnswerChallenge())
+                {
+                    End(password.Length == 0 ? "This server needs a password." : "The password is wrong.");
+                    return;
+                }
+
                 foreach (RestartNotice notice in Netcode.RPC.Query<RestartNotice>())
                 {
                     restartAt = Time.unscaledTime + notice.Seconds;
@@ -253,6 +282,12 @@ namespace Game.Networking
         private void Connect()
         {
             attempts++;
+            if (ClientServerBootstrap.ClientWorld is not { IsCreated: true })
+            {
+                ClientServerBootstrap.CreateClientWorld("Client");
+            }
+
+            RequireApproval(ClientServerBootstrap.ClientWorld);
             Netcode.Connect(endpoint);
             TellVersion(ClientServerBootstrap.ClientWorld);
         }
@@ -295,6 +330,19 @@ namespace Game.Networking
 
         private void OnClient(Connection connection, NetcodeConnectionEvent change)
         {
+            if (change.State == ConnectionState.State.Approval)
+            {
+                string challenge = SessionPassword.NewChallenge();
+                challenged[change.ConnectionEntity] = (connection, challenge);
+                Send(new PasswordChallenge { Challenge = challenge }, connection.World, change.ConnectionEntity);
+                return;
+            }
+
+            if (change.State == ConnectionState.State.Disconnected)
+            {
+                challenged.Remove(change.ConnectionEntity);
+            }
+
             ulong id = (ulong)change.Id.Value;
             if (change.State == ConnectionState.State.Connected)
             {
@@ -319,6 +367,70 @@ namespace Game.Networking
                 spawned.Remove(id);
                 Debug.Log($"[Server] player {id} left ({change.DisconnectReason}), {roster.Count} of {SessionRoster.MaxPlayers}");
             }
+        }
+
+        /// <summary>Server only: lets in everyone who proved the password, once per challenge.</summary>
+        private void CheckAnswers()
+        {
+            EntityManager entities = ClientServerBootstrap.ServerWorld.EntityManager;
+            foreach ((PasswordAnswer answer, Entity from) in Receive<PasswordAnswer>(entities))
+            {
+                if (!challenged.Remove(from, out (Connection Connection, string Challenge) asked) || !entities.Exists(from))
+                {
+                    continue;
+                }
+
+                if (password.Length == 0 || SessionPassword.IsProof(answer.Proof.ToString(), password, asked.Challenge))
+                {
+                    entities.AddComponent<ConnectionApproved>(from);
+                    continue;
+                }
+
+                Debug.Log("[Server] refused a connection: wrong password");
+                Send(new PasswordRefused(), asked.Connection.World, from);
+                refused.Add((asked.Connection, Time.unscaledTime + RefusalDelay));
+            }
+        }
+
+        /// <summary>Client only.</summary>
+        /// <returns>False if the server refused the password.</returns>
+        private bool AnswerChallenge()
+        {
+            NetcodeWorld world = ClientServerBootstrap.ClientWorld;
+            if (world is not { IsCreated: true })
+            {
+                return true;
+            }
+
+            foreach ((PasswordChallenge asked, Entity from) in Receive<PasswordChallenge>(world.EntityManager))
+            {
+                Send(new PasswordAnswer { Proof = SessionPassword.Prove(password, asked.Challenge.ToString()) }, world, from);
+            }
+
+            return Receive<PasswordRefused>(world.EntityManager).Count == 0;
+        }
+
+        private static void Send<T>(T message, NetcodeWorld world, Entity connection) where T : unmanaged, IApprovalRpcCommand
+        {
+            Entity request = world.EntityManager.CreateEntity();
+            world.EntityManager.AddComponentData(request, message);
+            world.EntityManager.AddComponentData(request, new SendRpcCommandRequest { TargetConnection = connection });
+        }
+
+        /// <summary>Takes the received messages of one kind. Netcode.RPC.Query cannot read approval messages.</summary>
+        private static List<(T Message, Entity From)> Receive<T>(EntityManager entities) where T : unmanaged, IApprovalRpcCommand
+        {
+            var received = new List<(T, Entity)>();
+            using EntityQuery query = entities.CreateEntityQuery(ComponentType.ReadOnly<T>(), ComponentType.ReadOnly<ReceiveRpcCommandRequest>());
+            using NativeArray<Entity> messages = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity message in messages)
+            {
+                T content = ComponentType.ReadOnly<T>().IsZeroSized ? default : entities.GetComponentData<T>(message);
+                received.Add((content, entities.GetComponentData<ReceiveRpcCommandRequest>(message).SourceConnection));
+                entities.DestroyEntity(message);
+            }
+
+            return received;
         }
 
         private void CloseRefused()
