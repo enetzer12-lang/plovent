@@ -1,0 +1,34 @@
+---
+title: How grapple movement works
+summary: The movement prototype's parts, where to tune it, and traps found while building it.
+tags: [movement, grapple, physics, tuning, gotchas]
+status: current
+updated: 2027-01-01
+paths: [Assets/_Project/Core/, Assets/_Project/Gameplay/, Assets/_Project/Presentation/]
+---
+
+# How grapple movement works
+
+**Try it:** open `Assets/_Project/Sandbox/en/GrapplePrototype.unity` and press Play. The controls are on screen.
+
+**Tune it:** every number that shapes the feel is in `MovementTuning`, on the scene's "Prototype session" object. The scene stores its own values, so editing the defaults in `Core/MovementTuning.cs` does not change it. Keep both in step, because the tests use the defaults. Changes made in Play mode are lost when you stop.
+
+| Part | Job |
+|---|---|
+| `LocalPlayerInput` | Turns devices into one `PlayerCommand` per step |
+| `PlayerMotor.Step` | Pure function: state and command in, next state out |
+| `PhysicsWorldQuery` | The only code that asks Unity's physics anything |
+| `PlayerSimulation` | Steps every player at the fixed rate |
+| `PlayerView`, `FollowCamera`, `PrototypeHud` | Read the state and draw |
+
+- **A line is a maximum distance.** Each step, the motor bends the velocity so the player ends inside that distance. Reeling in only shortens it.
+- **Input turns the flight itself,** at a fixed rate in degrees per second, on a line and off it. Acceleration alone felt weak, because it turns less the faster the player flies.
+- **Steering away from an anchor lets the line out.** A taut line cancels every push away from it, so the input cuts the reeling and pays line out. This costs speed, and `SteerMomentumKept` gives it back, never above what the player would have without a line.
+- **Steering never adds speed.** Above `AirControlSpeed`, sideways acceleration is capped. Without the cap, flying in circles would speed the player up without end.
+- **Find the right strength while playing:** `[` and `]` change `SteerStrength`, and the HUD shows it. It is not saved; write the value into `MovementTuning`.
+- **No Rigidbody.** The motor moves the body itself, because steps must be repeatable for tests and later for multiplayer.
+- **Sweeps ignore anything they start inside.** Tiny gaps to a wall wear away over thousands of steps until the body overlaps it, and then it passes straight through. `PushOut` restores the gap before every move. A PlayMode test with random input guards this.
+- **Air steering must not beat running.** If `AirControlSpeed` is above `RunSpeed`, hopping is faster than running.
+- **Small ledges make a running player hop.** There is no step-up yet, so give painted details no collider.
+
+**Not built yet:** lines pass through obstacles after attaching, players do not collide with each other, and there is no sound or animation. The camera is a small script; Unity's Cinemachine is the usual replacement, but it is a new package and needs approval.

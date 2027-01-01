@@ -1,0 +1,110 @@
+using Game.Core;
+using Game.Gameplay;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Game.Presentation
+{
+    /// <summary>Turns one local player's devices into commands, and holds where that player looks.</summary>
+    [DefaultExecutionOrder(-100)]
+    public sealed class LocalPlayerInput : MonoBehaviour, ICommandSource
+    {
+        private const float AimDistance = 200f;
+
+        [SerializeField] private float mouseDegreesPerPixel = 0.1f;
+        [SerializeField] private float stickDegreesPerSecond = 200f;
+        [SerializeField] private float minPitch = -75f;
+        [SerializeField] private float maxPitch = 80f;
+
+        private InputAction move;
+        private InputAction look;
+        private InputAction jump;
+        private InputAction grappleLeft;
+        private InputAction grappleRight;
+        private InputAction respawn;
+
+        // A tap can start and end between two simulation steps, so remember it until the next one.
+        private bool jumpTapped;
+        private bool leftTapped;
+        private bool rightTapped;
+        private bool respawnTapped;
+
+        private PlayerSimulation simulation;
+        private SimulatedPlayer player;
+        private Transform view;
+
+        /// <summary>Heading of the view in degrees.</summary>
+        public float Yaw { get; private set; }
+
+        /// <summary>Downward tilt of the view in degrees.</summary>
+        public float Pitch { get; private set; } = 5f;
+
+        /// <summary>Connects the input to its player and to the camera that player looks through.</summary>
+        public void Bind(PlayerSimulation ownSimulation, SimulatedPlayer ownPlayer, Transform ownView)
+        {
+            simulation = ownSimulation;
+            player = ownPlayer;
+            view = ownView;
+        }
+
+        /// <summary>Direction from the player's chest to whatever is under the crosshair.</summary>
+        public Vector3 Aim()
+        {
+            if (player == null)
+            {
+                return Vector3.forward;
+            }
+
+            Vector3 chest = PlayerMotor.Chest(player.Current, simulation.Tuning);
+
+            // Start level with the player, so walls between camera and player are never the target.
+            float ahead = Mathf.Max(0f, Vector3.Dot(chest - view.position, view.forward));
+            Vector3 origin = view.position + view.forward * ahead;
+            Vector3 target = simulation.World.Raycast(origin, view.forward, AimDistance, out SurfaceHit hit)
+                ? hit.Point
+                : origin + view.forward * AimDistance;
+            return (target - chest).normalized;
+        }
+
+        public PlayerCommand NextCommand()
+        {
+            var command = new PlayerCommand
+            {
+                Move = move.ReadValue<Vector2>(),
+                Yaw = Yaw,
+                Aim = Aim(),
+                Jump = jumpTapped || jump.IsPressed(),
+                GrappleLeft = leftTapped || grappleLeft.IsPressed(),
+                GrappleRight = rightTapped || grappleRight.IsPressed(),
+                Respawn = respawnTapped,
+            };
+            jumpTapped = leftTapped = rightTapped = respawnTapped = false;
+            return command;
+        }
+
+        private void Awake()
+        {
+            InputActionMap map = InputSystem.actions.FindActionMap("Player", throwIfNotFound: true);
+            move = map.FindAction("Move", throwIfNotFound: true);
+            look = map.FindAction("Look", throwIfNotFound: true);
+            jump = map.FindAction("Jump", throwIfNotFound: true);
+            grappleLeft = map.FindAction("GrappleLeft", throwIfNotFound: true);
+            grappleRight = map.FindAction("GrappleRight", throwIfNotFound: true);
+            respawn = map.FindAction("Respawn", throwIfNotFound: true);
+        }
+
+        private void Update()
+        {
+            jumpTapped |= jump.WasPressedThisFrame();
+            leftTapped |= grappleLeft.WasPressedThisFrame();
+            rightTapped |= grappleRight.WasPressedThisFrame();
+            respawnTapped |= respawn.WasPressedThisFrame();
+
+            // A mouse reports how far it moved; a stick reports how fast to turn.
+            bool pointer = look.activeControl?.device is Pointer;
+            Vector2 turn = look.ReadValue<Vector2>() * (pointer ? mouseDegreesPerPixel : stickDegreesPerSecond * Time.deltaTime);
+            Yaw = Mathf.Repeat(Yaw + turn.x, 360f);
+            Pitch = Mathf.Clamp(Pitch - turn.y, minPitch, maxPitch);
+        }
+    }
+}
