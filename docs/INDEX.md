@@ -34,6 +34,7 @@
 
 ## Sessions (newest first)
 
+- [Session 2027-01-01 14:03 en roaming-creatures](sessions/2027-01-01-1403-en-roaming-creatures.md) (in-progress, 2027-01-01): Giant creatures roam the Borgo streets, hunt the player, and die when every weak point is destroyed `session`
 - [Session 2027-01-01 13:53 en single-file-release](sessions/2027-01-01-1353-en-single-file-release.md) (done, 2027-01-01): Let friends download one self-updating Plovent.exe with the Borgo city from GitHub Releases `session`
 - [Session 2027-01-01 13:31 en borgo-handoff](sessions/2027-01-01-1331-en-borgo-handoff.md) (done, 2027-01-01): Record Borgo playtest results and the remaining onboarding step `session`
 - [Session 2027-01-01 13:01 en borgo-valley](sessions/2027-01-01-1301-en-borgo-valley.md) (done, 2027-01-01): Expand Borgo to 500 m square with winding streets, varied density and surrounding countryside `session`
