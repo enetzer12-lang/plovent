@@ -30,6 +30,7 @@ namespace Game.Autoplay
             yield return ("patrol", Patrol);
             yield return ("stomp", Stomp);
             yield return ("bolts", Bolts);
+            yield return ("darts", Darts);
             yield return ("charge", Charge);
             yield return ("reckless", Reckless);
             yield return ("hunt", Hunt);
@@ -127,6 +128,53 @@ namespace Game.Autoplay
             driver.Check("hunted by the creature in front", creature.Brain.Prey != null ? 1f : 0f, 1f, 1f, "");
             driver.Check("bolts fired at a weaving player", fired, 3f, 20f, "");
             driver.Check("of those that hit", 100f * hits / Mathf.Max(1, fired), 0f, 50f, "%");
+        }
+
+        /// <summary>
+        /// Darts go exactly where the crosshair is. Behind the lower edge of the throat is only the far end of
+        /// the street, so this fails if the crosshair measures past the ember.
+        /// </summary>
+        private IEnumerator Darts(AutoplayDriver driver)
+        {
+            SimulatedCreature creature = simulation.Creatures[0];
+            float Health() => creature.Current.Embers[CreatureShape.ThroatEmber];
+            IEnumerator Volley(int count, float below)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    float end = driver.Seconds + 0.08f;
+                    bool pressed = false;
+                    while (driver.Seconds < end || !pressed)
+                    {
+                        pressed = driver.Seconds >= end - 0.04f;
+                        driver.Fire = pressed;
+                        driver.LookAt(creature.Current.ToWorld(CreatureShape.Embers[CreatureShape.ThroatEmber]) + Vector3.down * below);
+                        yield return null;
+                    }
+
+                    driver.Fire = false;
+                    if (i == 0)
+                    {
+                        yield return driver.Screenshot($"aimed-{below * 100f:0}-cm-below");
+                    }
+
+                    yield return driver.Wait(0.1f);
+                }
+            }
+
+            yield return driver.Begin("darts", creature.Current.ToWorld(new Vector3(0f, 0.1f, 35f)));
+            float before = Health();
+            yield return Watch(driver, creature, () => false, 0.3f);
+            yield return Volley(3, 1f);
+            driver.Check("damage when aiming just below the ember", before - Health(), 0f, 0f, "");
+            yield return Volley(3, 0.5f);
+            driver.Check("damage when aiming at its lower edge", before - Health(), 18f, 18f, "");
+            yield return Volley(6, 0f);
+            driver.Check("damage with all darts", before - Health(), 54f, 54f, "");
+            yield return Volley(1, 0f);
+            driver.Check("damage after that", before - Health(), 54f, 54f, "");
+            driver.Check("darts used", driver.State.DartsUsed, 12f, 12f, "");
+            driver.Check("hunted by the creature", creature.Brain.Prey != null ? 1f : 0f, 1f, 1f, "");
         }
 
         /// <summary>Close, and coming from the creature that the camera looks at.</summary>

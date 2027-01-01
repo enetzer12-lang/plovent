@@ -51,6 +51,9 @@ namespace Game.Presentation
                         _ => "Tail burst! Safe from behind",
                     });
                     break;
+                case CombatEventKind.OutOfDarts when happened.Player == session.Player:
+                    Say("Out of darts! Strike an ember to refill");
+                    break;
                 case CombatEventKind.CreatureDied:
                     Say(creatures.AliveCount == 0 ? "The valley is quiet. For now." : $"Lanternback down. {creatures.AliveCount} left.");
                     break;
@@ -103,7 +106,14 @@ namespace Game.Presentation
             var bar = new Rect(width * 0.5f - 180f, 1004f, 360f, 16f);
             Fill(new Rect(bar.x - 3f, bar.y - 3f, bar.width + 6f, bar.height + 6f), new Color(0f, 0f, 0f, 0.6f));
             Fill(new Rect(bar.x, bar.y, bar.width * health, bar.height), health > 0.4f ? Color.white : Alarm);
-            Text(new Rect(width * 0.5f - 300f, 1026f, 600f, 36f), $"F  strike the glowing embers     {creatures.AliveCount} left", label, Color.white);
+            Text(new Rect(width * 0.5f - 300f, 1026f, 600f, 36f), $"F  strike the glowing embers     Q  shoot     {creatures.AliveCount} left", label, Color.white);
+            int darts = creatures.Tuning.Darts;
+            for (int i = 0; i < darts; i++)
+            {
+                Color color = i < darts - session.Player.Current.DartsUsed ? Color.white : new Color(0f, 0f, 0f, 0.5f);
+                Fill(new Rect(width * 0.5f + (i - darts * 0.5f) * 14f + 3f, 980f, 8f, 14f), color);
+            }
+
             if (Time.time < messageUntil)
             {
                 Text(new Rect(width * 0.5f - 500f, 190f, 1000f, 60f), message, title, Color.white);

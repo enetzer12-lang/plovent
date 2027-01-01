@@ -66,6 +66,7 @@ namespace Game.Autoplay
         public bool StrafeLeft { get; set; }
         public bool StrafeRight { get; set; }
         public bool Strike { get; set; }
+        public bool Fire { get; set; }
 
         private Key tapped = Key.None;
 
@@ -94,7 +95,7 @@ namespace Game.Autoplay
         {
             route = name;
             report.routes.Add(name);
-            Forward = Jump = Left = Right = StrafeLeft = StrafeRight = Strike = false;
+            Forward = Jump = Left = Right = StrafeLeft = StrafeRight = Strike = Fire = false;
             Look(0f, 5f);
             yield return Wait(0.1f);
             simulation.Place(player, position);
@@ -213,6 +214,7 @@ namespace Game.Autoplay
             keys.Set(Key.A, StrafeLeft);
             keys.Set(Key.D, StrafeRight);
             keys.Set(Key.F, Strike);
+            keys.Set(Key.Q, Fire);
             if (tapped != Key.None)
             {
                 keys.Set(tapped, true);

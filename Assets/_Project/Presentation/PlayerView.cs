@@ -24,6 +24,12 @@ namespace Game.Presentation
         private float leftShot;
         private float rightShot;
 
+        /// <summary>Darts leave from the right wrist, unless only the left hand is free.</summary>
+        public static bool FiresWithRight(in PlayerState state)
+        {
+            return !state.Right.Attached || state.Left.Attached;
+        }
+
         /// <param name="ownSimulation">Lets a jointed body find the ground under its feet. Optional.</param>
         public void Bind(SimulatedPlayer ownPlayer, PlayerSimulation ownSimulation = null)
         {

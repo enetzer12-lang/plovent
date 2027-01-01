@@ -109,6 +109,59 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void Launcher_FiresOncePerPressUntilItIsEmpty()
+        {
+            PlayerState player = PlayerState.At(Vector3.zero);
+            player.FireHeld = true;
+            Assert.That(CreatureCombat.StepLauncher(ref player, false, tuning, DeltaTime, out _), Is.True);
+            Assert.That(CreatureCombat.StepLauncher(ref player, false, tuning, DeltaTime, out _), Is.False, "Too soon.");
+            for (float time = 0f; time < 1f; time += DeltaTime)
+            {
+                Assert.That(CreatureCombat.StepLauncher(ref player, true, tuning, DeltaTime, out _), Is.False, "Held, not pressed.");
+            }
+
+            for (int i = 1; i < tuning.Darts; i++)
+            {
+                Assert.That(CreatureCombat.StepLauncher(ref player, false, tuning, 1f, out _), Is.True);
+            }
+
+            Assert.That(CreatureCombat.StepLauncher(ref player, false, tuning, 1f, out bool empty), Is.False);
+            Assert.That(empty, Is.True);
+            Assert.That(player.DartsUsed, Is.EqualTo(tuning.Darts));
+        }
+
+        [Test]
+        public void Dart_HitsOnlyTheEmberItIsAimedAt()
+        {
+            CreatureState creature = Standing();
+            Vector3 throat = CreatureShape.Embers[CreatureShape.ThroatEmber];
+            Vector3 front = throat + Vector3.forward * 40f;
+            float distance = tuning.DartRange;
+            Assert.That(CreatureCombat.TryFindEmberAhead(creature, front + Vector3.down * (CreatureShape.EmberRadius + 0.01f),
+                Vector3.back, ref distance, out _), Is.False, "There is no aim help.");
+            Assert.That(distance, Is.EqualTo(tuning.DartRange));
+            Assert.That(CreatureCombat.TryFindEmberAhead(creature, front + Vector3.down * (CreatureShape.EmberRadius - 0.01f),
+                Vector3.back, ref distance, out int ember), Is.True);
+            Assert.That(ember, Is.EqualTo(CreatureShape.ThroatEmber));
+            Assert.That(distance, Is.InRange(39f, 40f));
+
+            distance = tuning.DartRange;
+            Assert.That(CreatureCombat.TryFindEmberAhead(creature, front, Vector3.forward, ref distance, out _), Is.False, "Behind.");
+            distance = 30f;
+            Assert.That(CreatureCombat.TryFindEmberAhead(creature, front, Vector3.back, ref distance, out _), Is.False, "Too far.");
+            CreatureMotor.Damage(ref creature, CreatureShape.ThroatEmber, tuning.EmberHealth);
+            distance = tuning.DartRange;
+            Assert.That(CreatureCombat.TryFindEmberAhead(creature, front, Vector3.back, ref distance, out _), Is.False, "Already burst.");
+        }
+
+        [Test]
+        public void AFullLauncher_CannotBurstAnEmberAlone()
+        {
+            Assert.That(tuning.DartDamage * tuning.Darts, Is.LessThan(tuning.EmberHealth));
+            Assert.That(tuning.DartRange, Is.LessThanOrEqualTo(tuning.SpitRange), "A creature must be able to answer.");
+        }
+
+        [Test]
         public void Attacks_MissPlayersWhoEvadeThemTheRightWay()
         {
             CreatureState creature = Standing();

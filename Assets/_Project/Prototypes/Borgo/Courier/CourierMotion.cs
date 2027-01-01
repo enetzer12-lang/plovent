@@ -39,6 +39,7 @@ namespace Game.Sandbox.Borgo
         private static readonly Vector3 Ball = new(0f, -0.095f, 0.13f);
 
         private const float TeleportDistance = 5f;
+        private const float DartPoseTime = 0.35f;
 
         [SerializeField] private Transform hips, chest, head, scarf, tip;
         [SerializeField] private Side left, right;
@@ -59,6 +60,8 @@ namespace Game.Sandbox.Borgo
         private float wallPhase;         // steps while being pulled up a wall
         private float knees;             // how far a hard landing keeps the knees bent
         private float heavy;             // 0 to 1: how hard that landing was
+        private float dartPose;          // time left in which an arm points where a dart went
+        private int dartsUsed;
         private bool started, wasGrounded;
 
         private void Awake()
@@ -192,10 +195,27 @@ namespace Game.Sandbox.Borgo
             Leg(left, leftFoot, hipsPlace, hipsTurn, facing, brace);
             Leg(right, rightFoot, hipsPlace, hipsTurn, facing, brace);
             Look(state, velocity, chestTurn, facing, toBody, air, landingSoon, dt);
-            Arm(left, state.Left, -step, chestTurn, facing, dt, gait, effort, slide, bend, arms, hang, reel, rise, plunge, brace, landingSoon);
-            Arm(right, state.Right, step, chestTurn, facing, dt, gait, effort, slide, bend, arms, hang, reel, rise, plunge, brace, landingSoon);
+            dartPose = state.DartsUsed > dartsUsed ? DartPoseTime : Mathf.Max(0f, dartPose - dt);
+            dartsUsed = state.DartsUsed;
+            bool firesRight = PlayerView.FiresWithRight(state);
+            GrappleLine leftLine = firesRight ? state.Left : Pointing(state.Left, state, position, tuning);
+            GrappleLine rightLine = firesRight ? Pointing(state.Right, state, position, tuning) : state.Right;
+            Arm(left, leftLine, -step, chestTurn, facing, dt, gait, effort, slide, bend, arms, hang, reel, rise, plunge, brace, landingSoon);
+            Arm(right, rightLine, step, chestTurn, facing, dt, gait, effort, slide, bend, arms, hang, reel, rise, plunge, brace, landingSoon);
             Scarf(velocity, chestTurn, facing, dt);
             wasGrounded = state.Grounded;
+        }
+
+        /// <summary>A free hand that has just fired a dart reaches along its path, like along a line.</summary>
+        private GrappleLine Pointing(GrappleLine line, in PlayerState state, Vector3 position, MovementTuning tuning)
+        {
+            if (!line.Attached && dartPose > 0f)
+            {
+                line.Attached = true;
+                line.Anchor = position + Vector3.up * tuning.ChestHeight + state.FireAim * 30f;
+            }
+
+            return line;
         }
 
         private struct Foot
@@ -222,6 +242,8 @@ namespace Game.Sandbox.Borgo
             left.grip = left.recoil = right.grip = right.recoil = default;
             left.ground = right.ground = 0f;
             left.attached = right.attached = false;
+            dartPose = 0f;
+            dartsUsed = state.DartsUsed;
         }
 
         /// <summary>Jumps off the planted leg, lands on the leading one, and turns an impact into bending knees.</summary>
