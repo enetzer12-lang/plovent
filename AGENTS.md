@@ -16,6 +16,7 @@ Run from the repository root. On macOS or Linux, use `python3`.
 | `python tools/dev.py check` | Run the fast policy checks |
 | `python tools/dev.py verify` | Compile and run the Unity tests (`--publish` posts the merge status) |
 | `python tools/dev.py build` | Package the game and smoke-test it |
+| `python tools/dev.py release` | Publish the tagged version for players, only when a human asks |
 | `python tools/dev.py playtest` | Make a playable build of the current prototype |
 | `python tools/dev.py autoplay` | Play set routes automatically and check the measurements |
 | `python tools/dev.py index` | Regenerate `docs/INDEX.md` |

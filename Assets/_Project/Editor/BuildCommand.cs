@@ -17,6 +17,7 @@ namespace Game.Editor
         public static readonly string[] Scenes =
         {
             "Assets/_Project/Scenes/Bootstrap.unity",
+            "Assets/_Project/Prototypes/Borgo/Borgo.unity",
         };
 
         public static void Run()

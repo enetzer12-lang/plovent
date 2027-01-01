@@ -13,7 +13,7 @@ namespace Game.Sandbox.Borgo.Tests
 {
     public sealed class BorgoTraversalTests
     {
-        private const string ScenePath = "Assets/_Project/Sandbox/en/Graphics/Borgo.unity";
+        private const string ScenePath = "Assets/_Project/Prototypes/Borgo/Borgo.unity";
         private PlayerSimulation simulation;
         private SimulatedPlayer player;
 
@@ -32,7 +32,10 @@ namespace Game.Sandbox.Borgo.Tests
         [UnityTearDown]
         public IEnumerator LeaveCity()
         {
-            yield return SceneManager.LoadSceneAsync("Bootstrap", LoadSceneMode.Single);
+            // Bootstrap would open the city again, in the middle of the next test.
+            Scene city = SceneManager.GetActiveScene();
+            SceneManager.SetActiveScene(SceneManager.CreateScene("After the city test"));
+            yield return SceneManager.UnloadSceneAsync(city);
         }
 
         private PlayerState Advance(PlayerState state, PlayerCommand command, int steps)
