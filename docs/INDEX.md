@@ -4,7 +4,7 @@
 
 ## Project
 
-- [Project status](STATUS.md) (current, 2026-12-31): Current milestone, priorities and known breakage. `status`
+- [Project status](STATUS.md) (current, 2027-01-01): Current milestone, priorities and known breakage. `status`
 
 ## Guides
 
@@ -33,7 +33,7 @@
 
 ## Sessions (newest first)
 
-- [Session 2027-01-01 11:46 en graphics](sessions/2027-01-01-1146-en-graphics.md) (done, 2027-01-01): Prototype a rustic Italian square with afternoon light and warm plaster in a separate sandbox scene. `session`
+- [Session 2027-01-01 11:46 en graphics](sessions/2027-01-01-1146-en-graphics.md) (done, 2027-01-01): Run across tiled roofs and swing through a rustic Italian market square with the grapple prototype. `session`
 - [Session 2027-01-01 11:30 en automatic-session-start](sessions/2027-01-01-1130-en-automatic-session-start.md) (done, 2027-01-01): Every new agent session starts with the session-start protocol, without anyone asking for it `session`
 - [Session 2027-01-01 10:28 en grapple-prototype](sessions/2027-01-01-1028-en-grapple-prototype.md) (done, 2027-01-01): Prototype single-player grapple movement in a grey-box scene: run, jump, two grapple lines and swinging `session`
 - [Session 2026-12-31 23:52 en fresh-clone-clean](sessions/2026-12-31-2352-en-fresh-clone-clean.md) (done, 2027-01-01): Keep a fresh clone clean after Unity's first import, and prove the GitHub workflow with this pull request `session`

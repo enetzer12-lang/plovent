@@ -3,7 +3,7 @@ title: Project status
 summary: Current milestone, priorities and known breakage.
 tags: [status]
 status: current
-updated: 2026-12-31
+updated: 2027-01-01
 paths: []
 ---
 
@@ -14,7 +14,7 @@ paths: []
 **Priorities**
 
 1. `lm` creates a GitHub account and follows the [onboarding guide](guides/onboarding.md).
-2. Play the grapple prototype and tune how it feels, before building anything on top of it.
+2. Play the [Borgo rooftop scene](sessions/2027-01-01-1146-en-graphics.md) and compare the grapple controls with the greybox.
 
 **Known breakage:** none.
 
