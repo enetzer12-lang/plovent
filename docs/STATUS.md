@@ -13,7 +13,7 @@ paths: []
 
 **Priorities**
 
-1. `lm` creates a GitHub account and follows the [onboarding guide](guides/onboarding.md).
+1. `lm` has write access. Continue with [local setup](guides/onboarding.md#2-install-the-tools).
 2. Set the number of players per session, then run the [networking spike](decisions/0005-networking.md) before movement counts as finished.
 
 **Known breakage:** none.
