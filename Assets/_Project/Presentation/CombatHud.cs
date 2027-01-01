@@ -124,7 +124,7 @@ namespace Game.Presentation
         private void DrawMarker(SimulatedCreature creature, float scale, float width)
         {
             Camera view = session.ViewCamera.GetComponent<Camera>();
-            Vector3 above = creature.DrawnPosition(PlayerSimulation.DrawBlend) + Vector3.up * (CreatureShape.Head.y + 3f);
+            Vector3 above = creature.DrawnPosition(creatures.DrawBlend) + Vector3.up * (CreatureShape.Head.y + 3f);
             Vector3 screen = view.WorldToScreenPoint(above) / scale;
             var point = new Vector2(screen.x, 1080f - screen.y);
             if (screen.z < 0f)
@@ -135,7 +135,7 @@ namespace Game.Presentation
 
             point.x = Mathf.Clamp(point.x, EdgeMargin, width - EdgeMargin);
             point.y = Mathf.Clamp(point.y, point.x < 560f ? ControlsHeight : TopMargin, 1080f - 140f);
-            bool hunting = creature.Brain.Prey == session.Player;
+            bool hunting = creature.Prey == session.Player;
             float distance = Vector3.Distance(creature.Current.Position, session.Player.Current.Position);
             if (hunting && CreatureMotor.IsWindingUp(creature.Current, creatures.Tuning))
             {

@@ -45,3 +45,4 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game.Networking::Game.Networking.NetworkSession
   playerPrefab: {fileID: 5092336020319251201, guid: 9250c5321fc0a694982667efde69d999, type: 3}
+  creaturePrefab: {fileID: 6968599690072009135, guid: 1bfccbde1a40a7e4ba94734d98ca7ec2, type: 3}

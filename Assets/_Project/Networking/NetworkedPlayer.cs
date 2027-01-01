@@ -1,4 +1,5 @@
 using Game.Core;
+using Game.Gameplay;
 using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
@@ -22,6 +23,23 @@ namespace Game.Networking
 
         public bool IsOwn => !IsServer && CanWriteState;
 
+        public SimulatedPlayer Shown { get; set; }
+
+        internal int NetworkId => Ghost.OwnerNetworkId.Value;
+        internal Vector3 SpawnPoint => spawnPoint.Value;
+
+        /// <summary>Client only: how far this player is drawn from <see cref="DrawnPosition"/> to stay on a creature.</summary>
+        internal Vector3 Shift { get; set; }
+
+        /// <summary>Client only: how many darts this player had used when last drawn, or -1 before that.</summary>
+        internal int DartsSeen { get; set; } = -1;
+
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        /// <summary>Strikes that hit, and attacks that did, for comparing a client with the server.</summary>
+        internal int Struck { get; set; }
+        internal int Suffered { get; set; }
+#endif
+
         /// <summary>
         /// Where to draw this player in LateUpdate. The transform of our own player still holds the last tick
         /// there: Netcode smooths the entity before LateUpdate, but copies that to the transform afterwards.
@@ -36,6 +54,7 @@ namespace Game.Networking
             spawnPoint.Value = position;
             state.Value = PlayerState.At(position);
             transform.position = position;
+            Shown = NetworkSession.Active.Simulation.AddPlayer(null, position);
         }
 
         public override void OnGhostSpawn()
@@ -48,6 +67,10 @@ namespace Game.Networking
             if (NetworkSession.Active)
             {
                 NetworkSession.Active.Remove(this);
+                if (IsServer && Shown != null)
+                {
+                    NetworkSession.Active.Simulation.RemovePlayer(Shown);
+                }
             }
         }
 
@@ -62,15 +85,31 @@ namespace Game.Networking
 
         public override void PredictionUpdate(PredictionUpdateContext context)
         {
-            PlayerState next = state.Value;
-            NetworkSession.Active.Simulation.Advance(ref next, input.GetForCurrentTick().ToCommand(), spawnPoint.Value,
-                context.TickedDeltaTime);
+            NetworkSession session = NetworkSession.Active;
+            uint tick = Netcode.Tick.TickIndexForValidTick;
+            uint ticks = (uint)Mathf.Max(1, Mathf.RoundToInt(context.TickedDeltaTime / OnlineHerd.TickTime));
+            session.Herd.Prepare(tick, ticks, IsServer);
+
+            PlayerState previous = state.Value;
+            PlayerState next = previous;
+            if (!session.Simulation.Advance(ref next, input.GetForCurrentTick().ToCommand(), spawnPoint.Value, context.TickedDeltaTime))
+            {
+                previous = next;
+            }
+
+            session.Herd.Meet(ref next, previous, this, tick, ticks, context.TickedDeltaTime);
             state.Value = next;
             transform.position = next.Position;
+            if (IsServer)
+            {
+                // The creatures look for players here.
+                session.Simulation.Show(Shown, previous, next, next.Position);
+            }
+
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
             if (!IsServer)
             {
-                Compare(Netcode.Tick.TickIndexForValidTick, next.Position);
+                Compare(tick, next.Position);
             }
 #endif
         }

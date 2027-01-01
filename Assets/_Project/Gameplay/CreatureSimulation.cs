@@ -13,13 +13,24 @@ namespace Game.Gameplay
             Id = id;
             Brain = brain;
             Body = body;
-            Previous = Current = state;
+            Previous = Current = Present = state;
         }
 
         public int Id { get; }
+
+        /// <summary>Decides for it, or null when a server does that.</summary>
         public CreatureBrain Brain { get; }
+
+        /// <summary>The player it hunts, or null.</summary>
+        public SimulatedPlayer Prey { get; internal set; }
+
         public CreatureState Previous { get; internal set; }
         public CreatureState Current { get; internal set; }
+
+        /// <summary>
+        /// Where the players see it. The same as <see cref="Current"/>, except on a server, which decides ahead.
+        /// </summary>
+        internal CreatureState Present { get; set; }
 
         /// <summary>Carries the colliders that players stand on and attach lines to.</summary>
         internal Transform Body { get; }
@@ -50,6 +61,9 @@ namespace Game.Gameplay
         DartFired,
         DartBlocked,
         OutOfDarts,
+
+        /// <summary>Other creatures are shown now, because the player joined or left a server.</summary>
+        HerdReplaced,
     }
 
     /// <summary>Something that just happened in a fight, for effects and the HUD.</summary>
@@ -75,7 +89,10 @@ namespace Game.Gameplay
         public int Ember { get; }
     }
 
-    /// <summary>Steps every creature and every fight at the fixed rate, right after the players have moved.</summary>
+    /// <summary>
+    /// Steps every creature and every fight at the fixed rate, right after the players have moved. Switched
+    /// off, it lets the network do that: a server decides with <see cref="Decide"/>, a client uses <see cref="Show"/>.
+    /// </summary>
     [DefaultExecutionOrder(10)]
     public sealed class CreatureSimulation : MonoBehaviour
     {
@@ -84,8 +101,15 @@ namespace Game.Gameplay
         [SerializeField] private CreaturePaths paths = new();
         [SerializeField, Tooltip("The path point where each creature starts.")] private int[] starts = Array.Empty<int>();
 
+        private static readonly RaycastHit[] BoltHits = new RaycastHit[32];
+
         private readonly List<SimulatedCreature> creatures = new();
         private readonly List<EmberBolt> bolts = new();
+
+        /// <summary>The player's own herd, which waits while they are online.</summary>
+        private readonly List<SimulatedCreature> waiting = new();
+        private CreatureState[] states = Array.Empty<CreatureState>();
+        private float? shownBlend;
         private float quietTime;
         private int boltsFired;
         private int herds;
@@ -97,6 +121,15 @@ namespace Game.Gameplay
         public CreaturePaths Paths => paths;
         public IReadOnlyList<SimulatedCreature> Creatures => creatures;
         public IReadOnlyList<EmberBolt> Bolts => bolts;
+
+        /// <summary>How many creatures a herd has.</summary>
+        public int HerdSize => starts.Length;
+
+        /// <summary>Counts the herds that arrived so far.</summary>
+        public int Herds => herds;
+
+        /// <summary>How far drawing has progressed from a creature's previous step to its current one, 0 to 1.</summary>
+        public float DrawBlend => shownBlend ?? PlayerSimulation.DrawBlend;
 
         public int AliveCount
         {
@@ -124,7 +157,11 @@ namespace Game.Gameplay
 
         private void OnDisable()
         {
-            players.Creatures = null;
+            // Online, only this component is off: the creatures are still there, and darts are aimed at them.
+            if (!gameObject.activeInHierarchy)
+            {
+                players.Creatures = null;
+            }
         }
 
         /// <summary>Finds the first weak point on a straight line, if one is closer than the given distance.</summary>
@@ -147,10 +184,11 @@ namespace Game.Gameplay
         private void FixedUpdate()
         {
             float deltaTime = Time.fixedDeltaTime;
+            ReadStates();
             foreach (SimulatedPlayer player in players.Players)
             {
-                HoldOn(player);
                 PlayerState state = player.Current;
+                CreatureContact.HoldOn(ref state, player.Previous, states);
                 CreatureCombat.StepPlayer(ref state, player.Previous.StrikeHeld, tuning, deltaTime);
                 player.Current = state;
 
@@ -165,11 +203,148 @@ namespace Game.Gameplay
             }
 
             Physics.SyncTransforms();
+            ReadStates();
             foreach (SimulatedPlayer player in players.Players)
             {
                 Strike(player);
             }
 
+            AwaitHerd(deltaTime);
+        }
+
+        /// <summary>
+        /// Server only: decides one more step of the herd, ahead of the players. It changes no player, because
+        /// each player meets the herd in their own step.
+        /// </summary>
+        /// <param name="present">Where the players see the creatures now.</param>
+        /// <param name="lead">How many seconds the new step is ahead of the players.</param>
+        public void Decide(IReadOnlyList<CreatureState> present, float lead, float deltaTime)
+        {
+            foreach (SimulatedCreature creature in creatures)
+            {
+                creature.Present = present[creature.Id];
+                creature.Previous = creature.Current;
+                creature.Current = CreatureMotor.Step(creature.Current, Command(creature, lead, deltaTime), tuning, deltaTime);
+            }
+
+            AwaitHerd(deltaTime);
+        }
+
+        /// <summary>Server only: a player struck a weak point. The creature reacts in the next step it decides.</summary>
+        public void Damage(int creature, int ember, float amount)
+        {
+            CreatureState state = creatures[creature].Current;
+            CreatureMotor.Damage(ref state, ember, amount);
+            creatures[creature].Current = state;
+        }
+
+        /// <summary>Server only: a dart gives the player away.</summary>
+        public void Notice(int creature, SimulatedPlayer player) => creatures[creature].Brain.Notice(player);
+
+        /// <summary>Puts the colliders where the creatures are in one step. Dead creatures have none.</summary>
+        public void Pose(IReadOnlyList<CreatureState> herd)
+        {
+            foreach (SimulatedCreature creature in creatures)
+            {
+                CreatureState state = herd[creature.Id];
+                creature.Body.SetPositionAndRotation(state.Position, state.Rotation);
+                if (creature.Body.gameObject.activeSelf != state.Alive)
+                {
+                    creature.Body.gameObject.SetActive(state.Alive);
+                }
+            }
+
+            Physics.SyncTransforms();
+        }
+
+        /// <summary>How far a bolt can fly before it hits the city. Creatures do not stop it.</summary>
+        public float ClearWay(Vector3 from, Vector3 direction, float longest)
+        {
+            int count = gameObject.scene.GetPhysicsScene().Raycast(from, direction, BoltHits, longest,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                // Only creatures have a body, because only they move.
+                if (BoltHits[i].rigidbody == null)
+                {
+                    longest = Mathf.Min(longest, BoltHits[i].distance);
+                }
+            }
+
+            return longest;
+        }
+
+        /// <summary>Client only: the player's own herd waits, and an empty one takes its place.</summary>
+        public void BeginShowing()
+        {
+            waiting.AddRange(creatures);
+            creatures.Clear();
+            bolts.Clear();
+            foreach (SimulatedCreature creature in waiting)
+            {
+                creature.Body.gameObject.SetActive(false);
+            }
+
+            shownBlend = 0f;
+            Raise(new CombatEvent(CombatEventKind.HerdReplaced, default));
+        }
+
+        /// <summary>Client only: shows the server's herd between two steps.</summary>
+        public void Show(IReadOnlyList<CreatureState> previous, IReadOnlyList<CreatureState> current,
+            IReadOnlyList<SimulatedPlayer> prey, IReadOnlyList<EmberBolt> flying, float blend)
+        {
+            for (int i = creatures.Count; i < current.Count; i++)
+            {
+                creatures.Add(new SimulatedCreature(i, null, current[i], CreateBody(current[i])));
+            }
+
+            foreach (SimulatedCreature creature in creatures)
+            {
+                creature.Previous = previous[creature.Id];
+                creature.Current = creature.Present = current[creature.Id];
+                creature.Prey = prey[creature.Id];
+            }
+
+            bolts.Clear();
+            bolts.AddRange(flying);
+            shownBlend = blend;
+        }
+
+        /// <summary>Client only: brings the player's own herd back as they left it.</summary>
+        public void EndShowing()
+        {
+            foreach (SimulatedCreature creature in creatures)
+            {
+                Destroy(creature.Body.gameObject);
+            }
+
+            creatures.Clear();
+            bolts.Clear();
+            creatures.AddRange(waiting);
+            waiting.Clear();
+            foreach (SimulatedCreature creature in creatures)
+            {
+                creature.Body.gameObject.SetActive(creature.Current.Alive);
+            }
+
+            shownBlend = null;
+            Raise(new CombatEvent(CombatEventKind.HerdReplaced, default));
+        }
+
+        /// <summary>Tells the effects and the HUD about something that happened in a fight.</summary>
+        public void Raise(CombatEvent happened) => Happened?.Invoke(happened);
+
+        private void ReadStates()
+        {
+            Array.Resize(ref states, creatures.Count);
+            for (int i = 0; i < states.Length; i++)
+            {
+                states[i] = creatures[i].Current;
+            }
+        }
+
+        private void AwaitHerd(float deltaTime)
+        {
             quietTime = AliveCount == 0 ? quietTime + deltaTime : 0f;
             if (quietTime > tuning.HerdReturnDelay)
             {
@@ -226,84 +401,33 @@ namespace Game.Gameplay
             return body.transform;
         }
 
-        private void Step(SimulatedCreature creature, float deltaTime)
+        private CreatureCommand Command(SimulatedCreature creature, float lead, float deltaTime)
         {
             CreatureCommand command = creature.Current.Alive
-                ? creature.Brain.Decide(creature, players.Players, creatures, players.Tuning, players.World, deltaTime)
+                ? creature.Brain.Decide(creature, players.Players, creatures, players.Tuning, players.World, lead, deltaTime)
                 : default;
-            CreatureState before = creature.Current;
+            creature.Prey = creature.Brain.Prey;
+            return command;
+        }
+
+        private void Step(SimulatedCreature creature, float deltaTime)
+        {
+            CreatureState before = creature.Present = creature.Current;
+            CreatureCommand command = Command(creature, 0f, deltaTime);
             CreatureState after = CreatureMotor.Step(before, command, tuning, deltaTime);
             creature.Previous = before;
             creature.Current = after;
             creature.Body.SetPositionAndRotation(after.Position, after.Rotation);
             foreach (SimulatedPlayer player in players.Players)
             {
-                Carry(player, creature.Id, before, after);
+                PlayerState state = player.Current;
+                CreatureContact.Carry(ref state, creature.Id, before, after);
+                player.Current = state;
             }
 
             if (CreatureMotor.Lands(before, after, tuning))
             {
                 Land(creature);
-            }
-        }
-
-        /// <summary>Remembers which creature a new line holds on to, so that its anchor moves along.</summary>
-        private void HoldOn(SimulatedPlayer player)
-        {
-            PlayerState state = player.Current;
-            state.Left.Creature = Holder(state.Left, player.Previous.Left);
-            state.Right.Creature = Holder(state.Right, player.Previous.Right);
-            player.Current = state;
-        }
-
-        private int Holder(in GrappleLine line, in GrappleLine before)
-        {
-            const float touching = 0.3f;
-            if (!line.Attached || before.Attached)
-            {
-                return line.Creature;
-            }
-
-            foreach (SimulatedCreature creature in creatures)
-            {
-                if (creature.Current.Alive
-                    && CreatureShape.DistanceToSurface(creature.Current.ToLocal(line.Anchor)) < touching)
-                {
-                    return creature.Id + 1;
-                }
-            }
-
-            return 0;
-        }
-
-        /// <summary>Takes a player's lines, and a player standing on its back, along with a creature.</summary>
-        private static void Carry(SimulatedPlayer player, int id, in CreatureState before, in CreatureState after)
-        {
-            PlayerState state = player.Current;
-            CarryLine(ref state.Left, id, before, after);
-            CarryLine(ref state.Right, id, before, after);
-            if (CreatureCombat.StandsOn(before, state))
-            {
-                state.Position = after.ToWorld(before.ToLocal(state.Position));
-            }
-
-            player.Current = state;
-        }
-
-        private static void CarryLine(ref GrappleLine line, int id, in CreatureState before, in CreatureState after)
-        {
-            if (!line.Attached || line.Creature != id + 1)
-            {
-                return;
-            }
-
-            if (after.Alive)
-            {
-                line.Anchor = after.ToWorld(before.ToLocal(line.Anchor));
-            }
-            else
-            {
-                line = default;
             }
         }
 
@@ -327,34 +451,11 @@ namespace Game.Gameplay
             foreach (SimulatedPlayer player in players.Players)
             {
                 PlayerState state = player.Current;
-                if (Touches(attacker, state, out float damage) && CreatureCombat.CanReach(creature, state, players.Tuning, players.World))
+                if (CreatureContact.Touches(creature, attacker.Id, state, tuning, out float damage)
+                    && CreatureCombat.CanReach(creature, state, players.Tuning, players.World))
                 {
                     Hurt(player, CreatureCombat.ThrowAway(creature, state, tuning), damage);
                 }
-            }
-        }
-
-        private bool Touches(SimulatedCreature attacker, in PlayerState player, out float damage)
-        {
-            CreatureState creature = attacker.Current;
-            switch (creature.Mode)
-            {
-                case CreatureMode.Stomp when CreatureCombat.StandsOn(creature, player):
-                    // Being thrown off is enough.
-                    damage = 0f;
-                    return true;
-                case CreatureMode.Stomp:
-                    damage = tuning.StompDamage;
-                    return CreatureCombat.StompHits(creature, player, tuning);
-                case CreatureMode.Snap:
-                    damage = tuning.SnapDamage;
-                    return CreatureCombat.SnapHits(creature, player.Position, tuning);
-                case CreatureMode.Pulse:
-                    damage = tuning.PulseDamage;
-                    return CreatureCombat.PulseHits(creature, attacker.Id, player, tuning);
-                default:
-                    damage = 0f;
-                    return false;
             }
         }
 
@@ -380,7 +481,7 @@ namespace Game.Gameplay
                     PlayerState state = player.Current;
                     if (CreatureCombat.BoltHits(from, to, player.Previous, state, tuning))
                     {
-                        Hurt(player, state.Velocity * tuning.BoltMomentumKept + bolt.Velocity.normalized * tuning.BoltPush, tuning.BoltDamage);
+                        Hurt(player, CreatureContact.PushByBolt(state, bolt.Velocity, tuning), tuning.BoltDamage);
                         to = state.Position + Vector3.up;
                         ends = true;
                         break;
@@ -421,74 +522,40 @@ namespace Game.Gameplay
         private void Strike(SimulatedPlayer player)
         {
             PlayerState state = player.Current;
-            if (!CreatureCombat.CanHit(state, tuning))
+            if (!CreatureContact.TryStrike(ref state, player.Previous, states, tuning, players.Tuning,
+                out int creature, out int ember, out float damage))
             {
                 return;
             }
 
-            Vector3 from = PlayerMotor.Chest(player.Previous, players.Tuning);
-            Vector3 to = PlayerMotor.Chest(state, players.Tuning);
-            SimulatedCreature target = null;
-            int ember = -1;
-            float nearest = float.PositiveInfinity;
-            foreach (SimulatedCreature creature in creatures)
-            {
-                if (CreatureCombat.TryFindEmber(creature.Current, from, to, tuning, out int found, out float distance)
-                    && distance < nearest)
-                {
-                    target = creature;
-                    ember = found;
-                    nearest = distance;
-                }
-            }
-
-            if (target == null)
-            {
-                return;
-            }
-
-            state.StrikeSpent = true;
-            state.DartsUsed = 0;
             player.Current = state;
-            Wound(player, target, ember, CreatureCombat.StrikeDamage(state.Velocity.magnitude, tuning));
+            Wound(player, creatures[creature], ember, damage);
         }
 
         private void Fire(SimulatedPlayer player, float deltaTime)
         {
             PlayerState state = player.Current;
-            bool fires = CreatureCombat.StepLauncher(ref state, player.Previous.FireHeld, tuning, deltaTime, out bool empty);
+            DartShot shot = CreatureContact.Shoot(ref state, player.Previous, states, tuning, players.Tuning, players.World, deltaTime);
             player.Current = state;
-            if (empty)
+            if (shot.Empty)
             {
-                Happened?.Invoke(new CombatEvent(CombatEventKind.OutOfDarts, state.Position, player));
+                Raise(new CombatEvent(CombatEventKind.OutOfDarts, state.Position, player));
             }
 
-            if (!fires)
+            if (!shot.Fired)
             {
                 return;
             }
 
-            // The command was aimed from where the player stood before this step.
-            Vector3 from = PlayerMotor.Chest(player.Previous, players.Tuning);
-            Vector3 direction = state.FireAim.normalized;
-            float distance = tuning.DartRange;
-            bool blocked = players.World.Raycast(from, direction, distance, out SurfaceHit wall);
-            if (blocked)
+            Raise(new CombatEvent(CombatEventKind.DartFired, shot.End, player));
+            if (shot.Creature >= 0)
             {
-                distance = wall.Distance;
+                creatures[shot.Creature].Brain.Notice(player);
+                Wound(player, creatures[shot.Creature], shot.Ember, tuning.DartDamage);
             }
-
-            bool hits = TryFindEmberAhead(from, direction, ref distance, out SimulatedCreature target, out int ember);
-            Vector3 end = from + direction * distance;
-            Happened?.Invoke(new CombatEvent(CombatEventKind.DartFired, end, player));
-            if (hits)
+            else if (shot.Blocked)
             {
-                target.Brain.Notice(player);
-                Wound(player, target, ember, tuning.DartDamage);
-            }
-            else if (blocked)
-            {
-                Happened?.Invoke(new CombatEvent(CombatEventKind.DartBlocked, end, player));
+                Raise(new CombatEvent(CombatEventKind.DartBlocked, shot.End, player));
             }
         }
 
@@ -496,7 +563,7 @@ namespace Game.Gameplay
         {
             CreatureState hit = target.Current;
             bool burst = CreatureMotor.Damage(ref hit, ember, damage);
-            target.Current = hit;
+            target.Current = states[target.Id] = hit;
             Vector3 position = hit.ToWorld(CreatureShape.Embers[ember]);
             Happened?.Invoke(new CombatEvent(burst ? CombatEventKind.EmberBurst : CombatEventKind.EmberHit, position, player, damage, ember));
             if (burst && !hit.Alive)

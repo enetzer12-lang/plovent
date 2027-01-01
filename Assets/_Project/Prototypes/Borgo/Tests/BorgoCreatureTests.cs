@@ -217,6 +217,23 @@ namespace Game.Sandbox.Borgo.Tests
             Assert.That(fired, Is.GreaterThan(0));
         }
 
+        [Test]
+        public void OnAServer_CreaturesStaySolidAndStandWhereTheyArePut()
+        {
+            Object.FindAnyObjectByType<OnlineMode>().HandOverCreatures();
+            Assert.That(creatures.enabled, Is.False, "The network must step them.");
+
+            CreatureState[] herd = creatures.Creatures.Select(creature => creature.Current).ToArray();
+            herd[0].Position += Vector3.up * 300f;
+            creatures.Pose(herd);
+            Vector3 body = herd[0].ToWorld(CreatureShape.BodyCentre);
+            Assert.That(players.World.Raycast(body + Vector3.left * 30f, Vector3.right, 60f, out _), Is.True, "Lines must find it.");
+
+            herd[0].Mode = CreatureMode.Dead;
+            creatures.Pose(herd);
+            Assert.That(players.World.Raycast(body + Vector3.left * 30f, Vector3.right, 60f, out _), Is.False);
+        }
+
         [UnityTest]
         public IEnumerator DartsHurtOnlyEmbersInTheOpen_AndGiveThePlayerAway()
         {
@@ -306,25 +323,27 @@ namespace Game.Sandbox.Borgo.Tests
         }
 
         [UnityTest]
-        public IEnumerator CreaturesAreGoneOnline_AndReturnAfterwards()
+        public IEnumerator OnlineTheOwnHerdWaits_AndReturnsAfterwards()
         {
             var online = Object.FindAnyObjectByType<OnlineMode>();
             SimulatedCreature creature = creatures.Creatures[0];
+            int count = creatures.Creatures.Count;
             Vector3 body = creature.Current.ToWorld(CreatureShape.BodyCentre);
             Assert.That(Physics.CheckSphere(body, 0.5f), Is.True, "The check must notice a creature.");
 
+            // Nothing has arrived from a server yet, so there is no creature at all.
             online.SwitchTo(true);
             Assert.That(Physics.CheckSphere(body, 0.5f), Is.False, "Its collider is still there.");
-            Assert.That(Object.FindObjectsByType<CreatureSimulation>(), Is.Empty);
-            Assert.That(Object.FindObjectsByType<CreatureView>(), Is.Empty);
-            Assert.That(Object.FindObjectsByType<HerdView>(), Is.Empty);
-            Assert.That(Object.FindObjectsByType<CombatHud>(), Is.Empty);
+            Assert.That(creatures.Creatures, Is.Empty);
+            Assert.That(creatures.enabled, Is.False, "It must not step by itself.");
+            Assert.That(players.Creatures, Is.SameAs(creatures), "Darts are aimed at the creatures of the server.");
 
             // No server is connected, so the game notices by itself that the player is not online any more.
             yield return null;
             yield return null;
             float stride = creature.Current.Stride;
-            Assert.That(Object.FindObjectsByType<CreatureView>().Length, Is.EqualTo(creatures.Creatures.Count));
+            Assert.That(Object.FindObjectsByType<CreatureView>().Length, Is.EqualTo(count));
+            Assert.That(creatures.Creatures[0], Is.SameAs(creature), "It must be the same herd as before.");
             Assert.That(Object.FindObjectsByType<CombatHud>().Length, Is.EqualTo(1));
             Assert.That(Physics.CheckSphere(creature.Current.ToWorld(CreatureShape.BodyCentre), 0.5f), Is.True);
             Assert.That(player.Current.Damage, Is.EqualTo(0f));

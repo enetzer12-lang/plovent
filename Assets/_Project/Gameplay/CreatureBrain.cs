@@ -38,8 +38,9 @@ namespace Game.Gameplay
         /// <summary>The player it hunts, or null.</summary>
         public SimulatedPlayer Prey { get; private set; }
 
+        /// <param name="lead">How far the creature is ahead of the players, in seconds. 0 in single player.</param>
         public CreatureCommand Decide(SimulatedCreature self, IReadOnlyList<SimulatedPlayer> players,
-            IReadOnlyList<SimulatedCreature> herd, MovementTuning movement, IWorldQuery world, float deltaTime)
+            IReadOnlyList<SimulatedCreature> herd, MovementTuning movement, IWorldQuery world, float lead, float deltaTime)
         {
             CreatureState state = self.Current;
             turnBackTimer = Mathf.Max(0f, turnBackTimer - deltaTime);
@@ -49,7 +50,7 @@ namespace Game.Gameplay
             bool held = false;
             foreach (SimulatedPlayer player in players)
             {
-                held |= CreatureCombat.HoldsOn(player.Current, self.Id) || CreatureCombat.StandsOn(state, player.Current);
+                held |= CreatureCombat.HoldsOn(player.Current, self.Id) || CreatureCombat.StandsOn(self.Present, player.Current);
             }
 
             heldTime = held ? heldTime + deltaTime : 0f;
@@ -61,10 +62,10 @@ namespace Game.Gameplay
             {
                 toPrey = Flat(Prey.Current.Position - state.Position);
                 preyDistance = toPrey.magnitude;
-                command.Attack = ChooseAttack(state, movement, world, deltaTime);
+                command.Attack = ChooseAttack(state, self.Present, movement, world, lead, deltaTime);
                 command.Target = state.Mode == CreatureMode.Snap || command.Attack == CreatureAttack.Snap
                     ? Prey.Current.Position + Vector3.up
-                    : CreatureCombat.AimAhead(state.ToWorld(CreatureShape.Head), Prey.Previous, Prey.Current, tuning, state.Position.y, deltaTime);
+                    : CreatureCombat.AimAhead(state.ToWorld(CreatureShape.Head), Prey.Previous, Prey.Current, tuning, state.Position.y, deltaTime, lead);
             }
 
             bool close = preyDistance <= tuning.StandOff;
@@ -102,7 +103,9 @@ namespace Game.Gameplay
             return nearest;
         }
 
-        private CreatureAttack ChooseAttack(in CreatureState state, MovementTuning movement, IWorldQuery world, float deltaTime)
+        /// <param name="present">Where the players see it, which is also where its colliders are.</param>
+        private CreatureAttack ChooseAttack(in CreatureState state, in CreatureState present, MovementTuning movement,
+            IWorldQuery world, float lead, float deltaTime)
         {
             if (state.Mode != CreatureMode.Walk || state.AttackCooldown > 0f)
             {
@@ -112,9 +115,9 @@ namespace Game.Gameplay
             // It judges where the player will be when the head arrives, not where they are now.
             PlayerState prey = Prey.Current;
             float distance = Flat(prey.Position - state.Position).magnitude;
-            bool reachable = CreatureCombat.CanReach(state, prey, movement, world);
+            bool reachable = CreatureCombat.CanReach(present, prey, movement, world);
             if (reachable && distance < tuning.SnapNoticeRange && CreatureCombat.SnapHits(state,
-                CreatureCombat.Predict(Prey.Previous, prey, tuning.SnapWindup, deltaTime), tuning))
+                CreatureCombat.Predict(Prey.Previous, prey, lead + tuning.SnapWindup, deltaTime), tuning))
             {
                 return CreatureAttack.Snap;
             }
@@ -126,7 +129,7 @@ namespace Game.Gameplay
                     return CreatureAttack.Pulse;
                 }
 
-                if (CreatureCombat.StandsOn(state, prey))
+                if (CreatureCombat.StandsOn(present, prey))
                 {
                     return CreatureAttack.Stomp;
                 }

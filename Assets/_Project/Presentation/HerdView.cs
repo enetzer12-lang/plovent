@@ -86,7 +86,7 @@ namespace Game.Presentation
             {
                 var view = new GameObject("Lanternback").AddComponent<CreatureView>();
                 view.transform.SetParent(transform, false);
-                view.Bind(creature, creatures.Tuning, meshes);
+                view.Bind(creature, creatures, meshes);
                 views.Add(creature, view);
             }
         }
@@ -96,6 +96,7 @@ namespace Game.Presentation
             switch (happened.Kind)
             {
                 case CombatEventKind.HerdArrived:
+                case CombatEventKind.HerdReplaced:
                     ShowHerd();
                     break;
                 case CombatEventKind.EmberHit:
@@ -211,7 +212,7 @@ namespace Game.Presentation
         private void DrawBolts()
         {
             finishedBolts.AddRange(bolts.Keys);
-            float ahead = (PlayerSimulation.DrawBlend - 1f) * Time.fixedDeltaTime;
+            float ahead = (creatures.DrawBlend - 1f) * Time.fixedDeltaTime;
             foreach (EmberBolt bolt in creatures.Bolts)
             {
                 finishedBolts.Remove(bolt.Id);

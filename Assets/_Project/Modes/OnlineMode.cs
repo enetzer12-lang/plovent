@@ -25,11 +25,11 @@ namespace Game.Modes
         private readonly Dictionary<IOnlinePlayer, (SimulatedPlayer Player, PlayerView View)> others = new();
         private readonly Dictionary<IOnlinePlayer, (PlayerState Previous, PlayerState Current, float At)> steps = new();
         private readonly List<IOnlinePlayer> gone = new();
-        private readonly List<GameObject> creatures = new();
 
         private PrototypeSession session;
         private NetworkSession network;
         private PlayerView ownView;
+        private CreatureSimulation creatures;
         private string originalTuning;
         private bool online;
         private string address;
@@ -58,7 +58,7 @@ namespace Game.Modes
         {
             session = ownSession;
             originalTuning = JsonUtility.ToJson(session.Simulation.Tuning);
-            FindCreatures();
+            creatures = FindAnyObjectByType<CreatureSimulation>();
             address = PlayerPrefs.GetString(AddressKey, "");
             password = PlayerPrefs.GetString(PasswordKey, "");
 
@@ -73,10 +73,12 @@ namespace Game.Modes
             if (HasArgument("-bot"))
             {
                 InvokeRepeating(nameof(Report), 5f, 5f);
-                source = new WanderingBot(() => session.Player.Current);
+                source = Argument("-bot") == "fight"
+                    ? new FightingBot(() => session.Player.Current, creatures)
+                    : new WanderingBot(() => session.Player.Current);
             }
 #endif
-            network = NetworkSession.Create(session.Simulation, source);
+            network = NetworkSession.Create(session.Simulation, creatures, source);
             // The Editor defines UNITY_SERVER too, after someone built the server in it.
 #if UNITY_SERVER && !UNITY_EDITOR
             Serve();
@@ -97,7 +99,7 @@ namespace Game.Modes
             // Nobody plays on the server, so the scene's own player never starts.
             session.enabled = false;
             session.Simulation.enabled = false;
-            ShowCreatures(false);
+            HandOverCreatures();
             ushort port = ushort.TryParse(Argument("-port"), out ushort chosen) ? chosen : NetworkSession.DefaultPort;
             string required = PasswordFromFile();
             if (required == "")
@@ -134,7 +136,8 @@ namespace Game.Modes
             Debug.Log($"[Online] {network.Phase}, {network.Players.Count} players, ping {network.Ping:0} ms, "
                 + $"corrected {network.CorrectedTicks} of {network.ReplayedTicks} ticks, largest {network.LargestCorrection * 1000f:0.0} mm, "
                 + $"at {state.Position:0}, {state.Velocity.magnitude:0} m/s, {others.Count} others drawn, "
-                + $"{FindObjectsByType<CreatureView>().Length} creatures");
+                + $"{FindObjectsByType<CreatureView>().Length} creatures, "
+                + $"guessed {network.Herd.GuessedTicks} of {network.Herd.PredictedTicks} steps");
         }
 #else
         private static string Version => Application.version;
@@ -161,7 +164,14 @@ namespace Game.Modes
             foreach (IOnlinePlayer player in network.Players)
             {
                 (PlayerState previous, PlayerState current) = LastSteps(player);
-                session.Simulation.Show(player == own ? session.Player : Other(player), previous, current, player.DrawnPosition);
+                player.Shown = player == own ? session.Player : Other(player);
+                Vector3 position = player == own ? player.DrawnPosition : network.Herd.KeepOnCreature(player, ref current);
+                session.Simulation.Show(player.Shown, previous, current, position);
+            }
+
+            if (online)
+            {
+                network.Herd.Show();
             }
 
             RemoveGone();
@@ -197,7 +207,19 @@ namespace Game.Modes
             online = nowOnline;
             session.Simulation.enabled = !online;
             session.AllowTuning = !online;
-            ShowCreatures(!online);
+            if (creatures)
+            {
+                creatures.enabled = !online;
+                if (online)
+                {
+                    creatures.BeginShowing();
+                }
+                else
+                {
+                    creatures.EndShowing();
+                }
+            }
+
             if (online)
             {
                 JsonUtility.FromJsonOverwrite(originalTuning, session.Simulation.Tuning);
@@ -208,24 +230,21 @@ namespace Game.Modes
             }
         }
 
-        /// <summary>The objects that hold the creatures with their colliders, their visuals and the combat HUD.</summary>
-        private void FindCreatures()
+        /// <summary>On a server the network steps the creatures, and nobody looks at them.</summary>
+        internal void HandOverCreatures()
         {
-            foreach (Type part in new[] { typeof(CreatureSimulation), typeof(HerdView), typeof(CombatHud) })
+            if (creatures)
             {
-                creatures.AddRange(FindObjectsByType(part).Select(found => ((Component)found).gameObject));
+                creatures.enabled = false;
             }
-        }
 
-        /// <summary>
-        /// Creatures exist only in single player. Every computer would run its own herd, so their colliders
-        /// would disagree with the server's, and the network would overwrite what they do to players.
-        /// </summary>
-        private void ShowCreatures(bool shown)
-        {
-            foreach (GameObject part in creatures)
+            // Only the components: the HUD shares its object with the creatures' colliders, which players need.
+            foreach (Type part in new[] { typeof(HerdView), typeof(CombatHud) })
             {
-                part.SetActive(shown);
+                foreach (UnityEngine.Object found in FindObjectsByType(part))
+                {
+                    ((Behaviour)found).enabled = false;
+                }
             }
         }
 

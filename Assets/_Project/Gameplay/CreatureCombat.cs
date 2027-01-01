@@ -152,14 +152,15 @@ namespace Game.Gameplay
         }
 
         /// <summary>The point to aim at so that a bolt meets the player's middle, if they do not react.</summary>
+        /// <param name="lead">How long after the player's current step the bolt is fired, in seconds.</param>
         public static Vector3 AimAhead(Vector3 muzzle, in PlayerState previous, in PlayerState current, CreatureTuning tuning,
-            float ground, float deltaTime)
+            float ground, float deltaTime, float lead = 0f)
         {
             Vector3 point = current.Position;
             for (int i = 0; i < 3; i++)
             {
                 float flight = Mathf.Min(Vector3.Distance(muzzle, point) / tuning.BoltSpeed, tuning.AimAhead);
-                point = Predict(previous, current, flight, deltaTime);
+                point = Predict(previous, current, lead + flight, deltaTime);
                 point.y = Mathf.Max(point.y, ground);
             }
 
