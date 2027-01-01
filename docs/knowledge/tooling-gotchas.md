@@ -21,3 +21,5 @@ paths: [tools/, .githooks/]
 - **Codex 0.176 and later hide skill descriptions by default.** Skill names must therefore explain themselves, and `AGENTS.md` lists when to use each one.
 - **An Editor that stays on `starting` may be waiting for a person.** The first time an Editor window opens, Unity can show its Software Terms, and the CLI then only reports `starting`. Agents must not accept them. Batch mode, which `dev.py` uses, still works.
 - **`python3` is fake on many Windows machines.** The hooks test each candidate before using it.
+- **Startup hooks need approval on each machine.** `.claude/settings.json` and `.codex/hooks.json` run `.agents/hooks/session_start.py` in every new session. Claude Code skips it until the folder is trusted, and Codex until the hook is trusted with `/hooks`, again after every change to it. `AGENTS.md` contains the same rule as a fallback.
+- **Codex's sandbox may not find Python.** On Windows, a read-only Codex session reported that Python was not on its PATH, although it works in a normal terminal. Codex can then still read `docs/STATUS.md` and the newest session note.

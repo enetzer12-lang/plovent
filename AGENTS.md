@@ -12,7 +12,7 @@ Run from the repository root. On macOS or Linux, use `python3`.
 |---|---|
 | `python tools/dev.py setup --developer <en\|lm>` | Configure a new clone |
 | `python tools/dev.py doctor` | Find out what is wrong with this machine or clone |
-| `python tools/dev.py session start` | Begin every session |
+| `python tools/dev.py session start` | Show the project state; runs automatically in new sessions |
 | `python tools/dev.py check` | Run the fast policy checks |
 | `python tools/dev.py verify` | Compile and run the Unity tests (`--publish` posts the merge status) |
 | `python tools/dev.py build` | Package the game and smoke-test it |
@@ -20,11 +20,15 @@ Run from the repository root. On macOS or Linux, use `python3`.
 | `python tools/dev.py sync-skills` | Copy `.agents/skills` to `.claude/skills` |
 | `python tools/dev.py session wrapup` | End every session that changed files |
 
+## Every new session
+
+Follow the `session-start` skill before you answer the first message. Do it without being asked. A startup hook normally runs its first command for you; if you do not see that output, run `python tools/dev.py session start` yourself.
+
 ## Skills
 
 Use the matching skill instead of improvising. Edit only `.agents/skills/`; `.claude/skills/` is generated.
 
-- `session-start`: before editing anything in a session
+- `session-start`: at the start of every session, by default
 - `session-wrapup`: before ending a session that changed files
 - `open-pr`: to open, update or merge a pull request
 - `resolve-unity-conflict`: for conflicts in scenes, prefabs, assets or `.meta` files
