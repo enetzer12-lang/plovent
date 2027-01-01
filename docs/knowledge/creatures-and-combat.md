@@ -9,9 +9,11 @@ paths: [Assets/_Project/Core/, Assets/_Project/Gameplay/, Assets/_Project/Presen
 
 # How creatures and combat work
 
-**Try it:** open `Assets/_Project/Prototypes/Borgo/Borgo.unity` and press Play, or run `python tools/dev.py playtest --scene Assets/_Project/Prototypes/Borgo/Borgo.unity --play`. `F` strikes, or the west button on a gamepad.
+**Try it:** open `Assets/_Project/Prototypes/Borgo/Borgo.unity` and press Play, or run `python tools/dev.py playtest --scene Assets/_Project/Prototypes/Borgo/Borgo.unity --play`. `F` strikes, or the west button on a gamepad. The left mouse button fires a dart, or the left trigger.
 
 **The fight.** A lanternback carries three embers, and bursting all three kills it. A strike does 25 to 100 damage, depending on flying speed, and an ember has 100 health. Every attack has a wind-up in which the embers turn red, and a pause after it. That pause, and the 2.2 s after an ember bursts, are the openings. After the last creature dies, a new herd arrives.
+
+**Darts** are the second weapon, for range. One press fires one of 12, which hits at once for 6 damage, up to 60 m away. Only a strike that hits an ember refills them, and they refill completely. A full launcher does 72 damage, so it never bursts a fresh ember alone: the strike stays the main weapon. Darts do nothing to the body, and there is no aim help. A creature that hunts nobody turns on whoever hurts it with a dart.
 
 | Attack | When | Evade it by | Ends with |
 |---|---|---|---|
@@ -40,9 +42,11 @@ Every hit cuts both lines and replaces the player's velocity. Nothing can hit th
 - **Snaps and bolts aim at the future.** `CreatureCombat.Predict` continues the player's last step, including how their path bends. A player who changes nothing gets hit, and one who changes direction does not.
 - **Bolts are state, not objects.** `CreatureSimulation.Bolts` holds them, and `HerdView` draws them.
 - **A strike checks the whole way flown in a step.** At 55 m/s a player moves 1.1 m per step.
+- **Embers have no collider, so a plain raycast goes through them.** Anything that measures what is under the crosshair needs `CreatureSimulation.TryFindEmberAhead` as well. Otherwise it measures to the wall behind, and a dart, which starts at the chest and not at the camera, flies past the ember. Grapple lines ignore embers on purpose, so `PlayerCommand` has both `Aim` and `FireAim`.
+- **Darts fly before the creatures take their step,** and from where the player stood before theirs, because that is what the player aimed from. At 55 m/s one step is 1.1 m.
 - **Buildings protect players from attacks,** because every attack needs a clear line to the body.
 - **The feet do not slide,** because the legs are drawn from the distance walked, not from time.
 
-- **Creatures exist only in single player.** `OnlineMode` switches off the "Lanternbacks" and "Herd view" objects on the server and on every joined client, and back on when the player leaves. Otherwise each computer would run its own herd, with colliders that disagree with the server's. The herd waits while it is off, so its injuries stay. The strike button is already sent to the server, but does nothing there.
+- **Creatures exist only in single player.** `OnlineMode` switches off the "Lanternbacks" and "Herd view" objects on the server and on every joined client, and back on when the player leaves. Otherwise each computer would run its own herd, with colliders that disagree with the server's. The herd waits while it is off, so its injuries stay. The strike and dart buttons are already sent to the server, but do nothing there.
 
 **Not built yet:** creatures on the server, sound, a strike animation for the courier, and other kinds of creatures.

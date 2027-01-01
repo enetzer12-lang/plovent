@@ -20,17 +20,17 @@ namespace Game.Presentation
         private InputAction move;
         private InputAction look;
         private InputAction jump;
-        private InputAction grappleLeft;
         private InputAction grappleRight;
         private InputAction respawn;
         private InputAction strike;
+        private InputAction fire;
 
         // A tap can start and end between two simulation steps, so remember it until the next one.
         private bool jumpTapped;
-        private bool leftTapped;
         private bool rightTapped;
         private bool respawnTapped;
         private bool strikeTapped;
+        private bool fireTapped;
 
         private OpposingKeys sideways;
         private OpposingKeys forwards;
@@ -55,8 +55,17 @@ namespace Game.Presentation
             view = ownView;
         }
 
-        /// <summary>Direction from the player's chest to whatever is under the crosshair.</summary>
+        /// <summary>Direction from the player's chest to whatever a line would hold on to under the crosshair.</summary>
         public Vector3 Aim()
+        {
+            return Aim(false);
+        }
+
+        /// <summary>
+        /// Weak points have no collider. Without them the crosshair would measure to the wall behind, and a
+        /// dart, which starts beside the camera, would fly past the weak point.
+        /// </summary>
+        private Vector3 Aim(bool atEmbers)
         {
             if (player == null)
             {
@@ -68,26 +77,33 @@ namespace Game.Presentation
             // Start level with the player, so walls between camera and player are never the target.
             float ahead = Mathf.Max(0f, Vector3.Dot(chest - view.position, view.forward));
             Vector3 origin = view.position + view.forward * ahead;
-            Vector3 target = simulation.World.Raycast(origin, view.forward, AimDistance, out SurfaceHit hit)
-                ? hit.Point
-                : origin + view.forward * AimDistance;
-            return (target - chest).normalized;
+            float distance = simulation.World.Raycast(origin, view.forward, AimDistance, out SurfaceHit hit)
+                ? hit.Distance
+                : AimDistance;
+            if (atEmbers && simulation.Creatures != null)
+            {
+                simulation.Creatures.TryFindEmberAhead(origin, view.forward, ref distance, out _, out _);
+            }
+
+            return (origin + view.forward * distance - chest).normalized;
         }
 
         public PlayerCommand NextCommand()
         {
+            bool fires = fireTapped || fire.IsPressed();
             var command = new PlayerCommand
             {
                 Move = ReadMove(),
                 Yaw = Yaw,
                 Aim = Aim(),
                 Jump = jumpTapped || jump.IsPressed(),
-                GrappleLeft = leftTapped || grappleLeft.IsPressed(),
                 GrappleRight = rightTapped || grappleRight.IsPressed(),
                 Respawn = respawnTapped,
                 Strike = strikeTapped || strike.IsPressed(),
+                Fire = fires,
+                FireAim = fires ? Aim(true) : default,
             };
-            jumpTapped = leftTapped = rightTapped = respawnTapped = strikeTapped = false;
+            jumpTapped = rightTapped = respawnTapped = strikeTapped = fireTapped = false;
             return command;
         }
 
@@ -126,19 +142,19 @@ namespace Game.Presentation
             move = map.FindAction("Move", throwIfNotFound: true);
             look = map.FindAction("Look", throwIfNotFound: true);
             jump = map.FindAction("Jump", throwIfNotFound: true);
-            grappleLeft = map.FindAction("GrappleLeft", throwIfNotFound: true);
             grappleRight = map.FindAction("GrappleRight", throwIfNotFound: true);
             respawn = map.FindAction("Respawn", throwIfNotFound: true);
             strike = map.FindAction("Attack", throwIfNotFound: true);
+            fire = map.FindAction("Fire", throwIfNotFound: true);
         }
 
         private void Update()
         {
             jumpTapped |= jump.WasPressedThisFrame();
-            leftTapped |= grappleLeft.WasPressedThisFrame();
             rightTapped |= grappleRight.WasPressedThisFrame();
             respawnTapped |= respawn.WasPressedThisFrame();
             strikeTapped |= strike.WasPressedThisFrame();
+            fireTapped |= fire.WasPressedThisFrame();
             ReadMove();
 
             // A mouse reports how far it moved; a stick reports how fast to turn.

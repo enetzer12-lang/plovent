@@ -7,7 +7,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 ### Added
 
 - Lanternbacks: five giant creatures that walk the streets of Borgo and hunt you. Press F to burst their glowing embers. They snap, stomp, shoot bolts and shake you off, and every ember you burst takes one of these abilities away. They are only in single player for now.
+- Darts: click the left mouse button to shoot weak points from up to 60 m away. You have 12, and landing a strike on an ember refills them.
 - Online play for up to 8 people in Borgo. Press Esc, then enter the address and password of a server.
+
+### Changed
+
+- You swing on one grapple line, with the right mouse button. The left button shoots.
 
 ## [0.2.0] - 2027-01-01
 

@@ -93,6 +93,14 @@ namespace Game.Core
         public float FastStrikeDamage = 100f;
         public float FastStrikeSpeed = 28f;
 
+        [Header("Player darts: weak shots from a distance. Only a strike that hits refills them")]
+        public int Darts = 12;
+        public float DartDamage = 6f;
+        [Tooltip("The shortest time between two darts.")]
+        public float DartInterval = 0.15f;
+        [Tooltip("Not further than a creature can spit, or it could not answer.")]
+        public float DartRange = 60f;
+
         [Header("Player health")]
         public float PlayerHealth = 100f;
         public float RecoverDelay = 5f;

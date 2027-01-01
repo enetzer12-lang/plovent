@@ -97,16 +97,6 @@
                     "priority": 0
                 },
                 {
-                    "name": "GrappleLeft",
-                    "type": "Button",
-                    "id": "4fa149b1-461a-439c-b018-c5132d1961a8",
-                    "expectedControlType": "",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false,
-                    "priority": 0
-                },
-                {
                     "name": "GrappleRight",
                     "type": "Button",
                     "id": "4137afed-f35f-4d9e-910a-91b0a3787cd2",
@@ -120,6 +110,16 @@
                     "name": "Respawn",
                     "type": "Button",
                     "id": "2cedfeb7-1cb3-4675-a3b7-2c259a7ac660",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "Fire",
+                    "type": "Button",
+                    "id": "620aec6a-2a61-4687-8430-09a11601f0ef",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
@@ -515,28 +515,6 @@
                 },
                 {
                     "name": "",
-                    "id": "8ad064ab-b287-4699-adfe-1496323679e1",
-                    "path": "<Mouse>/leftButton",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "Keyboard&Mouse",
-                    "action": "GrappleLeft",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "82007d2b-90fa-4478-a2c4-d28a6e58911c",
-                    "path": "<Gamepad>/leftTrigger",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "Gamepad",
-                    "action": "GrappleLeft",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "c2d25490-a24e-4898-aeec-99fddf9733e2",
                     "path": "<Mouse>/rightButton",
                     "interactions": "",
@@ -576,6 +554,28 @@
                     "processors": "",
                     "groups": "Gamepad",
                     "action": "Respawn",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "30fe92bd-2525-4ced-bb9b-20132a8c4c63",
+                    "path": "<Mouse>/leftButton",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Fire",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "60799c62-0c72-4962-a37a-556fb659dfbf",
+                    "path": "<Gamepad>/leftTrigger",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "Fire",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

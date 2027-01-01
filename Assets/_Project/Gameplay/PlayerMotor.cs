@@ -74,6 +74,12 @@ namespace Game.Gameplay
             state.GrappleLeftHeld = command.GrappleLeft;
             state.GrappleRightHeld = command.GrappleRight;
             state.StrikeHeld = command.Strike;
+            if (command.Fire && !state.FireHeld)
+            {
+                state.FireAim = command.FireAim;
+            }
+
+            state.FireHeld = command.Fire;
             return state;
         }
 

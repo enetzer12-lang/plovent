@@ -59,6 +59,8 @@ namespace Game.Sandbox.Borgo
         private float wallPhase;         // steps while being pulled up a wall
         private float knees;             // how far a hard landing keeps the knees bent
         private float heavy;             // 0 to 1: how hard that landing was
+        private DartAim dartAim;
+        private bool pointing;           // an arm points where a dart went
         private bool started, wasGrounded;
 
         private void Awake()
@@ -192,10 +194,23 @@ namespace Game.Sandbox.Borgo
             Leg(left, leftFoot, hipsPlace, hipsTurn, facing, brace);
             Leg(right, rightFoot, hipsPlace, hipsTurn, facing, brace);
             Look(state, velocity, chestTurn, facing, toBody, air, landingSoon, dt);
-            Arm(left, state.Left, -step, chestTurn, facing, dt, gait, effort, slide, bend, arms, hang, reel, rise, plunge, brace, landingSoon);
+            pointing = dartAim.Step(state, dt);
+            Arm(left, Pointing(state.Left, state, position, tuning), -step, chestTurn, facing, dt, gait, effort, slide, bend, arms, hang, reel, rise, plunge, brace, landingSoon);
             Arm(right, state.Right, step, chestTurn, facing, dt, gait, effort, slide, bend, arms, hang, reel, rise, plunge, brace, landingSoon);
             Scarf(velocity, chestTurn, facing, dt);
             wasGrounded = state.Grounded;
+        }
+
+        /// <summary>The hand with the launcher, if it has just fired a dart and holds no line, reaches along its path, like along a line.</summary>
+        private GrappleLine Pointing(GrappleLine line, in PlayerState state, Vector3 position, MovementTuning tuning)
+        {
+            if (!line.Attached && pointing)
+            {
+                line.Attached = true;
+                line.Anchor = position + Vector3.up * tuning.ChestHeight + state.FireAim * 30f;
+            }
+
+            return line;
         }
 
         private struct Foot

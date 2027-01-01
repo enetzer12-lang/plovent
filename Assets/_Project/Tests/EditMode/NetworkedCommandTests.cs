@@ -37,6 +37,15 @@ namespace Game.Tests.EditMode
             }
         }
 
+        [Test]
+        public void ATappedShot_KeepsItsDirection()
+        {
+            var tapped = new PlayerCommand { Fire = true, FireAim = Vector3.right };
+            Assert.That(default(NetworkedCommand).WithPressesOf(NetworkedCommand.From(tapped)).ToCommand(), Is.EqualTo(tapped));
+            var later = new PlayerCommand { Fire = true, FireAim = Vector3.up };
+            Assert.That(NetworkedCommand.From(later).WithPressesOf(NetworkedCommand.From(tapped)).ToCommand(), Is.EqualTo(later));
+        }
+
         private static object Example(Type type) =>
             type == typeof(bool) ? true
             : type == typeof(float) ? 12.5f

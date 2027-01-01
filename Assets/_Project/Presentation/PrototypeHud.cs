@@ -7,7 +7,7 @@ namespace Game.Presentation
     public sealed class PrototypeHud : MonoBehaviour
     {
         private const string Controls =
-            "WASD  run and steer\nMouse  look\nLeft / right mouse  hold a grapple line\nSpace  jump, or hold to reel in\nR  restart\nEsc  free the mouse, play online\nF11  fullscreen or window\n[ and ]  steering on a line\n- and =  movement response";
+            "WASD  run and steer\nMouse  look\nLeft mouse  shoot\nRight mouse  hold a grapple line\nSpace  jump, or hold to reel in\nR  restart\nEsc  free the mouse, play online\nF11  fullscreen or window\n[ and ]  steering on a line\n- and =  movement response";
 
         private static readonly Color Ready = new(1f, 0.75f, 0.2f);
         private static readonly Color OutOfRange = new(1f, 1f, 1f, 0.45f);
@@ -45,10 +45,10 @@ namespace Game.Presentation
             var centre = new Vector2(Screen.width / scale * 0.5f, 540f);
             GUI.color = canAttach ? Ready : OutOfRange;
             GUI.DrawTexture(new Rect(centre.x - 2f, centre.y - 2f, 4f, 4f), Texture2D.whiteTexture);
-            DrawSide(centre, -1f, player.Current.Left.Attached);
-            DrawSide(centre, 1f, player.Current.Right.Attached);
+            DrawSide(centre, -1f, player.Current.AnyLineAttached);
+            DrawSide(centre, 1f, player.Current.AnyLineAttached);
 
-            DrawText(new Rect(24f, 20f, 620f, 310f), Controls);
+            DrawText(new Rect(24f, 20f, 620f, 340f), Controls);
             DrawText(new Rect(24f, 1020f, 1000f, 40f),
                 $"{player.Current.Velocity.magnitude:0} m/s     line steering {simulation.Tuning.SteerStrength * 100f:0}%     "
                 + $"response {simulation.Tuning.MoveResponse * 100f:0}%");
