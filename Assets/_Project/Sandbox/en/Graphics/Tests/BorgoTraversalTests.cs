@@ -54,6 +54,32 @@ namespace Game.Sandbox.Borgo.Tests
             Assert.That(Camera.main.GetComponent<FollowCamera>(), Is.Not.Null);
         }
 
+        [UnityTest]
+        public IEnumerator CourierAnimatesAndCarriesBothCableGuides()
+        {
+            var view = Object.FindAnyObjectByType<PlayerView>();
+            var skin = view.GetComponentInChildren<SkinnedMeshRenderer>();
+            Assert.That(skin, Is.Not.Null);
+            Assert.That(skin.sharedMesh.bindposes.Length, Is.EqualTo(skin.bones.Length));
+            Assert.That(skin.GetComponentsInChildren<Collider>(), Is.Empty);
+
+            var fields = new UnityEditor.SerializedObject(view);
+            var left = (Transform)fields.FindProperty("leftHand").objectReferenceValue;
+            var right = (Transform)fields.FindProperty("rightHand").objectReferenceValue;
+            Assert.That(left, Is.Not.SameAs(right));
+            Assert.That(left.IsChildOf(skin.rootBone) && right.IsChildOf(skin.rootBone), Is.True);
+
+            yield return new WaitForSeconds(0.5f);
+            float height = skin.rootBone.localPosition.y;
+            float maxChange = 0;
+            for (int i = 0; i < 12; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                maxChange = Mathf.Max(maxChange, Mathf.Abs(skin.rootBone.localPosition.y - height));
+            }
+            Assert.That(maxChange, Is.GreaterThan(0.00001f), "Idle pose stayed frozen");
+        }
+
         [Test]
         public void ReelToClockAndReleaseAbovePiazza()
         {

@@ -1,0 +1,14 @@
+{
+  "name": "Game.Sandbox.Borgo.Courier",
+  "rootNamespace": "Game.Sandbox.Borgo.Courier",
+  "references": ["Game.Core", "Game.Gameplay", "Game.Presentation"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
