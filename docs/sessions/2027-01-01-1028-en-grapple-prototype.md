@@ -2,7 +2,7 @@
 title: Session 2027-01-01 10:28 en grapple-prototype
 summary: Prototype single-player grapple movement in a grey-box scene: run, jump, two grapple lines and swinging
 tags: [session]
-status: in-progress
+status: done
 updated: 2027-01-01
 paths: []
 ---
