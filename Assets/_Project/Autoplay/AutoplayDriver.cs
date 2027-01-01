@@ -77,6 +77,10 @@ namespace Game.Autoplay
         public float Highest { get; private set; }
         public float Lowest { get; private set; }
 
+        /// <summary>Where the drawn body faces, in degrees to the right of the view.</summary>
+        public float BodyHeading => Mathf.DeltaAngle(view.eulerAngles.y,
+            Mathf.Atan2(body.forward.x, body.forward.z) * Mathf.Rad2Deg);
+
         /// <summary>How far the middle of the body moved across the screen, in percent of its width.</summary>
         public float ScreenSway => (screenRight - screenLeft) * 100f;
 

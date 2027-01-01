@@ -19,6 +19,7 @@ namespace Game.Autoplay
         {
             yield return ("run-and-jump", RunAndJump);
             yield return ("response", Response);
+            yield return ("body-turn", BodyTurn);
             yield return ("tuning-keys", TuningKeys);
             yield return ("street", Street);
             yield return ("gap", Gap);
@@ -65,6 +66,40 @@ namespace Game.Autoplay
             yield return driver.Until(() => driver.State.Velocity.x < -10f, 1f);
             driver.Check("reversal in the air, both keys held", driver.Seconds, 0.1f, 0.4f, "s");
             driver.Check("still in the air", driver.State.Grounded ? 0f : 1f, 1f, 1f, "");
+        }
+
+        /// <summary>The drawn body has to show a change of direction at once, wherever the player is.</summary>
+        private static IEnumerator BodyTurn(AutoplayDriver driver)
+        {
+            yield return driver.Begin("body-turn", StreetStart);
+            yield return TurnBody(driver, "on the ground", 60f);
+
+            driver.Jump = true;
+            yield return driver.Wait(0.1f);
+            driver.Jump = false;
+            yield return TurnBody(driver, "in the air", 60f);
+            driver.Check("still in the air", driver.State.Grounded ? 0f : 1f, 1f, 1f, "");
+
+            yield return driver.Begin("body-turn", StreetStart);
+            yield return AttachBoth(driver);
+            driver.Jump = true;
+            yield return driver.Wait(0.3f);
+            yield return TurnBody(driver, "on a line", 30f);
+            driver.Check("still on a line", driver.State.AnyLineAttached && !driver.State.Grounded ? 1f : 0f, 1f, 1f, "");
+        }
+
+        /// <summary>Holds A, changes to D, and measures how long the body takes to face that side.</summary>
+        private static IEnumerator TurnBody(AutoplayDriver driver, string where, float degrees)
+        {
+            driver.StrafeLeft = true;
+            yield return driver.Wait(0.25f);
+            driver.Check($"faces left {where}", driver.BodyHeading, -120f, -degrees, "degrees");
+            driver.Measure();
+            driver.StrafeLeft = false;
+            driver.StrafeRight = true;
+            yield return driver.Until(() => driver.BodyHeading > degrees, 0.4f);
+            driver.Check($"turn to the right {where}", driver.Seconds, 0.01f, 0.15f, "s");
+            driver.StrafeRight = false;
         }
 
         /// <summary>The keys that change the feel while playing. It puts the values back for the next route.</summary>
