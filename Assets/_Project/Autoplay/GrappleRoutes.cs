@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Game.Autoplay
 {
@@ -17,6 +18,8 @@ namespace Game.Autoplay
         public static IEnumerable<(string name, Func<AutoplayDriver, IEnumerator> play)> All()
         {
             yield return ("run-and-jump", RunAndJump);
+            yield return ("response", Response);
+            yield return ("tuning-keys", TuningKeys);
             yield return ("street", Street);
             yield return ("gap", Gap);
             yield return ("launch", Launch);
@@ -38,6 +41,46 @@ namespace Game.Autoplay
             driver.Check("jump height", driver.Highest - ground, 2f, 3.5f, "m");
             driver.Check("time in the air", driver.Seconds, 0.6f, 1.3f, "s");
             driver.Check("speed after landing", driver.Speed, 11f, 12.3f, "m/s");
+        }
+
+        /// <summary>Alternates A and D the way fast fingers do: the new key goes down before the old one is up.</summary>
+        private static IEnumerator Response(AutoplayDriver driver)
+        {
+            yield return driver.Begin("response", StreetStart);
+            driver.StrafeLeft = true;
+            yield return driver.Wait(0.4f);
+            driver.Measure();
+            driver.StrafeRight = true;
+            yield return driver.Until(() => driver.State.Velocity.x > 10f, 1f);
+            driver.Check("reversal on the ground, both keys held", driver.Seconds, 0.05f, 0.2f, "s");
+
+            driver.StrafeLeft = false;
+            yield return driver.Wait(0.3f);
+            driver.Jump = true;
+            yield return driver.Wait(0.1f);
+            driver.Jump = false;
+            driver.Measure();
+            driver.StrafeLeft = true;
+            yield return driver.Until(() => driver.State.Velocity.x < -10f, 1f);
+            driver.Check("reversal in the air, both keys held", driver.Seconds, 0.1f, 0.4f, "s");
+            driver.Check("still in the air", driver.State.Grounded ? 0f : 1f, 1f, 1f, "");
+        }
+
+        /// <summary>The keys that change the feel while playing. It puts the values back for the next route.</summary>
+        private static IEnumerator TuningKeys(AutoplayDriver driver)
+        {
+            yield return driver.Begin("tuning-keys", StreetStart);
+            float steering = driver.Tuning.SteerStrength;
+            float response = driver.Tuning.MoveResponse;
+            yield return driver.Tap(Key.RightBracket);
+            yield return driver.Tap(Key.Equals);
+            driver.Check("] adds line steering", (driver.Tuning.SteerStrength - steering) * 100f, 9.9f, 10.1f, "%");
+            driver.Check("= adds response", (driver.Tuning.MoveResponse - response) * 100f, 9.9f, 10.1f, "%");
+            yield return driver.Screenshot("raised");
+            yield return driver.Tap(Key.LeftBracket);
+            yield return driver.Tap(Key.Minus);
+            driver.Check("[ removes it again", (driver.Tuning.SteerStrength - steering) * 100f, -0.1f, 0.1f, "%");
+            driver.Check("- removes it again", (driver.Tuning.MoveResponse - response) * 100f, -0.1f, 0.1f, "%");
         }
 
         /// <summary>Four swings under the orange beams above the street.</summary>

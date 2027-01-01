@@ -59,7 +59,12 @@ namespace Game.Autoplay
         public bool Jump { get; set; }
         public bool Left { get; set; }
         public bool Right { get; set; }
+        public bool StrafeLeft { get; set; }
+        public bool StrafeRight { get; set; }
 
+        private Key tapped = Key.None;
+
+        public MovementTuning Tuning => simulation.Tuning;
         public PlayerState State => player.Current;
         public Vector3 Position => player.Current.Position;
         public float Speed => player.Current.Velocity.magnitude;
@@ -73,7 +78,7 @@ namespace Game.Autoplay
         {
             route = name;
             report.routes.Add(name);
-            Forward = Jump = Left = Right = false;
+            Forward = Jump = Left = Right = StrafeLeft = StrafeRight = false;
             Look(0f, 5f);
             yield return Wait(0.1f);
             simulation.Place(player, position);
@@ -94,6 +99,15 @@ namespace Game.Autoplay
             lookAt = null;
             yaw = toYaw;
             pitch = toPitch;
+        }
+
+        /// <summary>Presses and releases one key.</summary>
+        public IEnumerator Tap(Key key)
+        {
+            tapped = key;
+            yield return Wait(0.06f);
+            tapped = Key.None;
+            yield return Wait(0.06f);
         }
 
         public IEnumerator Wait(float seconds)
@@ -171,6 +185,13 @@ namespace Game.Autoplay
             var keys = new KeyboardState();
             keys.Set(Key.W, Forward);
             keys.Set(Key.Space, Jump);
+            keys.Set(Key.A, StrafeLeft);
+            keys.Set(Key.D, StrafeRight);
+            if (tapped != Key.None)
+            {
+                keys.Set(tapped, true);
+            }
+
             InputSystem.QueueStateEvent(keyboard, keys);
 
             InputSystem.QueueStateEvent(mouse, new MouseState { delta = Turn() }
