@@ -14,6 +14,8 @@ namespace Game.Presentation
         [SerializeField] private LineRenderer rightLine;
         [SerializeField] private float turnSpeed = 25f;
         [SerializeField, Tooltip("Largest forward lean at high speed, in degrees.")] private float maxLean = 35f;
+        [SerializeField, Tooltip("On a line, how far the body turns from the flight towards the input, in degrees.")]
+        private float maxLineTurn = 60f;
         [SerializeField, Tooltip("Height of the point the body turns and leans around.")] private float centreHeight = 0.9f;
         [SerializeField, Tooltip("How long a fired line takes to reach its anchor. Visual only.")] private float shotTime = 0.07f;
 
@@ -45,11 +47,7 @@ namespace Game.Presentation
 
         private void Turn(in PlayerState state)
         {
-            // On the ground, face the input at once instead of waiting for the speed to follow.
-            bool steered = state.Grounded && state.MoveInput.sqrMagnitude > 0.01f;
-            Vector3 heading = steered
-                ? state.MoveInput.normalized
-                : Vector3.ProjectOnPlane(state.Velocity, Vector3.up);
+            Vector3 heading = Heading(state);
             if (heading.magnitude < 0.5f)
             {
                 heading = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
@@ -58,6 +56,27 @@ namespace Game.Presentation
             float lean = state.Grounded ? 0f : maxLean * Mathf.Clamp01(state.Velocity.magnitude / 30f);
             Quaternion target = Quaternion.LookRotation(heading, Vector3.up) * Quaternion.Euler(lean, 0f, 0f);
             transform.rotation = Quaternion.Slerp(transform.rotation, target, 1f - Mathf.Exp(-turnSpeed * Time.deltaTime));
+        }
+
+        /// <summary>Faces the input at once, instead of waiting for the movement to follow it.</summary>
+        private Vector3 Heading(in PlayerState state)
+        {
+            Vector3 flight = Vector3.ProjectOnPlane(state.Velocity, Vector3.up);
+            if (state.MoveInput.sqrMagnitude < 0.01f)
+            {
+                return flight;
+            }
+
+            Vector3 input = state.MoveInput.normalized;
+            if (state.Grounded || !state.AnyLineAttached || flight.magnitude < 0.5f)
+            {
+                return input;
+            }
+
+            // A line decides most of the flight, so keep showing that too. Input against it only brakes.
+            return Vector3.Dot(input, flight.normalized) < -0.9f
+                ? flight
+                : Vector3.RotateTowards(flight.normalized, input, maxLineTurn * Mathf.Deg2Rad, 0f);
         }
 
         private void DrawLine(LineRenderer line, Transform hand, in GrappleLine state, ref float shot)

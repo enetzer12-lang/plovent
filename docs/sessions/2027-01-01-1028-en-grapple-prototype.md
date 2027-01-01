@@ -25,7 +25,7 @@ Prototype single-player grapple movement in a grey-box scene: run, jump, two gra
 - After `en` first played it: WASD and arrow keys now widen or tighten a corner while on a line, and builds start fullscreen with F11 for a window.
 - After `en` called that still too clunky: input turns the flight at a fixed rate on and off the line, S brakes, and `[` and `]` change the strength while playing.
 - `en` chose 150% line steering, now the default. Ground and free air respond faster, the newest of two opposite keys wins, fast slides can be steered, and `-` and `=` change this response while playing.
-- The player stays in place on the screen when changing direction in fast flight.
+- The player stays in place on the screen when changing direction in fast flight, and the body turns towards the input at once in the air too.
 
 ## Evidence
 
