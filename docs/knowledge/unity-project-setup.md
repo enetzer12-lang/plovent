@@ -3,7 +3,7 @@ title: How the Unity project is set up
 summary: Non-obvious facts about the URP template, packages and the Bootstrap scene.
 tags: [unity, urp, packages, gotchas]
 status: current
-updated: 2026-12-31
+updated: 2027-01-01
 paths: [ProjectSettings/, Packages/manifest.json, Assets/_Project/Settings/, Assets/_Project/Scenes/Bootstrap.unity]
 ---
 
@@ -14,5 +14,5 @@ paths: [ProjectSettings/, Packages/manifest.json, Assets/_Project/Settings/, Ass
 - **Packages.** Unity Version Control (`collab-proxy`) was removed because we use Git. Test Framework and the Pipeline package were added.
 - **Input.** `Assets/_Project/Settings/InputSystem_Actions.inputactions` holds the template's example actions and is registered as the project-wide asset. The grapple prototype uses `Move`, `Look` and `Jump`, and added `GrappleLeft`, `GrappleRight` and `Respawn`. `Attack` still shares the left mouse button with `GrappleLeft`, so combat will need another button.
 - **Window mode.** Unity remembers the last window mode per computer, so a smoke test or autoplay run in a small window also made the next normal start small. `DisplayMode` therefore starts every build fullscreen, unless the command line contains `-screen-fullscreen`. F11 switches to a window and back.
-- **Bootstrap scene.** It holds a camera, a light and `Bootstrapper`, which logs a ready message. With the `-smokeTest` argument it then quits, which is how `dev.py build` tests a package. `tools/devlib/build.py` contains the same text, and a test keeps the two equal.
+- **Bootstrap scene.** It holds a camera, a light and `Bootstrapper`, which opens the second scene of the build and then logs a ready message. With the `-smokeTest` argument it then quits, which is how `dev.py build` tests a package. `tools/devlib/build.py` contains the same text, and a test keeps the two equal.
 - **Names.** Code uses `Game.*`, so renaming the game only affects the product and company name in Player Settings, the repository name, and a few docs.

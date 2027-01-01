@@ -1,15 +1,15 @@
 ---
 title: 0005: Networking solution
-summary: Open. Compares networking options for fast grapple physics, and defines the spike that decides.
+summary: Unity Netcode with GhostObjects on a dedicated server, chosen after a spike with the grapple movement.
 tags: [networking, multiplayer, grapple]
-status: open
+status: accepted
 updated: 2027-01-01
 paths: [Assets/_Project/Networking/, Packages/manifest.json]
 ---
 
 # 0005: Networking solution
 
-**Status: open.** Do not install a networking package outside a `spike/` branch until this is accepted. On 2027-01-01 `en` approved Unity Netcode 7.3.0, with the Entities and Transport packages it needs, for the spike.
+**Choice.** Unity Netcode 7.3.0 (`com.unity.netcode`) with GhostObjects, and the Linux build packages the server needs. `en` accepted it on 2027-01-01 after playing the spike. Photon Fusion 2, FishNet and the others were not tested, so this says that Netcode does what we need, not that it beat them.
 
 **Context.** Grapple movement is fast, driven by physics, and depends on exact anchor points. Waiting for a server makes it feel slow, so each client must predict its own movement and correct small errors without visible jumps. This is the hardest technical risk in the project, and it shapes the movement system.
 
@@ -36,18 +36,31 @@ Researched on 2026-12-31 from public sources. Check versions, licences and price
 
 **Netcode for GameObjects** (`com.unity.netcode.gameobjects`) is a different package. Its objects have no rollback and replay, so it cannot meet the first two points above without building them ourselves.
 
-Current leaning, not a decision: test Unity Netcode with GhostObjects first, because it keeps normal GameObjects and comes from the engine vendor. Checked on 2027-01-01 in the documentation of version 7.3.0: `PredictionUpdate` runs once per tick and again for each replayed tick, which suits `PlayerMotor.Step`, and a player can host only in "single world" mode. Nothing has been run yet. Test Photon Fusion 2 or FishNet second. Mirror looks unsuitable while its prediction is experimental.
+Netcode went first because it keeps normal GameObjects and comes from the engine vendor.
 
-## How we decide
+## Result of the spike
 
-Run a small `spike/` branch **before the movement system counts as finished**. It is never merged.
+Measured on 2027-01-01 on the branch `spike/en/unity-netcode`, which is never merged. Each client sent and received through a proxy that adds delay, 5 ms of jitter and 2% packet loss. The real `PlayerMotor.Step` ran in the prediction loop.
 
-1. Two clients and one server, in one grey-box scene. Repeat the bandwidth and CPU measurements with 8 players.
-2. Each player swings with a minimal grapple driven by commands ([0003](0003-input-as-commands.md)).
-3. Simulate 100 ms and 200 ms of round-trip delay with 2% packet loss.
-4. For each option, record: how the local swing feels, the size and frequency of visible corrections, how the other player looks, CPU time spent replaying, bandwidth per player, and how much code it needed.
-5. Write the results here, then have a human accept one option.
+| | 8 scripted players in Borgo, 100 ms and 200 ms |
+|---|---|
+| Corrections over 1 mm | None, in one run of each |
+| Bandwidth per player | 20 to 21 KiB/s down, 8 KiB/s up |
+| Server, in a container with 2 cores | Under 10% of one core, 274 MB of memory |
+| Replaying on the client | 7 to 11 movement steps per frame, under 10 microseconds each |
+| Joining | All 8 at the first attempt |
 
-**Consequences while open.** Movement work may start in single player, but it must use fixed steps, commands and explicit state, so any option above can still drive it.
+- `en` played at 0, 100 and 200 ms and found the movement good at all three.
+- With different gravity on the server only, 570 corrections appeared. So the measurement does notice errors.
+- With packets out of order, 2 of 16 joins needed a second attempt and 1 never worked. The game has to try again by itself.
+- Not tested: the internet, players touching each other or moving creatures, and cheating.
+
+## Consequences
+
+- Keep the bootstrap of Netcode off and its `PhysicsRunMode` on `UserControlled`. With the defaults, players fell through floors, also in single player.
+- Movement keeps its fixed steps, commands and explicit state, because Netcode replays them.
+- Anything the server and the clients both simulate must be identical on both. Borgo builds its collision mesh while loading, and Linux and Windows get different values. Save one mesh and load it on both sides.
+- In `LateUpdate`, draw the local player from the entity's `LocalToWorld`. `transform.position` still holds the last tick then, which looks choppy.
+- The server and the game must be the same version: [0008](0008-server-updates.md).
 
 **Sources.** [GhostObjects announcement](https://discussions.unity.com/t/prediction-in-gameobject-netcode-ghostobjects-released/1741239), [Netcode for Entities: prediction](https://docs.unity3d.com/Packages/com.unity.netcode@6.5/manual/intro-to-prediction.html), [Photon pricing](https://blog.photonengine.com/multiplayer-pricing-made-simple/), [Fusion 2.1](https://gamedev.net/news/4301-photon-fusion-21-for-unity-is-now-stable/), [FishNet features](https://fish-networking.gitbook.io/docs/overview/readme/features), [Mirror: prediction](https://mirror-networking.gitbook.io/docs/manual/general/client-side-prediction)

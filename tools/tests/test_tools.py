@@ -14,7 +14,7 @@ from unittest import mock
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
 
-from devlib import build, common, docs, hooks, playtest, policy, session, skills, unity, verify  # noqa: E402
+from devlib import build, common, docs, hooks, playtest, policy, release, session, skills, unity, verify  # noqa: E402
 
 GUID_A, GUID_B = "a" * 32, "b" * 32
 DOC = "---\ntitle: T\nsummary: S\ntags: [x]\nstatus: {status}\nupdated: 2026-01-01\npaths: [{paths}]\n---\n\nText\n"
@@ -127,6 +127,23 @@ class PlaytestTests(unittest.TestCase):
         sha = "0123456789abcdef"
         self.assertEqual(playtest.version_folder(sha, False), "0123456")
         self.assertEqual(playtest.version_folder(sha, True, now="20270101-120000"), "0123456-changed-20270101-120000")
+
+
+class ReleaseTests(unittest.TestCase):
+    TEXT = "# Changelog\n\n## [Unreleased]\n\n## [0.2.0] - 2027-01-02\n\n- New\n\n## [0.1.0]\n\n- Old\n"
+
+    def test_notes_come_from_one_version(self):
+        self.assertEqual("- New", release.changes(self.TEXT, "0.2.0"))
+        self.assertEqual("- Old", release.changes(self.TEXT, "0.1.0"))
+        for version in ("0.3.0", "Unreleased", "0x1.0"):
+            with self.assertRaises(common.DevError):
+                release.changes(self.TEXT, version)
+
+    def test_a_published_version_is_never_replaced(self):
+        found = subprocess.CompletedProcess([], 0)
+        with mock.patch.object(release, "run_command", return_value=found):
+            with self.assertRaisesRegex(common.DevError, "already published"):
+                release.require_new("v0.1.0")
 
 
 class ContractTests(unittest.TestCase):

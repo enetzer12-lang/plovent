@@ -16,6 +16,7 @@ Run from the repository root. On macOS or Linux, use `python3`.
 | `python tools/dev.py check` | Run the fast policy checks |
 | `python tools/dev.py verify` | Compile and run the Unity tests (`--publish` posts the merge status) |
 | `python tools/dev.py build` | Package the game and smoke-test it |
+| `python tools/dev.py release` | Publish the tagged version for players, only when a human asks |
 | `python tools/dev.py playtest` | Make a playable build of the current prototype |
 | `python tools/dev.py autoplay` | Play set routes automatically and check the measurements |
 | `python tools/dev.py index` | Regenerate `docs/INDEX.md` |
@@ -64,7 +65,7 @@ Use the matching skill instead of improvising. Edit only `.agents/skills/`; `.cl
 - Player input becomes commands, the simulation consumes commands, and visuals read state.
 - Never assume there is exactly one local player.
 - Story-only logic stays in `Game.Story`, and multiplayer-only logic in `Game.Networking`.
-- Do not add a networking package: `docs/decisions/0005-networking.md` is still open.
+- Unity Netcode is the only networking package: `docs/decisions/0005-networking.md`. Nothing outside `Game.Networking` may depend on it.
 
 **Knowledge**
 - Project facts go in this repository, never only in an agent's private memory.

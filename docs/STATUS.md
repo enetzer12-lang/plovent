@@ -9,13 +9,13 @@ paths: []
 
 # Project status
 
-**Milestone:** foundation. The repository, Unity project, tooling, docs and GitHub merge rules are in place. The first gameplay is a grapple movement prototype, tuned with `en` over several playtests: [how it works](knowledge/grapple-movement.md), [how to play and measure it](guides/playtesting.md). The [Borgo sandbox](sessions/2027-01-01-1146-en-graphics.md) uses the same controls for rooftop traversal with an animated courier.
+**Milestone:** foundation. The repository, Unity project, tooling, docs and GitHub merge rules are in place. The first gameplay is a grapple movement prototype, tuned with `en` over several playtests: [how it works](knowledge/grapple-movement.md), [how to play and measure it](guides/playtesting.md). The [Borgo city](sessions/2027-01-01-1301-en-borgo-valley.md), in `Assets/_Project/Prototypes/Borgo/`, uses the same controls for rooftop traversal with an animated courier across a 500 m square city and countryside. It is what the packaged game opens, and players get it as [one self-updating file](guides/packaging.md#the-one-file-players-download). Version 0.1.0 is [published](https://github.com/enetzer12-lang/plovent/releases/latest); nobody has tried it on a second computer yet.
 
 **Priorities**
 
-1. `lm` creates a GitHub account and follows the [onboarding guide](guides/onboarding.md).
-2. Sessions hold at most 8 players. Run the [networking spike](decisions/0005-networking.md) before movement counts as finished; its package needs a human yes first.
+1. `lm` has write access. Continue with [local setup](guides/onboarding.md#2-install-the-tools).
+2. Build multiplayer with Unity Netcode: at most 8 players on a dedicated server that `en` hosts. The [spike](decisions/0005-networking.md#result-of-the-spike) is done.
 
 **Known breakage:** none.
 
-**Open decisions:** [networking](decisions/0005-networking.md), and the game's real name.
+**Open decisions:** [how the multiplayer server gets updates](decisions/0008-server-updates.md), and the game's real name.

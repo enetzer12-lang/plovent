@@ -27,6 +27,11 @@ def build_parser():
     p.add_argument("--profile", choices=["development", "release"], default="development")
     p.add_argument("--no-smoke", action="store_true", help="skip launching the finished build")
 
+    p.add_argument("--single-file", action="store_true",
+                   help="also wrap it in one .exe; a release build always does this")
+
+    commands.add_parser("release", help="build the tagged version and publish it on GitHub Releases")
+
     p = commands.add_parser("playtest", help="make a playable build of one scene in its own folder")
     p.add_argument("--scene", help="scene to build (default: playtest_scene in tools/config.json)")
     p.add_argument("--play", action="store_true", help="start the game when it is ready")
@@ -73,7 +78,10 @@ def dispatch(args):
         return verify.run(publish=args.publish)
     if args.command == "build":
         from . import build
-        return build.run(profile=args.profile, smoke=not args.no_smoke)
+        return build.run(profile=args.profile, smoke=not args.no_smoke, single_file=args.single_file)
+    if args.command == "release":
+        from . import release
+        return release.run()
     if args.command == "playtest":
         from . import playtest
         return playtest.run(scene=args.scene, play=args.play)

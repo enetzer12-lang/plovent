@@ -11,7 +11,7 @@
 - [Git guide](guides/git.md) (current, 2026-12-31): Branches, commits, worktrees, file locks and how to recover from mistakes. `git lfs worktrees`
 - [Merging guide](guides/merging.md) (current, 2026-12-31): The two required checks, what they do and do not prove, and GitHub plan limits. `github checks merging`
 - [Onboarding](guides/onboarding.md) (current, 2026-12-31): From a blank Windows computer to a first merged pull request. `setup onboarding`
-- [Packaging guide](guides/packaging.md) (current, 2026-12-31): How to make development and release builds, and how this moves to CI later. `build release`
+- [Packaging guide](guides/packaging.md) (current, 2027-01-01): How to make builds, and how players get one self-updating file from GitHub Releases. `build release`
 - [Playtesting guide](guides/playtesting.md) (current, 2027-01-01): How to play while agents change the code, and how agents measure their own changes. `playtest autoplay testing workflow`
 - [Troubleshooting](guides/troubleshooting.md) (current, 2026-12-31): Symptoms, causes and fixes for common problems. `help errors`
 - [Unity guide](guides/unity.md) (current, 2026-12-31): Editor version, assets, scenes, LFS file types, and connecting agents to Unity. `unity assets lfs agents`
@@ -22,18 +22,22 @@
 - [0002: Assembly boundaries](decisions/0002-assembly-boundaries.md) (accepted, 2026-12-31): Which code assemblies exist and which ones may depend on which. `architecture assemblies`
 - [0003: Input becomes commands](decisions/0003-input-as-commands.md) (accepted, 2026-12-31): Players, AI and the network all drive the simulation through the same commands. `architecture input simulation`
 - [0004: Separate saves](decisions/0004-separate-saves.md) (accepted, 2026-12-31): Single-player saves and multiplayer persistence never share a format or storage. `architecture saves`
-- [0005: Networking solution](decisions/0005-networking.md) (open, 2027-01-01): Open. Compares networking options for fast grapple physics, and defines the spike that decides. `networking multiplayer grapple`
+- [0005: Networking solution](decisions/0005-networking.md) (accepted, 2027-01-01): Unity Netcode with GhostObjects on a dedicated server, chosen after a spike with the grapple movement. `networking multiplayer grapple`
 - [0006: Merge on passing checks](decisions/0006-merge-on-checks.md) (accepted, 2026-12-31): Pull requests merge without human approval when two checks pass. `github workflow`
 - [0007: Public repository](decisions/0007-public-repository.md) (accepted, 2026-12-31): The repository is public for now, because GitHub then enforces the merge rules for free. `github workflow privacy`
+- [0008: Server updates](decisions/0008-server-updates.md) (proposed, 2027-01-01): Proposed. The multiplayer server installs each release by itself, from the same commit as the game. `networking multiplayer release server`
 
 ## Knowledge
 
 - [How grapple movement works](knowledge/grapple-movement.md) (current, 2027-01-01): The movement prototype's parts, where to tune it, and traps found while building it. `movement grapple physics tuning gotchas`
 - [Tooling gotchas](knowledge/tooling-gotchas.md) (current, 2026-12-31): Surprising behaviour of Git LFS, Smart Merge, Unity and the agents that the scripts work around. `tooling git lfs agents gotchas`
-- [How the Unity project is set up](knowledge/unity-project-setup.md) (current, 2026-12-31): Non-obvious facts about the URP template, packages and the Bootstrap scene. `unity urp packages gotchas`
+- [How the Unity project is set up](knowledge/unity-project-setup.md) (current, 2027-01-01): Non-obvious facts about the URP template, packages and the Bootstrap scene. `unity urp packages gotchas`
 
 ## Sessions (newest first)
 
+- [Session 2027-01-01 13:53 en single-file-release](sessions/2027-01-01-1353-en-single-file-release.md) (done, 2027-01-01): Let friends download one self-updating Plovent.exe with the Borgo city from GitHub Releases `session`
+- [Session 2027-01-01 13:31 en borgo-handoff](sessions/2027-01-01-1331-en-borgo-handoff.md) (done, 2027-01-01): Record Borgo playtest results and the remaining onboarding step `session`
+- [Session 2027-01-01 13:01 en borgo-valley](sessions/2027-01-01-1301-en-borgo-valley.md) (done, 2027-01-01): Expand Borgo to 500 m square with winding streets, varied density and surrounding countryside `session`
 - [Session 2027-01-01 12:57 en multiplayer-foundation](sessions/2027-01-01-1257-en-multiplayer-foundation.md) (in-progress, 2027-01-01): Set up the multiplayer foundation for up to 8 players per session `session`
 - [Session 2027-01-01 11:46 en graphics](sessions/2027-01-01-1146-en-graphics.md) (done, 2027-01-01): Play as an animated courier on the rooftops of a rustic Italian market square. `session`
 - [Session 2027-01-01 11:30 en automatic-session-start](sessions/2027-01-01-1130-en-automatic-session-start.md) (done, 2027-01-01): Every new agent session starts with the session-start protocol, without anyone asking for it `session`

@@ -13,7 +13,7 @@ description: Produce a packaged Windows build of the whole game, for debugging o
 
 **Release build**
 
-Only when a human asks for a release. Follow "Release steps" in `docs/guides/packaging.md`. Never create a tag on your own initiative.
+Only when a human asks for a release. `python tools/dev.py release` builds and publishes it. Follow "Release steps" in `docs/guides/packaging.md`. Never create a tag on your own initiative.
 
 **If it fails**
 

@@ -33,7 +33,7 @@ namespace Game.Sandbox.Borgo
         }
     }
 
-    internal sealed class Street
+    internal sealed partial class Street
     {
         private static Color Pigment(int rgb) =>
             ((Color)new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255)).linear;
@@ -386,32 +386,58 @@ namespace Game.Sandbox.Borgo
             }
         }
 
-        private void Block(float x, float z, float height, Color plaster)
+        private void Block(float x, float z, float height, Color plaster, float width, float angle)
         {
-            Place(x, 0, z);
-            m.Box(0, height / 2, 4, 9, height, 8, plaster);
-            Roof(9, height, 8, false);
+            Quaternion rotation = Quaternion.Euler(0, angle, 0);
+            Vector3 centre = new(x, 0, z);
+            Vector3 front = centre - rotation * Vector3.forward * 4;
+            Place(front.x, 0, front.z, angle);
+            m.Box(0, height / 2, 4, width, height, 8, plaster);
+            m.Box(0, 0.45f, 4, width + 0.16f, 0.9f, 8.16f, Paving);
+            m.Box(0, 3.4f, 4, width + 0.25f, 0.2f, 8.25f, Stone);
+            Roof(width, height, 8, false);
             for (int side = 0; side < 4; side++)
             {
-                int yaw = side * 90;
-                float half = side % 2 == 0 ? 4 : 4.5f;
-                Vector3 offset = Quaternion.Euler(0, yaw, 0) * Vector3.back * half;
-                Place(x + offset.x, 0, z + 4 + offset.z, yaw);
-                m.Box(0, 1.42f, -0.055f, 1.76f, 2.84f, 0.12f, Wood);
-                m.Box(0, 2.91f, -0.12f, 2.08f, 0.18f, 0.29f, Stone);
-                for (float y = height - 2; y > 3.9f; y -= 3.3f)
+                float yaw = angle + side * 90;
+                float half = side % 2 == 0 ? 4 : width / 2;
+                Vector3 face = centre + Quaternion.Euler(0, yaw, 0) * Vector3.back * half;
+                Place(face.x, 0, face.z, yaw);
+                m.Box(0, 1.42f, -0.055f, 1.76f, 2.84f, 0.11f, Wood);
+                m.Box(0, 2.91f, -0.13f, 2.08f, 0.15f, 0.29f, Stone);
+                if (side == 0 || side == 2)
+                {
+                    for (int stripe = -4; stripe <= 4; stripe++)
+                    {
+                        Vector3 p = new(stripe * 0.46f - 0.23f, 3.34f, -0.1f);
+                        Vector3 q = p + new Vector3(0, -0.67f, -1.32f);
+                        Vector3 w = Vector3.right * 0.46f;
+                        Color fabric = stripe % 2 == 0 ? Cream : plaster == Rose ? Sage : Clay;
+                        m.Quad(p, p + w, q + w, q, fabric);
+                        m.Quad(q, q + w, q + w + Vector3.down * 0.17f, q + Vector3.down * 0.17f, fabric);
+                    }
+                }
+                // Flat facade details save five hidden faces per window across the valley.
+                for (float y = height - 2; y > 4.3f; y -= 3.3f)
                     for (int col = -1; col <= 1; col++)
                     {
-                        m.Box(col * 2.55f, y, -0.06f, 1.06f, 1.62f, 0.14f, Glass);
-                        m.Box(col * 2.55f, y - 0.83f, -0.13f, 1.35f, 0.15f, 0.29f, Stone);
+                        float u = col * (side % 2 == 0 ? width / 3.4f : 2.55f);
+                        void Panel(float left, float bottom, float w, float h, Color paint)
+                        {
+                            Vector3 a = new(left, bottom, -0.06f);
+                            Vector3 b = a + Vector3.up * h;
+                            Vector3 r = Vector3.right * w;
+                            m.Quad(a, b, b + r, a + r, paint);
+                        }
+                        Panel(u - 0.55f, y - 0.8f, 1.1f, 1.6f, Glass);
+                        Panel(u - 0.72f, y - 0.95f, 1.44f, 0.15f, Stone);
+                        Panel(u - 0.99f, y - 0.8f, 0.42f, 1.6f, Sage);
+                        Panel(u + 0.57f, y - 0.8f, 0.42f, 1.6f, Sage);
                     }
             }
         }
 
         public Mesh Build(out Mesh collision)
         {
-            solid.Box(0, -0.48f, 18, 152, 1, 142, Paving);
-            m.Box(0, -0.16f, 18, 152, 0.26f, 142, Paving * 0.5f);
             for (int row = -32; row < 76; ++row)
                 for (int i = -15; i <= 15; ++i)
                     m.Box((i + (row & 1) * 0.5f) * 0.84f, 0, row * 0.46f, 0.827f, 0.056f, 0.448f,
@@ -433,23 +459,10 @@ namespace Game.Sandbox.Borgo
             Tree(-6.8f, 21, 9.1f);
             Tree(-4.7f, 22.3f, 7.3f);
             Tree(8.2f, 20.9f, 10.3f);
-            // A low starting roof faces the bell tower. The two rows either side
-            // of the square leave alleys for swinging back towards the start.
+            // Preserve the original launch roof facing the clock.
             House(0, -11, 180, 3, Cream);
-            Color[] walls = { Ochre, Cream, Rose, Stone };
-            for (int row = -3; row <= 5; row++)
-                for (int col = -5; col <= 5; col++)
-                {
-                    float x = col * 13;
-                    float z = row * 14;
-                    if (Mathf.Abs(col) <= 1 && row >= -1 && row <= 2) continue;
-                    // The middle rooftops form a continuous east-west jumping route.
-                    float height = row == 3 ? 13 + (col & 1) : m.Range(9, 21);
-                    Block(x, z, height, walls[(col + row + 8) % 4]);
-                }
-            Place(0, 0, 0);
-            for (int i = -5; i <= 5; i++)
-                m.Ring(new(i * 34, -7, 121 + m.Range(0, 32)), 61, 4, m.Range(25, 46), Leaves, 14);
+            Valley();
+            Neighbourhoods();
             collision = solid.Finish();
             return m.Finish();
         }

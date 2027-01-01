@@ -19,6 +19,7 @@ Set up the multiplayer foundation for up to 8 players per session
 
 - `SessionRoster` in `Game.Networking` holds at most 8 players, gives each a fixed slot, refuses a ninth and reuses freed slots.
 - `PlayerSimulation.RemovePlayer` takes a player out. Ids now come from a counter, because ids from the list length repeated after someone left.
+- `en` accepted Unity Netcode 7.3.0, so it is installed with the Linux build packages and the settings tested in the spike. [0008](../decisions/0008-server-updates.md) proposes how the server gets updates.
 - The networking decision records the limit of 8, and no longer says that GhostObjects belong to Netcode for GameObjects.
 
 ## Evidence
@@ -29,7 +30,7 @@ Set up the multiplayer foundation for up to 8 players per session
 
 ## Decisions
 
-At most 8 players per session, on a dedicated server that `en` hosts on Proxmox. Unity Netcode 7.3.0 is approved for the spike only; the final choice is still open: [0005](../decisions/0005-networking.md).
+At most 8 players per session, on a dedicated server that `en` hosts on Proxmox. Unity Netcode 7.3.0 is accepted: [0005](../decisions/0005-networking.md).
 
 ## Failed approaches
 
@@ -37,9 +38,9 @@ None.
 
 ## Open problems
 
-- Smart App Control in Windows blocks the unsigned DLLs that Unity's Burst compiler generates, in the Editor and in builds.
-- The pinned Editor has no Linux build support installed here, which a Linux server needs.
+- Smart App Control in Windows blocks the unsigned DLLs that Unity's Burst compiler generates, and Netcode's source generator. `en` turned it off; `lm` may have to as well.
+- Building or testing for a Linux server needs the Linux build modules in the pinned Editor.
 
 ## Next step
 
-Create a `spike/` branch, install `com.unity.netcode` 7.3.0 there and run `PlayerMotor.Step` from `PredictionUpdate` with two players.
+Build the dedicated server and the join screen on `SessionRoster`, with Borgo as the map. Load one saved collision mesh on both sides.
