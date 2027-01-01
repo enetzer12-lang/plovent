@@ -26,6 +26,7 @@ Let friends download one self-updating Plovent.exe with the Borgo city from GitH
 - Unity 6000.7.1f1: EditMode 29/29 and PlayMode 17/17, including Bootstrap opening a playable Borgo.
 - Tooling tests: 39/39. Nine of them run the real launcher on Windows against a local copy of the releases page: first start, update, damaged download, silent server, no server, missing files, and a file that cannot be replaced. The `policy` workflow runs on Linux and skips eight of these.
 - A trial build with release settings: 199 files became one file of 39 MB. Both passed the smoke test. Started by hand with an empty install folder, it showed the city after 4 seconds, without errors in the log.
+- [Version 0.1.0](https://github.com/enetzer12-lang/plovent/releases/tag/v0.1.0) was published from 56e352c. The public link gives the exact file that was tested. A copy labelled 0.0.1 found it on GitHub, replaced itself with the published file and opened Borgo.
 - The build contains no user name or personal path. It does contain the name of the folder it was built in.
 
 ## Decisions
