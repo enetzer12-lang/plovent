@@ -21,6 +21,7 @@ paths: [Assets/_Project/Core/, Assets/_Project/Gameplay/, Assets/_Project/Presen
 | `PlayerSimulation` | Steps every player at the fixed rate |
 | `PlayerView`, `FollowCamera`, `PrototypeHud` | Read the state and draw. The [courier's joints](courier-animation.md) are posed by `CourierMotion` |
 
+- **Players have one line, on the right mouse button.** The simulation, the network data and the bots still support a second, left one, but no button fires it. `en` found that both did the same. Swinging is as fast with one, but a take-off from standing is weaker: 32 m/s and 9 m high, where two lines gave 37 m/s and 11 m.
 - **A line is a maximum distance.** Each step, the motor bends the velocity so the player ends inside that distance. Reeling in only shortens it.
 - **Input turns the flight itself,** at a fixed rate in degrees per second, on a line and off it. Acceleration alone felt weak, because it turns less the faster the player flies.
 - **Steering away from an anchor lets the line out.** A taut line cancels every push away from it, so the input cuts the reeling and pays line out. This costs speed, and `SteerMomentumKept` gives it back, never above what the player would have without a line.
