@@ -23,6 +23,7 @@ namespace Game.Autoplay
             yield return ("street", Street);
             yield return ("gap", Gap);
             yield return ("launch", Launch);
+            yield return ("framing", Framing);
         }
 
         private static IEnumerator RunAndJump(AutoplayDriver driver)
@@ -128,16 +129,7 @@ namespace Game.Autoplay
         private static IEnumerator Launch(AutoplayDriver driver)
         {
             yield return driver.Begin("launch", StreetStart);
-            driver.Look(-25f, -25f);
-            yield return driver.Wait(0.4f);
-            driver.Left = true;
-            yield return driver.Wait(0.06f);
-            driver.Look(25f, -25f);
-            yield return driver.Wait(0.4f);
-            driver.Right = true;
-            yield return driver.Wait(0.06f);
-            driver.Look(0f, -5f);
-            yield return driver.Wait(0.3f);
+            yield return AttachBoth(driver);
             driver.Check("lines attached", (driver.State.Left.Attached ? 1 : 0) + (driver.State.Right.Attached ? 1 : 0), 2f, 2f, "");
 
             driver.Measure();
@@ -148,6 +140,47 @@ namespace Game.Autoplay
             yield return driver.Until(() => driver.State.Velocity.y < 0f, 3f);
             driver.Check("top speed", driver.TopSpeed, 25f, 50f, "m/s");
             driver.Check("height", driver.Highest, 8f, 30f, "m");
+        }
+
+        private static IEnumerator AttachBoth(AutoplayDriver driver)
+        {
+            driver.Look(-25f, -25f);
+            yield return driver.Wait(0.4f);
+            driver.Left = true;
+            yield return driver.Wait(0.06f);
+            driver.Look(25f, -25f);
+            yield return driver.Wait(0.4f);
+            driver.Right = true;
+            yield return driver.Wait(0.06f);
+            driver.Look(0f, -5f);
+            yield return driver.Wait(0.3f);
+        }
+
+        /// <summary>Weaves left and right in fast flight. The body may turn, but must stay in place on the screen.</summary>
+        private static IEnumerator Framing(AutoplayDriver driver)
+        {
+            yield return driver.Begin("framing", StreetStart);
+            yield return AttachBoth(driver);
+            driver.Jump = true;
+            yield return driver.Wait(0.5f);
+            driver.Left = driver.Right = driver.Jump = false;
+            driver.Forward = true;
+            yield return driver.Wait(0.2f);
+            driver.Measure();
+            for (int i = 0; i < 4; i++)
+            {
+                driver.StrafeLeft = i % 2 == 0;
+                driver.StrafeRight = !driver.StrafeLeft;
+                yield return driver.Wait(0.25f);
+                if (i == 1)
+                {
+                    yield return driver.Screenshot("weaving");
+                }
+            }
+
+            driver.Check("speed", driver.TopSpeed, 25f, 55.1f, "m/s");
+            driver.Check("still in the air", driver.State.Grounded ? 0f : 1f, 1f, 1f, "");
+            driver.Check("sideways movement on the screen", driver.ScreenSway, 0f, 4f, "%");
         }
     }
 }

@@ -23,6 +23,8 @@ namespace Game.Autoplay
         private readonly SimulatedPlayer player;
         private readonly LocalPlayerInput input;
         private readonly Transform view;
+        private readonly Camera viewCamera;
+        private readonly Transform body;
         private readonly AutoplayReport report;
         private readonly string folder;
         private readonly Keyboard keyboard;
@@ -41,6 +43,8 @@ namespace Game.Autoplay
             player = session.Player;
             input = session.Input;
             view = session.ViewCamera;
+            viewCamera = view.GetComponent<Camera>();
+            body = UnityEngine.Object.FindAnyObjectByType<PlayerView>().transform;
             this.report = report;
             this.folder = folder;
 
@@ -73,6 +77,12 @@ namespace Game.Autoplay
         public float Highest { get; private set; }
         public float Lowest { get; private set; }
 
+        /// <summary>How far the middle of the body moved across the screen, in percent of its width.</summary>
+        public float ScreenSway => (screenRight - screenLeft) * 100f;
+
+        private float screenLeft;
+        private float screenRight;
+
         /// <summary>Starts a route: releases everything and places the player.</summary>
         public IEnumerator Begin(string name, Vector3 position)
         {
@@ -92,6 +102,7 @@ namespace Game.Autoplay
             started = Time.time;
             TopSpeed = 0f;
             Highest = Lowest = Position.y;
+            screenLeft = screenRight = BodyOnScreen();
         }
 
         public void Look(float toYaw, float toPitch)
@@ -179,6 +190,8 @@ namespace Game.Autoplay
             TopSpeed = Mathf.Max(TopSpeed, Speed);
             Highest = Mathf.Max(Highest, Position.y);
             Lowest = Mathf.Min(Lowest, Position.y);
+            screenLeft = Mathf.Min(screenLeft, BodyOnScreen());
+            screenRight = Mathf.Max(screenRight, BodyOnScreen());
             samples.AppendLine(FormattableString.Invariant(
                 $"{route},{Seconds:0.00},{Position.x:0.00},{Position.y:0.00},{Position.z:0.00},{Speed:0.00},{State.Grounded},{State.Left.Attached},{State.Right.Attached}"));
 
@@ -202,6 +215,11 @@ namespace Game.Autoplay
         public void SaveSamples()
         {
             File.WriteAllText(Path.Combine(folder, "samples.csv"), samples.ToString());
+        }
+
+        private float BodyOnScreen()
+        {
+            return viewCamera.WorldToViewportPoint(body.TransformPoint(Vector3.up * (simulation.Tuning.Height * 0.5f))).x;
         }
 
         private void Hold(bool leftHand, bool held)
