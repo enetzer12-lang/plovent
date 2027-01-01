@@ -25,8 +25,13 @@ namespace Game.Presentation
         /// <summary>Off while the network runs the movement, because everyone must use the same numbers.</summary>
         public bool AllowTuning { get; set; } = true;
 
-        /// <summary>While the pointer is over a menu, a click belongs to the menu and does not capture the mouse.</summary>
-        public bool PointerOverMenu { get; set; }
+        public bool MenuOpen { get; set; }
+
+        public void Resume()
+        {
+            MenuOpen = false;
+            CaptureMouse(true);
+        }
 
         private void Start()
         {
@@ -34,24 +39,20 @@ namespace Game.Presentation
             input.Bind(simulation, Player, followCamera.transform);
             view.Bind(Player, simulation);
             followCamera.Bind(simulation, Player, input);
-            hud.Bind(simulation, Player, input);
+            hud.Bind(this);
             CaptureMouse(true);
         }
 
         private void Update()
         {
-            if (AllowTuning)
+            if (AllowTuning && !MenuOpen)
             {
                 Tune();
             }
 
             if (InputSystem.actions.FindAction("UI/Cancel").WasPressedThisFrame())
             {
-                CaptureMouse(false);
-            }
-            else if (InputSystem.actions.FindAction("UI/Click").WasPressedThisFrame() && !PointerOverMenu)
-            {
-                CaptureMouse(true);
+                CaptureMouse(MenuOpen);
             }
         }
 

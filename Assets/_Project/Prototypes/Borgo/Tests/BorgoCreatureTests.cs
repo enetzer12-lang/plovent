@@ -248,6 +248,34 @@ namespace Game.Sandbox.Borgo.Tests
             Assert.That(creature.Current.Stride, Is.GreaterThan(stride), "It should walk again.");
         }
 
+        [UnityTest]
+        public IEnumerator CombatHudTracksTheFightAndFadesWhenSafe()
+        {
+            var hud = Object.FindAnyObjectByType<CombatHud>();
+            var camera = Object.FindAnyObjectByType<FollowCamera>();
+            camera.enabled = false;
+            SimulatedCreature target = creatures.Creatures[0];
+            Vector3 spot = target.Current.ToWorld(new Vector3(0f, 0.1f, 20f));
+            players.Place(player, spot);
+            camera.transform.position = spot + Vector3.up * 2f;
+            camera.transform.LookAt(target.Current.ToWorld(CreatureShape.BodyCentre));
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            yield return null;
+
+            Assert.That(hud.Target, Is.SameAs(target));
+            Assert.That(hud.HealthOpacity, Is.EqualTo(1f));
+            camera.transform.Rotate(0f, 180f, 0f, Space.World);
+            yield return null;
+            yield return null;
+            Assert.That(hud.Target, Is.Null, "An off-screen attacker must not have floating health bars.");
+            Assert.That(hud.HealthOpacity, Is.EqualTo(1f));
+
+            players.Place(player, new Vector3(0f, 250f, 0f));
+            yield return new WaitForSeconds(0.7f);
+            Assert.That(hud.HealthOpacity, Is.Zero);
+        }
+
         private sealed class ScriptedCommands : ICommandSource
         {
             public PlayerCommand Next;
