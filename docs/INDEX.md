@@ -11,7 +11,7 @@
 - [Git guide](guides/git.md) (current, 2026-12-31): Branches, commits, worktrees, file locks and how to recover from mistakes. `git lfs worktrees`
 - [Merging guide](guides/merging.md) (current, 2026-12-31): The two required checks, what they do and do not prove, and GitHub plan limits. `github checks merging`
 - [Onboarding](guides/onboarding.md) (current, 2026-12-31): From a blank Windows computer to a first merged pull request. `setup onboarding`
-- [Packaging guide](guides/packaging.md) (current, 2026-12-31): How to make development and release builds, and how this moves to CI later. `build release`
+- [Packaging guide](guides/packaging.md) (current, 2027-01-01): How to make builds, and how players get one self-updating file from GitHub Releases. `build release`
 - [Playtesting guide](guides/playtesting.md) (current, 2027-01-01): How to play while agents change the code, and how agents measure their own changes. `playtest autoplay testing workflow`
 - [Troubleshooting](guides/troubleshooting.md) (current, 2026-12-31): Symptoms, causes and fixes for common problems. `help errors`
 - [Unity guide](guides/unity.md) (current, 2026-12-31): Editor version, assets, scenes, LFS file types, and connecting agents to Unity. `unity assets lfs agents`
@@ -30,11 +30,11 @@
 
 - [How grapple movement works](knowledge/grapple-movement.md) (current, 2027-01-01): The movement prototype's parts, where to tune it, and traps found while building it. `movement grapple physics tuning gotchas`
 - [Tooling gotchas](knowledge/tooling-gotchas.md) (current, 2026-12-31): Surprising behaviour of Git LFS, Smart Merge, Unity and the agents that the scripts work around. `tooling git lfs agents gotchas`
-- [How the Unity project is set up](knowledge/unity-project-setup.md) (current, 2026-12-31): Non-obvious facts about the URP template, packages and the Bootstrap scene. `unity urp packages gotchas`
+- [How the Unity project is set up](knowledge/unity-project-setup.md) (current, 2027-01-01): Non-obvious facts about the URP template, packages and the Bootstrap scene. `unity urp packages gotchas`
 
 ## Sessions (newest first)
 
-- [Session 2027-01-01 13:53 en single-file-release](sessions/2027-01-01-1353-en-single-file-release.md) (in-progress, 2027-01-01): Let friends download one self-updating Plovent.exe with the Borgo city from GitHub Releases `session`
+- [Session 2027-01-01 13:53 en single-file-release](sessions/2027-01-01-1353-en-single-file-release.md) (done, 2027-01-01): Let friends download one self-updating Plovent.exe with the Borgo city from GitHub Releases `session`
 - [Session 2027-01-01 13:31 en borgo-handoff](sessions/2027-01-01-1331-en-borgo-handoff.md) (done, 2027-01-01): Record Borgo playtest results and the remaining onboarding step `session`
 - [Session 2027-01-01 13:01 en borgo-valley](sessions/2027-01-01-1301-en-borgo-valley.md) (done, 2027-01-01): Expand Borgo to 500 m square with winding streets, varied density and surrounding countryside `session`
 - [Session 2027-01-01 11:46 en graphics](sessions/2027-01-01-1146-en-graphics.md) (done, 2027-01-01): Play as an animated courier on the rooftops of a rustic Italian market square. `session`

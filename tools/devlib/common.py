@@ -1,4 +1,5 @@
 """Shared helpers: configuration, subprocesses and Git queries."""
+import hashlib
 import json
 import os
 import shutil
@@ -103,6 +104,14 @@ def write_text(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(text)
+
+
+def checksum(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def clean_git_env():

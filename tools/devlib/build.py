@@ -1,19 +1,21 @@
 """Packages the game, writes a manifest and smoke-tests the result."""
 import datetime
-import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
-from . import unity, verify
-from .common import MAIN, ROOT, STATE_DIR, DevError, dirty_files, git, git_ok, rev
+from . import launcher, unity, verify
+from .common import MAIN, ROOT, STATE_DIR, DevError, checksum, dirty_files, git, git_ok, rev
 
 PLATFORM = "Windows64"
 MANIFEST = "build-manifest.json"
 READY_MARKER = "[SmokeTest] first scene ready"  # Game.Core.SmokeTest.ReadyMarker
 SMOKE_TIMEOUT = 90
+SINGLE_FILE_FOLDER = ROOT / "Builds" / "SingleFile"
 AUTOPLAY_ASSEMBLY = "Game.Autoplay.dll"
 # Unity writes these next to the game for debugging and says not to ship them.
 NOT_SHIPPED = ("_BurstDebugInformation_DoNotShip", "_BackUpThisFolder_ButDontShipItWithYourGame")
@@ -47,14 +49,6 @@ def prepare_output(output):
     (output / ".building").touch()
 
 
-def checksum(path):
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for block in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def write_manifest(output, details):
     files = [{"path": path.relative_to(output).as_posix(), "bytes": path.stat().st_size, "sha256": checksum(path)}
              for path in sorted(output.rglob("*")) if path.is_file() and path.name not in (MANIFEST, ".building")]
@@ -63,14 +57,14 @@ def write_manifest(output, details):
     return len(files)
 
 
-def smoke_test(executable):
-    """Launch the build and expect it to reach its first scene and exit cleanly."""
+def smoke_test(executable, env=None):
+    """Launch the build and expect it to reach its first playable scene and exit cleanly."""
     log = STATE_DIR / "logs" / f"{time.strftime('%Y%m%d-%H%M%S')}-smoke.log"
     command = [str(executable), "-smokeTest", "-screen-fullscreen", "0", "-screen-width", "640",
                "-screen-height", "360", "-logFile", str(log)]
     print(f"Smoke test: launching {executable.name}. Log: {log.relative_to(ROOT).as_posix()}")
     try:
-        code = subprocess.run(command, cwd=executable.parent, timeout=SMOKE_TIMEOUT).returncode
+        code = subprocess.run(command, cwd=executable.parent, timeout=SMOKE_TIMEOUT, env=env).returncode
     except subprocess.TimeoutExpired:
         raise DevError(f"Smoke test failed: the game did not exit within {SMOKE_TIMEOUT}s. See {log}")
     text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
@@ -135,7 +129,21 @@ def package(profile, version, output, scene=None, smoke=True):
     return executable
 
 
-def run(profile, smoke=True):
+def package_single_file(executable, version, smoke=True):
+    """Wrap a finished build in the one .exe that players download. Returns its path."""
+    output = SINGLE_FILE_FOLDER / version
+    launcher.prepare_output(output)
+    print("Packing everything into one file...")
+    single = launcher.create(executable.parent, output, executable.stem, unity.project_setting("companyName"), version)
+    if smoke:
+        # Unpack into a throwaway folder, so this never touches a game installed on this computer.
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as home:
+            smoke_test(single, env={**os.environ, launcher.HOME_VARIABLE: home})
+    print(f"PASS  {single.relative_to(ROOT).as_posix()} ({single.stat().st_size / 1048576:.0f} MB)")
+    return single
+
+
+def run(profile, smoke=True, single_file=False):
     if sys.platform != "win32":
         raise DevError("Only Windows 64-bit builds on Windows are set up. See docs/guides/packaging.md.")
     sha = rev("HEAD")
@@ -148,5 +156,7 @@ def run(profile, smoke=True):
         require_release_commit(version)
     else:
         version += "-dev"
-    package(profile, version, ROOT / "Builds" / PLATFORM / f"{version}-{sha[:7]}", smoke=smoke)
+    executable = package(profile, version, ROOT / "Builds" / PLATFORM / f"{version}-{sha[:7]}", smoke=smoke)
+    if single_file or profile == "release":
+        package_single_file(executable, version, smoke)
     return 0
