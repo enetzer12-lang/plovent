@@ -483,7 +483,7 @@ MonoBehaviour:
   rightHand: {fileID: 1080873175}
   leftLine: {fileID: 3375264}
   rightLine: {fileID: 2115695878}
-  turnSpeed: 12
+  turnSpeed: 25
   maxLean: 35
   shotTime: 0.07
 --- !u!4 &1048312686
@@ -679,15 +679,18 @@ MonoBehaviour:
     Radius: 0.4
     Height: 1.8
     ChestHeight: 1.2
+    MoveResponse: 1
     RunSpeed: 12
-    GroundAcceleration: 80
+    GroundAcceleration: 180
     SlideDeceleration: 18
     MaxSlopeAngle: 50
     JumpSpeed: 11
     CoyoteTime: 0.1
     JumpBufferTime: 0.12
     Gravity: 24
-    AirAcceleration: 22
+    AirAcceleration: 70
+    AirBrake: 90
+    AirTurnRate: 300
     AirControlSpeed: 12
     MaxSpeed: 55
     MaxRange: 80
@@ -696,10 +699,10 @@ MonoBehaviour:
     SwingReelSpeed: 2.5
     ReelSpeed: 32
     ReelAcceleration: 70
-    SteerStrength: 1
+    SteerStrength: 1.5
     LineTurnRate: 150
-    AirTurnRate: 110
-    AirBrake: 50
+    LineAcceleration: 22
+    LineBrake: 50
     SteerPayOut: 0.2
     SteerReelCut: 0.6
     SteerReelAcceleration: 250
