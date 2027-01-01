@@ -38,6 +38,7 @@ namespace Game.Networking
         private const float RefusalDelay = 1f;
 
         [SerializeField] private GameObject playerPrefab;
+        [SerializeField] private NetworkedCreature creaturePrefab;
 
         private readonly SessionRoster roster = new();
         private readonly Dictionary<ulong, GameObject> spawned = new();
@@ -65,6 +66,11 @@ namespace Game.Networking
         public PlayerSimulation Simulation { get; private set; }
         public ICommandSource Source { get; private set; }
 
+        /// <summary>The creatures of this session. Empty in a scene without any.</summary>
+        public OnlineHerd Herd { get; private set; }
+
+        internal IReadOnlyList<NetworkedPlayer> OnlinePlayers => players;
+
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
         /// <summary>How many predicted ticks were replayed, how many of them changed, and by how many metres at most.</summary>
         public int ReplayedTicks { get; internal set; }
@@ -81,12 +87,14 @@ namespace Game.Networking
         /// <summary>Round trip to the server in milliseconds.</summary>
         public float Ping => Phase == SessionPhase.Online ? Netcode.LocalConnection.RTT : 0f;
 
+        /// <param name="creatures">The scene's herd, or null if it has none.</param>
         /// <param name="source">Commands of the local player. A server has none.</param>
-        public static NetworkSession Create(PlayerSimulation simulation, ICommandSource source)
+        public static NetworkSession Create(PlayerSimulation simulation, CreatureSimulation creatures, ICommandSource source)
         {
             NetworkSession session = Instantiate(Resources.Load<NetworkSession>("NetworkSession"));
             session.Simulation = simulation;
             session.Source = source;
+            session.Herd = new OnlineHerd(simulation, creatures);
             return session;
         }
 
@@ -116,6 +124,11 @@ namespace Game.Networking
 
             TellVersion(ClientServerBootstrap.ServerWorld);
             Phase = SessionPhase.Serving;
+            for (int i = 0; i < Herd.Size; i++)
+            {
+                Instantiate(creaturePrefab).SetNumber(i);
+            }
+
             return true;
         }
 
@@ -170,6 +183,7 @@ namespace Game.Networking
             restartAt = null;
             Netcode.Shutdown();
             players.Clear();
+            Herd.Clear();
         }
 
         internal void Add(NetworkedPlayer player) => players.Add(player);
@@ -225,6 +239,7 @@ namespace Game.Networking
             // Otherwise every new world connects or listens by itself, before it can ask for approval.
             ClientServerBootstrap.AutoConnectPort = 0;
             Netcode.RegisterPrefab(playerPrefab);
+            Netcode.RegisterPrefab(creaturePrefab.gameObject);
             Netcode.OnConnectionEvent += OnConnection;
         }
 

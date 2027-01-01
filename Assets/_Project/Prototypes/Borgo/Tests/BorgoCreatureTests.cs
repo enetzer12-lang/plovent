@@ -217,26 +217,133 @@ namespace Game.Sandbox.Borgo.Tests
             Assert.That(fired, Is.GreaterThan(0));
         }
 
+        [Test]
+        public void OnAServer_CreaturesStaySolidAndStandWhereTheyArePut()
+        {
+            Object.FindAnyObjectByType<OnlineMode>().HandOverCreatures();
+            Assert.That(creatures.enabled, Is.False, "The network must step them.");
+
+            CreatureState[] herd = creatures.Creatures.Select(creature => creature.Current).ToArray();
+            herd[0].Position += Vector3.up * 300f;
+            creatures.Pose(herd);
+            Vector3 body = herd[0].ToWorld(CreatureShape.BodyCentre);
+            Assert.That(players.World.Raycast(body + Vector3.left * 30f, Vector3.right, 60f, out _), Is.True, "Lines must find it.");
+
+            herd[0].Mode = CreatureMode.Dead;
+            creatures.Pose(herd);
+            Assert.That(players.World.Raycast(body + Vector3.left * 30f, Vector3.right, 60f, out _), Is.False);
+        }
+
         [UnityTest]
-        public IEnumerator CreaturesAreGoneOnline_AndReturnAfterwards()
+        public IEnumerator DartsHurtOnlyEmbersInTheOpen_AndGiveThePlayerAway()
+        {
+            Assert.That(creatures.Tuning.Darts, Is.EqualTo(new CreatureTuning().Darts), "The scene and the defaults must agree.");
+            Assert.That(creatures.Tuning.DartDamage, Is.EqualTo(new CreatureTuning().DartDamage));
+            creatures.Tuning.NoticeRange = 0f;
+            creatures.Tuning.SpitRange = 0f;
+            SimulatedCreature creature = creatures.Creatures[0];
+            var commands = new ScriptedCommands();
+            SimulatedPlayer second = players.AddPlayer(commands, creature.Current.ToWorld(new Vector3(12f, 0.1f, -0.5f)));
+            float gap = float.PositiveInfinity;
+            creatures.Happened += happened => gap = happened.Kind == CombatEventKind.DartBlocked
+                ? CreatureShape.DistanceToSurface(creature.Current.ToLocal(happened.Position))
+                : gap;
+            yield return new WaitForFixedUpdate();
+            Assert.That(creature.Brain.Prey, Is.Null);
+
+            // From the ground beside it, its flank covers the lower part of the ember on its back.
+            yield return Shoot(commands, second,
+                () => creature.Current.ToWorld(CreatureShape.Embers[CreatureShape.BackEmber] + Vector3.down * 0.45f));
+            Assert.That(gap, Is.EqualTo(0f).Within(0.05f), "The body should have stopped it.");
+
+            players.Place(second, creature.Current.ToWorld(new Vector3(0f, 0.1f, 40f)));
+            yield return Shoot(commands, second, () => creature.Current.ToWorld(CreatureShape.BodyCentre + Vector3.up));
+            Assert.That(creature.Current.Embers, Is.EqualTo(Vector3.one * creatures.Tuning.EmberHealth));
+            Assert.That(creature.Brain.Prey, Is.Null);
+
+            yield return Shoot(commands, second, () => creature.Current.ToWorld(CreatureShape.Embers[CreatureShape.ThroatEmber]));
+            Assert.That(creature.Current.Embers[CreatureShape.ThroatEmber],
+                Is.EqualTo(creatures.Tuning.EmberHealth - creatures.Tuning.DartDamage));
+            Assert.That(creature.Brain.Prey, Is.SameAs(second));
+            Assert.That(second.Current.DartsUsed, Is.EqualTo(2), "Placing a player somewhere else hands them a full launcher.");
+            Assert.That(player.Current.DartsUsed, Is.EqualTo(0), "The other player has their own darts.");
+        }
+
+        [UnityTest]
+        public IEnumerator OnlyAStrikeThatHitsRefillsTheDarts()
+        {
+            creatures.Tuning.StompRange = 0f;
+            creatures.Tuning.SnapRange = 0f;
+            creatures.Tuning.SpitRange = 0f;
+            SimulatedCreature creature = creatures.Creatures[0];
+            var commands = new ScriptedCommands();
+            SimulatedPlayer second = players.AddPlayer(commands, creature.Current.ToWorld(new Vector3(0f, 0.1f, 30f)));
+            yield return new WaitForFixedUpdate();
+            for (int i = 0; i <= creatures.Tuning.Darts; i++)
+            {
+                yield return Shoot(commands, second, () => second.Current.Position + Vector3.up * 50f);
+            }
+
+            Assert.That(second.Current.DartsUsed, Is.EqualTo(creatures.Tuning.Darts));
+            yield return Strike(commands);
+            Assert.That(second.Current.DartsUsed, Is.EqualTo(creatures.Tuning.Darts), "It hit nothing.");
+
+            // Just above its back.
+            PlayerState above = second.Current;
+            players.Place(second, creature.Current.ToWorld(CreatureShape.Embers[CreatureShape.BackEmber] + Vector3.up));
+            PlayerState placed = second.Current;
+            placed.DartsUsed = above.DartsUsed;
+            players.Show(second, placed, placed, placed.Position);
+            yield return Strike(commands);
+            Assert.That(creature.Current.Embers[CreatureShape.BackEmber], Is.LessThan(creatures.Tuning.EmberHealth));
+            Assert.That(second.Current.DartsUsed, Is.EqualTo(0));
+        }
+
+        private IEnumerator Shoot(ScriptedCommands commands, SimulatedPlayer shooter, System.Func<Vector3> target)
+        {
+            commands.Next.Fire = true;
+            commands.Next.FireAim = (target() - PlayerMotor.Chest(shooter.Current, players.Tuning)).normalized;
+            yield return new WaitForFixedUpdate();
+            commands.Next.Fire = false;
+            for (float time = 0f; time <= creatures.Tuning.DartInterval; time += Time.fixedDeltaTime)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+        }
+
+        private IEnumerator Strike(ScriptedCommands commands)
+        {
+            commands.Next.Strike = true;
+            yield return new WaitForFixedUpdate();
+            commands.Next.Strike = false;
+            for (float time = 0f; time <= creatures.Tuning.StrikeTime; time += Time.fixedDeltaTime)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator OnlineTheOwnHerdWaits_AndReturnsAfterwards()
         {
             var online = Object.FindAnyObjectByType<OnlineMode>();
             SimulatedCreature creature = creatures.Creatures[0];
+            int count = creatures.Creatures.Count;
             Vector3 body = creature.Current.ToWorld(CreatureShape.BodyCentre);
             Assert.That(Physics.CheckSphere(body, 0.5f), Is.True, "The check must notice a creature.");
 
+            // Nothing has arrived from a server yet, so there is no creature at all.
             online.SwitchTo(true);
             Assert.That(Physics.CheckSphere(body, 0.5f), Is.False, "Its collider is still there.");
-            Assert.That(Object.FindObjectsByType<CreatureSimulation>(), Is.Empty);
-            Assert.That(Object.FindObjectsByType<CreatureView>(), Is.Empty);
-            Assert.That(Object.FindObjectsByType<HerdView>(), Is.Empty);
-            Assert.That(Object.FindObjectsByType<CombatHud>(), Is.Empty);
+            Assert.That(creatures.Creatures, Is.Empty);
+            Assert.That(creatures.enabled, Is.False, "It must not step by itself.");
+            Assert.That(players.Creatures, Is.SameAs(creatures), "Darts are aimed at the creatures of the server.");
 
             // No server is connected, so the game notices by itself that the player is not online any more.
             yield return null;
             yield return null;
             float stride = creature.Current.Stride;
-            Assert.That(Object.FindObjectsByType<CreatureView>().Length, Is.EqualTo(creatures.Creatures.Count));
+            Assert.That(Object.FindObjectsByType<CreatureView>().Length, Is.EqualTo(count));
+            Assert.That(creatures.Creatures[0], Is.SameAs(creature), "It must be the same herd as before.");
             Assert.That(Object.FindObjectsByType<CombatHud>().Length, Is.EqualTo(1));
             Assert.That(Physics.CheckSphere(creature.Current.ToWorld(CreatureShape.BodyCentre), 0.5f), Is.True);
             Assert.That(player.Current.Damage, Is.EqualTo(0f));
@@ -246,6 +353,33 @@ namespace Game.Sandbox.Borgo.Tests
             }
 
             Assert.That(creature.Current.Stride, Is.GreaterThan(stride), "It should walk again.");
+        }
+
+        [UnityTest]
+        public IEnumerator CombatHud_ShowsTheServersCreaturesToo()
+        {
+            var hud = Object.FindAnyObjectByType<CombatHud>();
+            var camera = Object.FindAnyObjectByType<FollowCamera>();
+            camera.enabled = false;
+            CreatureState hunter = creatures.Creatures[0].Current;
+
+            // Creatures from a server have no brain here. The server says whom they hunt.
+            Object.FindAnyObjectByType<OnlineMode>().enabled = false;
+            creatures.enabled = false;
+            creatures.BeginShowing();
+            creatures.Show(new[] { hunter }, new[] { hunter }, new[] { player }, new EmberBolt[0], 0f);
+            creatures.Pose(new[] { hunter });
+            Vector3 spot = hunter.ToWorld(new Vector3(0f, 0.1f, 20f));
+            players.Place(player, spot);
+            camera.transform.position = spot + Vector3.up * 2f;
+            camera.transform.LookAt(hunter.ToWorld(CreatureShape.BodyCentre));
+            yield return null;
+            yield return null;
+            Assert.That(hud.Target, Is.SameAs(creatures.Creatures[0]));
+
+            creatures.Show(new[] { hunter }, new[] { hunter }, new SimulatedPlayer[] { null }, new EmberBolt[0], 0f);
+            yield return null;
+            Assert.That(hud.Target, Is.Null, "It hunts somebody else.");
         }
 
         [UnityTest]

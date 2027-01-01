@@ -25,6 +25,54 @@ namespace Game.Gameplay
             }
         }
 
+        /// <summary>Runs once per step, after the player has moved.</summary>
+        /// <param name="empty">True if the player tried to fire without any darts left.</param>
+        /// <returns>True if a dart leaves the launcher in this step.</returns>
+        public static bool StepLauncher(ref PlayerState state, bool wasHeld, CreatureTuning tuning, float deltaTime, out bool empty)
+        {
+            state.FireTimer = Mathf.Max(0f, state.FireTimer - deltaTime);
+            bool pressed = state.FireHeld && !wasHeld && state.FireTimer <= 0f;
+            empty = pressed && state.DartsUsed >= tuning.Darts;
+            if (!pressed || empty)
+            {
+                return false;
+            }
+
+            state.DartsUsed++;
+            state.FireTimer = tuning.DartInterval;
+            return true;
+        }
+
+        /// <summary>Finds the first weak point on a straight line, if one is closer than the given distance.</summary>
+        public static bool TryFindEmberAhead(in CreatureState creature, Vector3 from, Vector3 direction, ref float distance, out int ember)
+        {
+            ember = -1;
+            for (int i = 0; creature.Alive && i < CreatureShape.Embers.Length; i++)
+            {
+                if (creature.Embers[i] <= 0f)
+                {
+                    continue;
+                }
+
+                Vector3 offset = creature.ToWorld(CreatureShape.Embers[i]) - from;
+                float along = Vector3.Dot(offset, direction);
+                float depth = CreatureShape.EmberRadius * CreatureShape.EmberRadius - (offset - direction * along).sqrMagnitude;
+                if (depth < 0f || along < 0f)
+                {
+                    continue;
+                }
+
+                float surface = Mathf.Max(0f, along - Mathf.Sqrt(depth));
+                if (surface < distance)
+                {
+                    distance = surface;
+                    ember = i;
+                }
+            }
+
+            return ember >= 0;
+        }
+
         public static bool CanHit(in PlayerState player, CreatureTuning tuning)
         {
             return !player.StrikeSpent && player.StrikeTimer > tuning.StrikeTime - tuning.StrikeActiveTime;
@@ -104,14 +152,15 @@ namespace Game.Gameplay
         }
 
         /// <summary>The point to aim at so that a bolt meets the player's middle, if they do not react.</summary>
+        /// <param name="lead">How long after the player's current step the bolt is fired, in seconds.</param>
         public static Vector3 AimAhead(Vector3 muzzle, in PlayerState previous, in PlayerState current, CreatureTuning tuning,
-            float ground, float deltaTime)
+            float ground, float deltaTime, float lead = 0f)
         {
             Vector3 point = current.Position;
             for (int i = 0; i < 3; i++)
             {
                 float flight = Mathf.Min(Vector3.Distance(muzzle, point) / tuning.BoltSpeed, tuning.AimAhead);
-                point = Predict(previous, current, flight, deltaTime);
+                point = Predict(previous, current, lead + flight, deltaTime);
                 point.y = Mathf.Max(point.y, ground);
             }
 

@@ -55,11 +55,21 @@ namespace Game.Core
         /// <summary>The current strike has already hit something. One strike hits one weak point once.</summary>
         public bool StrikeSpent;
 
+        /// <summary>Darts fired since the last refill. 0 is a full launcher, so a fresh state is always loaded.</summary>
+        public int DartsUsed;
+
+        /// <summary>Time left until the next dart can be fired.</summary>
+        public float FireTimer;
+
+        /// <summary>World direction of the last press of the fire button.</summary>
+        public Vector3 FireAim;
+
         // Last step's buttons, to detect presses.
         public bool JumpHeld;
         public bool GrappleLeftHeld;
         public bool GrappleRightHeld;
         public bool StrikeHeld;
+        public bool FireHeld;
 
         public readonly bool AnyLineAttached => Left.Attached || Right.Attached;
 

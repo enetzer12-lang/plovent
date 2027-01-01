@@ -26,6 +26,15 @@ namespace Game.Core
         /// <summary>Strikes at weak points within reach. The faster the player moves, the harder it hits.</summary>
         public bool Strike;
 
+        /// <summary>Fires one dart per press.</summary>
+        public bool Fire;
+
+        /// <summary>
+        /// World direction, from the player's chest, in which a dart is fired. Unlike <see cref="Aim"/>, it
+        /// also meets weak points, which lines pass through. Only set while <see cref="Fire"/> is.
+        /// </summary>
+        public Vector3 FireAim;
+
         /// <summary>Returns the player to their spawn point.</summary>
         public bool Respawn;
     }

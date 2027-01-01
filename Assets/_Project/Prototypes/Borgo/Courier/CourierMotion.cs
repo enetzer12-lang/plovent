@@ -40,6 +40,7 @@ namespace Game.Sandbox.Borgo
 
         private const float TeleportDistance = 5f;
 
+        [SerializeField] private PrototypeSession session;
         [SerializeField] private Transform hips, chest, head, scarf, tip;
         [SerializeField] private Side left, right;
         [SerializeField, Tooltip("Scales how far the body leans into speed, turns and braking.")]
@@ -59,6 +60,10 @@ namespace Game.Sandbox.Borgo
         private float wallPhase;         // steps while being pulled up a wall
         private float knees;             // how far a hard landing keeps the knees bent
         private float heavy;             // 0 to 1: how hard that landing was
+        private DartAim dartAim;
+        private CourierBlades blades;
+        private static readonly CreatureTuning DefaultCombat = new();
+        private bool pointing;           // an arm points where a dart went
         private bool started, wasGrounded;
 
         private void Awake()
@@ -66,6 +71,8 @@ namespace Game.Sandbox.Borgo
             left.sign = -1;
             right.sign = 1;
         }
+
+        private void OnDestroy() => blades?.Dispose();
 
         public void Pose(SimulatedPlayer player, MovementTuning tuning, IWorldQuery world, float drawBlend, float dt)
         {
@@ -85,6 +92,12 @@ namespace Game.Sandbox.Borgo
             }
 
             clock += dt;
+            blades ??= new CourierBlades(hips, GetComponent<SkinnedMeshRenderer>().sharedMaterial);
+            CreatureTuning combat = session != null && session.Simulation.Creatures != null
+                ? session.Simulation.Creatures.Tuning : DefaultCombat;
+            // The timer counts down on fixed steps. Advance within the step for a smooth draw.
+            float remaining = Mathf.Max(0f, state.StrikeTimer - drawBlend * Time.fixedDeltaTime);
+            float cutTurn = blades.Step(remaining, combat);
             Vector3 velocity = Vector3.Lerp(player.Previous.Velocity, state.Velocity, drawBlend);
             Vector3 flat = Vector3.ProjectOnPlane(velocity, Vector3.up);
             float speed = flat.magnitude;
@@ -160,7 +173,7 @@ namespace Game.Sandbox.Borgo
             Quaternion chestTurn = Tilt(bodyLean * Mathf.Lerp(0.55f, 0f, air)) * hipsTurn * Quaternion.Euler(
                 3f + 7f * bounce * pace + 62f * bend + 1.3f * breath + 26f * slide
                     - air * (1f - hang) * Mathf.Lerp(4f, -6f, rise) + 8f * plunge * air - 5f * hang,
-                -20f * bounce * step * Mathf.Lerp(0.4f, 1f, pace) - 20f * slide - 8f * pull + 15f * jumpTwist + twisted + toLine,
+                -20f * bounce * step * Mathf.Lerp(0.4f, 1f, pace) - 20f * slide - 8f * pull + 15f * jumpTwist + twisted + toLine + cutTurn,
                 9f * pull * air - 2f * sway);
 
             // --- Feet ---
@@ -192,10 +205,23 @@ namespace Game.Sandbox.Borgo
             Leg(left, leftFoot, hipsPlace, hipsTurn, facing, brace);
             Leg(right, rightFoot, hipsPlace, hipsTurn, facing, brace);
             Look(state, velocity, chestTurn, facing, toBody, air, landingSoon, dt);
-            Arm(left, state.Left, -step, chestTurn, facing, dt, gait, effort, slide, bend, arms, hang, reel, rise, plunge, brace, landingSoon);
+            pointing = dartAim.Step(state, dt);
+            Arm(left, Pointing(state.Left, state, position, tuning), -step, chestTurn, facing, dt, gait, effort, slide, bend, arms, hang, reel, rise, plunge, brace, landingSoon);
             Arm(right, state.Right, step, chestTurn, facing, dt, gait, effort, slide, bend, arms, hang, reel, rise, plunge, brace, landingSoon);
             Scarf(velocity, chestTurn, facing, dt);
             wasGrounded = state.Grounded;
+        }
+
+        /// <summary>The hand with the launcher, if it has just fired a dart and holds no line, reaches along its path, like along a line.</summary>
+        private GrappleLine Pointing(GrappleLine line, in PlayerState state, Vector3 position, MovementTuning tuning)
+        {
+            if (!line.Attached && pointing)
+            {
+                line.Attached = true;
+                line.Anchor = position + Vector3.up * tuning.ChestHeight + state.FireAim * 30f;
+            }
+
+            return line;
         }
 
         private struct Foot
@@ -566,8 +592,10 @@ namespace Game.Sandbox.Borgo
                 lower = upper * Quaternion.Slerp(bentBy, heldBend, grip);
             }
 
+            blades.Arm(side.sign, side.shoulder, facing, UpperArm, Forearm, ref upper, ref lower);
             side.shoulder.rotation = facing * upper;
             side.elbow.rotation = facing * lower;
+            blades.Place(side.sign, side.elbow.TransformPoint(0, -Forearm - 0.045f, 0), facing);
         }
 
         /// <summary>The scarf hangs, and the wind of the movement lifts it.</summary>

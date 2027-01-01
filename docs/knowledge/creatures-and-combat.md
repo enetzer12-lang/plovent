@@ -1,19 +1,21 @@
 ---
 title: How creatures and combat work
-summary: The lanternback's parts, the rules of a fight, where to tune them, and traps found while building it.
-tags: [creatures, combat, ai, tuning, gotchas]
+summary: The lanternback's parts, the rules of a fight, how the herd works online, where to tune it, and traps found while building it.
+tags: [creatures, combat, ai, networking, tuning, gotchas]
 status: current
 updated: 2027-01-01
-paths: [Assets/_Project/Core/, Assets/_Project/Gameplay/, Assets/_Project/Presentation/, Assets/_Project/Prototypes/Creatures/]
+paths: [Assets/_Project/Core/, Assets/_Project/Gameplay/, Assets/_Project/Networking/, Assets/_Project/Presentation/, Assets/_Project/Prototypes/Creatures/]
 ---
 
 # How creatures and combat work
 
-**Try it:** open `Assets/_Project/Prototypes/Borgo/Borgo.unity` and press Play, or run `python tools/dev.py playtest --scene Assets/_Project/Prototypes/Borgo/Borgo.unity --play`. `F` strikes, or the west button on a gamepad.
+**Try it:** open `Assets/_Project/Prototypes/Borgo/Borgo.unity` and press Play, or run `python tools/dev.py playtest --scene Assets/_Project/Prototypes/Borgo/Borgo.unity --play`. `F` strikes, or the west button on a gamepad. The left mouse button fires a dart, or the left trigger.
 
-**Reading the HUD.** [Player health](../screenshots/borgo-hud.png) stays at the bottom left during play, including at full health. Three bars above the active lanternback show its throat, back and tail health from left to right. A destroyed ember leaves an empty slot. The HUD prioritizes a grappled creature, then one near your aim. Edge chevrons warn of off-screen wind-ups.
+**Reading the HUD.** [Player health](../screenshots/borgo-hud.png) stays at the bottom left during play, including at full health, with one tick per dart below it. Three bars above the active lanternback show its throat, back and tail health from left to right. A destroyed ember leaves an empty slot. The HUD prioritizes a grappled creature, then one near your aim. Edge chevrons warn of off-screen wind-ups.
 
 **The fight.** A lanternback carries three embers, and bursting all three kills it. A strike does 25 to 100 damage, depending on flying speed, and an ember has 100 health. Every attack has a wind-up in which the embers turn red, and a pause after it. That pause, and the 2.2 s after an ember bursts, are the openings. After the last creature dies, a new herd arrives.
+
+**Darts** are the second weapon, for range. One press fires one of 12, which hits at once for 6 damage, up to 60 m away. Only a strike that hits an ember refills them, and they refill completely. A full launcher does 72 damage, so it never bursts a fresh ember alone: the strike stays the main weapon. Darts do nothing to the body, and there is no aim help. A creature that hunts nobody turns on whoever hurts it with a dart.
 
 | Attack | When | Evade it by | Ends with |
 |---|---|---|---|
@@ -31,6 +33,7 @@ Every hit cuts both lines and replaces the player's velocity. Nothing can hit th
 | `CreatureBrain` | Chooses a street, a player to hunt and an attack, and returns a `CreatureCommand` |
 | `CreatureMotor.Step` | Pure function: state and command in, next state out |
 | `CreatureCombat` | Pure rules: who hits whom, and how hard |
+| `CreatureContact` | What one step of the herd does to one player, and the other way round. Single player and the network share it |
 | `CreatureSimulation` | Steps the herd after `PlayerSimulation`, moves colliders and lines, reports `CombatEvent`s |
 | `CreatureShape` | Body measurements shared by colliders, rules and visuals |
 | `HerdView`, `CreatureView`, `CombatHud` | Read the state and draw |
@@ -42,9 +45,24 @@ Every hit cuts both lines and replaces the player's velocity. Nothing can hit th
 - **Snaps and bolts aim at the future.** `CreatureCombat.Predict` continues the player's last step, including how their path bends. A player who changes nothing gets hit, and one who changes direction does not.
 - **Bolts are state, not objects.** `CreatureSimulation.Bolts` holds them, and `HerdView` draws them.
 - **A strike checks the whole way flown in a step.** At 55 m/s a player moves 1.1 m per step.
+- **Embers have no collider, so a plain raycast goes through them.** Anything that measures what is under the crosshair needs `CreatureSimulation.TryFindEmberAhead` as well. Otherwise it measures to the wall behind, and a dart, which starts at the chest and not at the camera, flies past the ember. Grapple lines ignore embers on purpose, so `PlayerCommand` has both `Aim` and `FireAim`.
+- **Darts fly before the creatures take their step,** and from where the player stood before theirs, because that is what the player aimed from. At 55 m/s one step is 1.1 m.
 - **Buildings protect players from attacks,** because every attack needs a clear line to the body.
 - **The feet do not slide,** because the legs are drawn from the distance walked, not from time.
 
-- **Creatures exist only in single player.** `OnlineMode` switches off the "Lanternbacks" and "Herd view" objects on the server and on every joined client, and back on when the player leaves. Otherwise each computer would run its own herd, with colliders that disagree with the server's. The herd waits while it is off, so its injuries stay. The strike button is already sent to the server, but does nothing there.
+## Online
 
-**Not built yet:** creatures on the server, sound, a strike animation for the courier, and other kinds of creatures.
+One herd lives on the server. Everyone sees it in the same place, and strikes, darts, damage and kills count for all players. There are always five creatures, and the herd waits while nobody is online. A player's own herd waits too while they are online, and keeps its injuries.
+
+- **The server decides every step 0.2 s early** (`OnlineHerd.LeadTicks`) and sends it ahead. A client predicts its own player a little into the future, so without this it would not know yet where the creatures are. The price: online, creatures react 0.2 s later than in single player, and an ember that bursts stops its creature 0.2 s later.
+- **That covers a ping of about 100 ms.** Above it, clients continue each creature's walk as a guess, and get more corrections.
+- **`HerdTimeline` is the shared memory.** It keeps every creature's last 256 steps, fills in steps whose message got lost, and finds the bolts that were fired. Nobody sends events: clients derive landings, bolts, bursts and kills from the states.
+- **Each player's fight is part of their own predicted step** (`OnlineHerd.Meet`), on the server and on the client. So your own strikes and the hits you take show at once. Only the server changes a creature.
+- **Darts hit at once, so nobody sends them.** A client draws another player's dart when their number of used darts goes up.
+- **Bolts differ from single player:** they fly through other creatures. A client ends a bolt at the first player it reaches on that screen, and the server decides whom it hit.
+- **Other players are drawn a little in the past, and creatures are not.** `OnlineHerd.KeepOnCreature` moves players who hang or stand on a creature along with it.
+- **Never deactivate the "Lanternbacks" object on a server.** It holds the creatures' colliders. Without them, lines go through the creatures on the server only, and every grapple gets corrected.
+
+**Test it:** start a development build with `-serve -port 7990`, and others with `-join 127.0.0.1:7990 -bot fight`. `-bot` alone only travels. Every half second, each of them logs a `[Herd]` line for the same step: position, heading, mode, health and herd of every creature, then each player's id, strikes and darts that hit, and hits taken. The lines of the server and the clients must agree. `[Online]` lines count the corrections.
+
+**Not built yet:** sound, and other kinds of creatures.

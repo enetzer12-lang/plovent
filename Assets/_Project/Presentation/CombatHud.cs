@@ -14,7 +14,8 @@ namespace Game.Presentation
         private Camera view;
         private float recentHealth;
         private float hitUntil;
-        private float knockedOutUntil;
+        private float noticeUntil;
+        private string noticeText;
         private GUIStyle notice;
         private Texture2D vignette;
 
@@ -30,7 +31,7 @@ namespace Game.Presentation
         {
             creatures.Happened -= Note;
             Target = null;
-            recentHealth = hitUntil = knockedOutUntil = 0f;
+            recentHealth = hitUntil = noticeUntil = 0f;
         }
 
         private void OnDestroy()
@@ -55,8 +56,18 @@ namespace Game.Presentation
             else if (happened.Kind == CombatEventKind.PlayerKnockedOut)
             {
                 hitUntil = Time.time + 0.7f;
-                knockedOutUntil = Time.time + 1.5f;
+                Say("Knocked out");
             }
+            else if (happened.Kind == CombatEventKind.OutOfDarts)
+            {
+                Say("Out of darts. Strike an ember to refill.");
+            }
+        }
+
+        private void Say(string words)
+        {
+            noticeText = words;
+            noticeUntil = Time.time + 1.5f;
         }
 
         private float Health => 1f - Mathf.Clamp01(session.Player.Current.Damage / creatures.Tuning.PlayerHealth);
@@ -77,7 +88,7 @@ namespace Game.Presentation
                 SimulatedCreature creature = creatures.Creatures[i];
                 CreatureState state = creature.Current;
                 bool held = CreatureCombat.HoldsOn(player, creature.Id);
-                if (!state.Alive || (!held && creature.Brain.Prey != session.Player))
+                if (!state.Alive || (!held && creature.Prey != session.Player))
                 {
                     continue;
                 }
@@ -123,7 +134,7 @@ namespace Game.Presentation
             for (int i = 0; i < creatures.Creatures.Count; i++)
             {
                 SimulatedCreature creature = creatures.Creatures[i];
-                if (creature.Current.Alive && creature.Brain.Prey == session.Player
+                if (creature.Current.Alive && creature.Prey == session.Player
                     && CreatureMotor.IsWindingUp(creature.Current, creatures.Tuning))
                 {
                     DrawWarning(creature, size);
@@ -140,7 +151,7 @@ namespace Game.Presentation
 
         private void DrawEmbers(SimulatedCreature creature, Vector2 size)
         {
-            float blend = PlayerSimulation.DrawBlend;
+            float blend = creatures.DrawBlend;
             Vector3 origin = creature.DrawnPosition(blend);
             Vector3 head = origin + creature.DrawnRotation(blend) * CreatureShape.Head;
             Vector3 anchor = view.WorldToViewportPoint(origin + Vector3.up * (CreatureShape.Head.y + 1.5f));
@@ -162,7 +173,7 @@ namespace Game.Presentation
 
         private void DrawWarning(SimulatedCreature creature, Vector2 size)
         {
-            Vector3 centre = creature.DrawnPosition(PlayerSimulation.DrawBlend) + CreatureShape.BodyCentre;
+            Vector3 centre = creature.DrawnPosition(creatures.DrawBlend) + CreatureShape.BodyCentre;
             Vector3 p = view.WorldToViewportPoint(centre);
             if (p.z > 0f && p.x >= 0f && p.x <= 1f && p.y >= 0f && p.y <= 1f)
             {
@@ -175,6 +186,17 @@ namespace Game.Presentation
             float x = side > 0f ? size.x - 48f : 48f;
             HudInk.Chevron(new Vector2(x, y), side, 32f, HudInk.Alarm);
             HudInk.Chevron(new Vector2(x - side * 14f, y), side, 21f, HudInk.Ivory);
+        }
+
+        /// <summary>One tick for each dart, under the health bar. Used ones stay as empty slots.</summary>
+        private void DrawDarts(Vector2 start)
+        {
+            int darts = creatures.Tuning.Darts;
+            for (int i = 0; i < darts; i++)
+            {
+                bool left = i < darts - session.Player.Current.DartsUsed;
+                HudInk.Bar(new Rect(start.x + i * 22f, start.y, 14f, 6f), left ? 1f : 0f, HudInk.Ivory);
+            }
         }
 
         private void DrawHealth(Vector2 size)
@@ -196,12 +218,13 @@ namespace Game.Presentation
             HudInk.Diamond(centre, 32f, fill);
             HudInk.Diamond(centre, 29f, new Color32(15, 32, 38, 255));
             HudInk.Diamond(centre, 13f, fill);
-            if (Time.time < knockedOutUntil)
+            DrawDarts(new Vector2(108f, centre.y + 20f));
+            if (Time.time < noticeUntil)
             {
                 notice ??= new GUIStyle(GUI.skin.label) { fontSize = 30, alignment = TextAnchor.MiddleCenter };
-                var area = new Rect(size.x * 0.5f - 150f, size.y * 0.74f, 300f, 56f);
+                var area = new Rect(size.x * 0.5f - 300f, size.y * 0.74f, 600f, 56f);
                 HudInk.Fill(area, HudInk.Ink);
-                GUI.Label(area, "Knocked out", notice);
+                GUI.Label(area, noticeText, notice);
             }
         }
 

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game.Presentation
 {
-    /// <summary>Grapple readiness and independent left and right line indicators.</summary>
+    /// <summary>Shows whether a line can attach, and whether one is attached.</summary>
     public sealed class PrototypeHud : MonoBehaviour
     {
         private PrototypeSession session;
@@ -37,8 +37,8 @@ namespace Game.Presentation
             Color colour = canAttach ? HudInk.Ivory : new Color(1f, 1f, 1f, 0.55f);
             HudInk.Diamond(Vector2.zero, 6f, HudInk.Ink);
             HudInk.Diamond(Vector2.zero, canAttach ? 4f : 2.5f, colour);
-            DrawSide(-1f, session.Player.Current.Left.Attached, colour);
-            DrawSide(1f, session.Player.Current.Right.Attached, colour);
+            DrawSide(-1f, session.Player.Current.AnyLineAttached, colour);
+            DrawSide(1f, session.Player.Current.AnyLineAttached, colour);
             GUI.matrix = saved;
         }
 
