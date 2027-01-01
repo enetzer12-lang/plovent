@@ -1,0 +1,105 @@
+using Game.Core;
+using Unity.Netcode;
+using Unity.Transforms;
+using UnityEngine;
+
+namespace Game.Networking
+{
+    /// <summary>
+    /// One player in a multiplayer session. The server decides the state. The owner predicts it with the
+    /// same rules, and Netcode replays their commands when the server disagrees.
+    /// </summary>
+    public partial class NetworkedPlayer : GhostBehaviour, IOnlinePlayer
+    {
+        private GhostInput<NetworkedCommand> input;
+        private GhostField<PlayerState> state;
+        private GhostField<Vector3> spawnPoint;
+
+        private NetworkedCommand captured;
+        private uint capturedTick;
+
+        public PlayerState State => state.Value;
+
+        public bool IsOwn => !IsServer && CanWriteState;
+
+        /// <summary>
+        /// Where to draw this player in LateUpdate. The transform of our own player still holds the last tick
+        /// there: Netcode smooths the entity before LateUpdate, but copies that to the transform afterwards.
+        /// </summary>
+        public Vector3 DrawnPosition => IsOwn
+            ? (Vector3)Ghost.World.EntityManager.GetComponentData<LocalToWorld>(Ghost.Entity).Position
+            : transform.position;
+
+        /// <summary>Server only: puts a new player into the world.</summary>
+        internal void Spawn(Vector3 position)
+        {
+            spawnPoint.Value = position;
+            state.Value = PlayerState.At(position);
+            transform.position = position;
+        }
+
+        public override void OnGhostSpawn()
+        {
+            NetworkSession.Active.Add(this);
+        }
+
+        public override void OnGhostDespawn()
+        {
+            if (NetworkSession.Active)
+            {
+                NetworkSession.Active.Remove(this);
+            }
+        }
+
+        public override void PredictionGatherInput(PredictionGatherInputContext context)
+        {
+            uint tick = Netcode.Tick.TickIndexForValidTick;
+            NetworkedCommand next = NetworkedCommand.From(NetworkSession.Active.Source.NextCommand());
+            captured = tick == capturedTick ? next.WithPressesOf(captured) : next;
+            capturedTick = tick;
+            input.Capture(captured);
+        }
+
+        public override void PredictionUpdate(PredictionUpdateContext context)
+        {
+            PlayerState next = state.Value;
+            NetworkSession.Active.Simulation.Advance(ref next, input.GetForCurrentTick().ToCommand(), spawnPoint.Value,
+                context.TickedDeltaTime);
+            state.Value = next;
+            transform.position = next.Position;
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            if (!IsServer)
+            {
+                Compare(Netcode.Tick.TickIndexForValidTick, next.Position);
+            }
+#endif
+        }
+
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        private const int History = 256;
+        private const float Noticeable = 0.001f;
+
+        private readonly uint[] historyTicks = new uint[History];
+        private readonly Vector3[] historyPositions = new Vector3[History];
+
+        /// <summary>A replayed tick that ends somewhere else than before means that the server corrected us.</summary>
+        private void Compare(uint tick, Vector3 position)
+        {
+            uint slot = tick % History;
+            if (historyTicks[slot] == tick)
+            {
+                float distance = Vector3.Distance(historyPositions[slot], position);
+                NetworkSession.Active.ReplayedTicks++;
+                if (distance > Noticeable)
+                {
+                    NetworkSession.Active.CorrectedTicks++;
+                    NetworkSession.Active.LargestCorrection = Mathf.Max(NetworkSession.Active.LargestCorrection, distance);
+                }
+            }
+
+            historyTicks[slot] = tick;
+            historyPositions[slot] = position;
+        }
+#endif
+    }
+}

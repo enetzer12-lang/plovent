@@ -65,6 +65,7 @@ namespace Game.Editor
             BuildOptions options = BuildOptions.StrictMode | BuildOptions.DetailedBuildReport;
             string[] scenes = Scenes;
             string[] defines = Array.Empty<string>();
+            bool server = false;
             switch (profile)
             {
                 case "development":
@@ -72,6 +73,11 @@ namespace Game.Editor
                     break;
                 case "release":
                     options |= BuildOptions.CleanBuildCache;
+                    break;
+                case "server":
+                    // The dedicated multiplayer server, for a Linux machine without a screen.
+                    options |= BuildOptions.Development;
+                    server = true;
                     break;
                 case "playtest":
                     // One scene, which does not have to ship, plus the autopilot behind "dev.py autoplay".
@@ -86,9 +92,10 @@ namespace Game.Editor
             {
                 scenes = scenes,
                 extraScriptingDefines = defines,
-                locationPathName = Path.Combine(output, PlayerSettings.productName + ".exe"),
-                target = BuildTarget.StandaloneWindows64,
+                locationPathName = Path.Combine(output, PlayerSettings.productName + (server ? ".x86_64" : ".exe")),
+                target = server ? BuildTarget.StandaloneLinux64 : BuildTarget.StandaloneWindows64,
                 targetGroup = BuildTargetGroup.Standalone,
+                subtarget = (int)(server ? StandaloneBuildSubtarget.Server : StandaloneBuildSubtarget.Player),
                 options = options,
             });
 

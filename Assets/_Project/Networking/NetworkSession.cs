@@ -1,0 +1,320 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Threading.Tasks;
+using Game.Core;
+using Game.Gameplay;
+using Unity.Netcode;
+using Unity.Networking.Transport;
+using UnityEngine;
+
+namespace Game.Networking
+{
+    public enum SessionPhase
+    {
+        Offline,
+        Connecting,
+        Online,
+        Serving,
+    }
+
+    /// <summary>
+    /// Runs one multiplayer session, either as the dedicated server or as a client of it.
+    /// The movement rules and the world come from a PlayerSimulation that does not step by itself.
+    /// </summary>
+    public sealed class NetworkSession : MonoBehaviour
+    {
+        public const ushort DefaultPort = 7979;
+
+        private const int MaxAttempts = 5;
+        private const float RetryDelay = 1f;
+        private const float SpawnRadius = 1.5f;
+
+        // The message that the session is full has to arrive before the connection closes.
+        private const float RefusalDelay = 1f;
+
+        [SerializeField] private GameObject playerPrefab;
+
+        private readonly SessionRoster roster = new();
+        private readonly Dictionary<ulong, GameObject> spawned = new();
+        private readonly List<(Connection Connection, float At)> refused = new();
+        private readonly List<NetworkedPlayer> players = new();
+        private NetworkEndpoint endpoint;
+        private Vector3 spawnCentre;
+        private int version;
+        private int attempts;
+        private float retryAt;
+        private string lostBecause;
+        private bool turnedAway;
+
+        public static NetworkSession Active { get; private set; }
+
+        public SessionPhase Phase { get; private set; }
+
+        /// <summary>Why the last session ended or could not start, for the player. Empty if there is nothing to say.</summary>
+        public string Message { get; private set; } = "";
+
+        public IReadOnlyList<IOnlinePlayer> Players => players;
+        public PlayerSimulation Simulation { get; private set; }
+        public ICommandSource Source { get; private set; }
+
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        /// <summary>How many predicted ticks were replayed, how many of them changed, and by how many metres at most.</summary>
+        public int ReplayedTicks { get; internal set; }
+        public int CorrectedTicks { get; internal set; }
+        public float LargestCorrection { get; internal set; }
+#endif
+
+        /// <summary>Round trip to the server in milliseconds.</summary>
+        public float Ping => Phase == SessionPhase.Online ? Netcode.LocalConnection.RTT : 0f;
+
+        /// <param name="source">Commands of the local player. A server has none.</param>
+        public static NetworkSession Create(PlayerSimulation simulation, ICommandSource source)
+        {
+            NetworkSession session = Instantiate(Resources.Load<NetworkSession>("NetworkSession"));
+            session.Simulation = simulation;
+            session.Source = source;
+            return session;
+        }
+
+        /// <summary>Players start in a small ring, so that nobody appears inside someone else.</summary>
+        public static Vector3 SpawnOffset(int slot)
+        {
+            return Quaternion.Euler(0f, slot * 360f / SessionRoster.MaxPlayers, 0f) * Vector3.forward * SpawnRadius;
+        }
+
+        public bool Serve(ushort port, Vector3 spawn, string gameVersion)
+        {
+            spawnCentre = spawn;
+            version = VersionNumber(gameVersion);
+            if (!Netcode.Listen(NetworkEndpoint.AnyIpv4.WithPort(port)))
+            {
+                Message = $"Port {port} cannot be used.";
+                return false;
+            }
+
+            TellVersion(ClientServerBootstrap.ServerWorld);
+            Phase = SessionPhase.Serving;
+            return true;
+        }
+
+        /// <param name="address">A name or an IPv4 address, with or without a port.</param>
+        public async void Join(string address, string gameVersion)
+        {
+            if (Phase != SessionPhase.Offline)
+            {
+                return;
+            }
+
+            Phase = SessionPhase.Connecting;
+            Message = "";
+            attempts = 0;
+            turnedAway = false;
+            version = VersionNumber(gameVersion);
+            NetworkEndpoint? found = await Resolve(address);
+            if (this == null || Phase != SessionPhase.Connecting)
+            {
+                return;
+            }
+
+            if (found == null)
+            {
+                End($"Cannot find the server \"{address}\".");
+                return;
+            }
+
+            endpoint = found.Value;
+            Connect();
+        }
+
+        /// <summary>Ends the session, whatever it is doing.</summary>
+        public void End(string reason = "")
+        {
+            Phase = SessionPhase.Offline;
+            Message = reason;
+            if (reason.Length > 0)
+            {
+                Debug.Log($"[Online] {reason}");
+            }
+
+            retryAt = 0f;
+            lostBecause = null;
+            Netcode.Shutdown();
+            players.Clear();
+        }
+
+        internal void Add(NetworkedPlayer player) => players.Add(player);
+
+        internal void Remove(NetworkedPlayer player) => players.Remove(player);
+
+        private static async Task<NetworkEndpoint?> Resolve(string address)
+        {
+            string[] parts = address.Trim().Split(':');
+            ushort port = DefaultPort;
+            if (parts[0].Length == 0 || parts.Length > 2 || (parts.Length == 2 && !ushort.TryParse(parts[1], out port)))
+            {
+                return null;
+            }
+
+            try
+            {
+                IPAddress ip = (await Dns.GetHostAddressesAsync(parts[0]))
+                    .FirstOrDefault(candidate => candidate.AddressFamily == AddressFamily.InterNetwork);
+                return ip == null ? null : NetworkEndpoint.Parse(ip.ToString(), port);
+            }
+            catch (Exception exception) when (exception is SocketException or ArgumentException)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>string.GetHashCode differs between runs, and both sides need the same number.</summary>
+        private static int VersionNumber(string text)
+        {
+            unchecked
+            {
+                return text.Aggregate((int)2166136261, (hash, letter) => (hash ^ letter) * 16777619);
+            }
+        }
+
+        /// <summary>Netcode refuses a connection when these numbers differ.</summary>
+        private void TellVersion(NetcodeWorld world)
+        {
+            world.EntityManager.CreateSingleton(new GameProtocolVersion { Version = version });
+        }
+
+        private void Awake()
+        {
+            Active = this;
+            Netcode.RegisterPrefab(playerPrefab);
+            Netcode.OnConnectionEvent += OnConnection;
+        }
+
+        private void OnDestroy()
+        {
+            Netcode.OnConnectionEvent -= OnConnection;
+            Active = null;
+            if (Phase != SessionPhase.Offline)
+            {
+                Netcode.Shutdown();
+            }
+        }
+
+        private void Update()
+        {
+            if (lostBecause != null)
+            {
+                End(lostBecause);
+                return;
+            }
+
+            if (Phase == SessionPhase.Connecting && retryAt > 0f && Time.unscaledTime > retryAt)
+            {
+                retryAt = 0f;
+                Netcode.Shutdown();
+                Connect();
+            }
+
+            if (Phase == SessionPhase.Serving)
+            {
+                CloseRefused();
+            }
+            else if (Phase != SessionPhase.Offline)
+            {
+                foreach (SessionFull full in Netcode.RPC.Query<SessionFull>())
+                {
+                    End($"The server is full: {full.MaxPlayers} players are already in.");
+                    return;
+                }
+            }
+        }
+
+        private void Connect()
+        {
+            attempts++;
+            Netcode.Connect(endpoint);
+            TellVersion(ClientServerBootstrap.ClientWorld);
+        }
+
+        private void OnConnection(Connection connection, NetcodeConnectionEvent change)
+        {
+            if (Phase == SessionPhase.Serving)
+            {
+                OnClient(connection, change);
+            }
+            else if (Phase == SessionPhase.Connecting && change.State == ConnectionState.State.Connected)
+            {
+                Phase = SessionPhase.Online;
+                Debug.Log($"[Online] connected at attempt {attempts}");
+            }
+            else if (Phase != SessionPhase.Offline && change.State == ConnectionState.State.Disconnected)
+            {
+                OnLost(change.DisconnectReason);
+            }
+        }
+
+        private void OnLost(NetworkStreamDisconnectReason reason)
+        {
+            // Netcode reports a version mismatch as InvalidRpc. If the server notices it first, it just hangs up.
+            bool otherVersion = reason is NetworkStreamDisconnectReason.BadProtocolVersion or NetworkStreamDisconnectReason.InvalidRpc;
+            turnedAway |= reason == NetworkStreamDisconnectReason.ClosedByRemote;
+            if (Phase == SessionPhase.Connecting && !otherVersion && attempts < MaxAttempts)
+            {
+                // A lost packet during the handshake can end an attempt for good, so start over.
+                retryAt = Time.unscaledTime + RetryDelay;
+                return;
+            }
+
+            // Netcode is still inside its own update here, so Update ends the session afterwards.
+            lostBecause = otherVersion || (turnedAway && Phase == SessionPhase.Connecting) ? "The server runs another version. Restart the game to update it, or try again later."
+                : Phase == SessionPhase.Online ? "The connection to the server was lost."
+                : "The server does not answer.";
+        }
+
+        private void OnClient(Connection connection, NetcodeConnectionEvent change)
+        {
+            ulong id = (ulong)change.Id.Value;
+            if (change.State == ConnectionState.State.Connected)
+            {
+                if (!roster.TryJoin(id, out int slot))
+                {
+                    Debug.Log($"[Server] refused connection {id}: full");
+                    Netcode.RPC.Invoke(new SessionFull { MaxPlayers = SessionRoster.MaxPlayers }, connection);
+                    refused.Add((connection, Time.unscaledTime + RefusalDelay));
+                    return;
+                }
+
+                Vector3 position = spawnCentre + SpawnOffset(slot);
+                GameObject player = Instantiate(playerPrefab, position, Quaternion.identity);
+                player.GetComponent<GhostObject>().OwnerNetworkId = connection.NetworkId;
+                player.GetComponent<NetworkedPlayer>().Spawn(position);
+                spawned[id] = player;
+                Debug.Log($"[Server] player {id} joined in slot {slot}, {roster.Count} of {SessionRoster.MaxPlayers}");
+            }
+            else if (change.State == ConnectionState.State.Disconnected && roster.Leave(id))
+            {
+                Destroy(spawned[id]);
+                spawned.Remove(id);
+                Debug.Log($"[Server] player {id} left ({change.DisconnectReason}), {roster.Count} of {SessionRoster.MaxPlayers}");
+            }
+        }
+
+        private void CloseRefused()
+        {
+            for (int i = refused.Count - 1; i >= 0; i--)
+            {
+                if (Time.unscaledTime > refused[i].At)
+                {
+                    if (refused[i].Connection.IsValid())
+                    {
+                        refused[i].Connection.RequestDisconnect();
+                    }
+
+                    refused.RemoveAt(i);
+                }
+            }
+        }
+    }
+}

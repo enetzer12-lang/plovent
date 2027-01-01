@@ -7,7 +7,7 @@ namespace Game.Presentation
     public sealed class PrototypeHud : MonoBehaviour
     {
         private const string Controls =
-            "WASD  run and steer\nMouse  look\nLeft / right mouse  hold a grapple line\nSpace  jump, or hold to reel in\nR  restart\nEsc  free the mouse\nF11  fullscreen or window\n[ and ]  steering on a line\n- and =  movement response";
+            "WASD  run and steer\nMouse  look\nLeft / right mouse  hold a grapple line\nSpace  jump, or hold to reel in\nR  restart\nEsc  free the mouse, play online\nF11  fullscreen or window\n[ and ]  steering on a line\n- and =  movement response";
 
         private static readonly Color Ready = new(1f, 0.75f, 0.2f);
         private static readonly Color OutOfRange = new(1f, 1f, 1f, 0.45f);

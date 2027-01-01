@@ -16,7 +16,6 @@ namespace Game.Sandbox.Borgo
             [System.NonSerialized] public float reach;
         }
 
-        [SerializeField] private PrototypeSession session;
         [SerializeField] private Transform hips, chest, head, scarf, tip;
         [SerializeField] private Side left, right;
         [SerializeField] private float stridesPerSecond = 2.65f;
@@ -24,11 +23,17 @@ namespace Game.Sandbox.Borgo
 
         private float phase, run, flight, landing, speed;
         private bool wasAirborne;
+        private PlayerView view;
+
+        private void Awake()
+        {
+            view = GetComponentInParent<PlayerView>();
+        }
 
         private void LateUpdate()
         {
-            if (session.Player == null) return;
-            Pose(session.Player.Current, Time.deltaTime, Time.time);
+            if (view.Player == null) return;
+            Pose(view.Player.Current, Time.deltaTime, Time.time);
         }
 
         private void Pose(PlayerState state, float dt, float time)

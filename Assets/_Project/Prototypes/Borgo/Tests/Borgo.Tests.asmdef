@@ -1,7 +1,7 @@
 {
   "name": "Game.Sandbox.Borgo.Tests",
   "rootNamespace": "Game.Sandbox.Borgo.Tests",
-  "references": ["Game.Core", "Game.Gameplay", "Game.Presentation", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+  "references": ["Game.Core", "Game.Gameplay", "Game.Networking", "Game.Presentation", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

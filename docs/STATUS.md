@@ -14,8 +14,8 @@ paths: []
 **Priorities**
 
 1. `lm` has write access. Continue with [local setup](guides/onboarding.md#2-install-the-tools).
-2. Build multiplayer with Unity Netcode: at most 8 players on a dedicated server that `en` hosts. The [spike](decisions/0005-networking.md#result-of-the-spike) is done.
+2. Build multiplayer with Unity Netcode: at most 8 players on a dedicated server that `en` hosts, which [updates itself](decisions/0008-server-updates.md) from releases. The [spike](decisions/0005-networking.md#result-of-the-spike) is done.
 
 **Known breakage:** none.
 
-**Open decisions:** [how the multiplayer server gets updates](decisions/0008-server-updates.md), and the game's real name.
+**Open decisions:** the game's real name.

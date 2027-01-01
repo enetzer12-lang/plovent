@@ -18,6 +18,9 @@ namespace Game.Presentation
         [SerializeField, Tooltip("How long a fired line takes to reach its anchor. Visual only.")] private float shotTime = 0.07f;
 
         private SimulatedPlayer player;
+
+        public SimulatedPlayer Player => player;
+
         private float leftShot;
         private float rightShot;
 

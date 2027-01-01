@@ -66,6 +66,21 @@ namespace Game.Gameplay
             player.Previous = player.Current = PlayerState.At(position);
         }
 
+        /// <summary>Shows a state that was stepped elsewhere, such as by the network. Switch this component off first.</summary>
+        public void Show(SimulatedPlayer player, in PlayerState state)
+        {
+            player.Previous = player.Current = state;
+        }
+
+        /// <summary>Steps any player by these rules. Returns false if they were put back at their spawn point.</summary>
+        public bool Advance(ref PlayerState state, in PlayerCommand command, Vector3 spawnPoint, float deltaTime)
+        {
+            PlayerState next = PlayerMotor.Step(state, command, tuning, World, deltaTime);
+            bool stays = !command.Respawn && next.Position.y >= killHeight;
+            state = stays ? next : PlayerState.At(spawnPoint);
+            return stays;
+        }
+
         private void FixedUpdate()
         {
             foreach (SimulatedPlayer player in players)
@@ -76,16 +91,10 @@ namespace Game.Gameplay
 
         private void Step(SimulatedPlayer player, float deltaTime)
         {
-            PlayerCommand command = player.Source.NextCommand();
-            PlayerState next = PlayerMotor.Step(player.Current, command, tuning, World, deltaTime);
-            if (command.Respawn || next.Position.y < killHeight)
-            {
-                Place(player, player.SpawnPoint);
-                return;
-            }
-
-            player.Previous = player.Current;
-            player.Current = next;
+            PlayerState state = player.Current;
+            bool stays = Advance(ref state, player.Source.NextCommand(), player.SpawnPoint, deltaTime);
+            player.Previous = stays ? player.Current : state;
+            player.Current = state;
         }
     }
 }

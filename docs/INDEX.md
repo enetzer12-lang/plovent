@@ -25,7 +25,7 @@
 - [0005: Networking solution](decisions/0005-networking.md) (accepted, 2027-01-01): Unity Netcode with GhostObjects on a dedicated server, chosen after a spike with the grapple movement. `networking multiplayer grapple`
 - [0006: Merge on passing checks](decisions/0006-merge-on-checks.md) (accepted, 2026-12-31): Pull requests merge without human approval when two checks pass. `github workflow`
 - [0007: Public repository](decisions/0007-public-repository.md) (accepted, 2026-12-31): The repository is public for now, because GitHub then enforces the merge rules for free. `github workflow privacy`
-- [0008: Server updates](decisions/0008-server-updates.md) (proposed, 2027-01-01): Proposed. The multiplayer server installs each release by itself, from the same commit as the game. `networking multiplayer release server`
+- [0008: Server updates](decisions/0008-server-updates.md) (accepted, 2027-01-01): The multiplayer server installs each release by itself, from the same commit as the game. `networking multiplayer release server`
 
 ## Knowledge
 

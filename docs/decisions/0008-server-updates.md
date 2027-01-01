@@ -1,15 +1,15 @@
 ---
 title: 0008: Server updates
-summary: Proposed. The multiplayer server installs each release by itself, from the same commit as the game.
+summary: The multiplayer server installs each release by itself, from the same commit as the game.
 tags: [networking, multiplayer, release, server]
-status: proposed
+status: accepted
 updated: 2027-01-01
 paths: [tools/devlib/release.py, tools/devlib/build.py]
 ---
 
 # 0008: Server updates
 
-**Status: proposed.** Nothing here is built yet. It changes `tools/` and installs software on the server of `en`, so it needs a human yes.
+**Status: accepted** by `en` on 2027-01-01, including the changes to `tools/` and the software on the server. Nothing here is built yet.
 
 **Context.** The server and every player simulate the same movement and the same map, so both must run the same version. Players already get each release [by themselves](../guides/packaging.md#the-one-file-players-download) when they start the game. The server has to follow at nearly the same time, or nobody can join.
 
@@ -19,7 +19,7 @@ paths: [tools/devlib/release.py, tools/devlib/build.py]
 - **A developer pushes the server over SSH.** Simpler, but it works only from a PC with access, and forgetting it locks every player out.
 - **Update on every merge to `main`.** The server would be ahead of the released game, so players could not join.
 
-**Proposal.** The server fetches releases.
+**Choice.** The server fetches releases.
 
 1. `dev.py release` builds the game and the Linux server from the same tagged commit, tests both, and publishes them together.
 2. The server looks for a new release every few minutes, downloads it and checks its SHA-256. The checksum finds damaged downloads. It does not protect against someone who can publish releases.
