@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using Game.Editor;
 using NUnit.Framework;
@@ -54,6 +55,24 @@ namespace Game.Tests.EditMode
         public void RenderPipeline_IsUniversal()
         {
             Assert.That(GraphicsSettings.defaultRenderPipeline, Is.InstanceOf<UniversalRenderPipelineAsset>());
+        }
+
+        /// <summary>
+        /// URP fills this list while building a player, and the Editor empties it on the next save.
+        /// If a filled list is committed, every fresh clone has changes after its first import.
+        /// </summary>
+        [Test]
+        public void RenderPipelineGlobalSettings_HaveNoBuildOnlyData()
+        {
+            string[] paths = AssetDatabase.FindAssets("t:RenderPipelineGlobalSettings", new[] { "Assets" })
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .ToArray();
+
+            Assert.That(paths, Is.Not.Empty);
+            foreach (string path in paths)
+            {
+                Assert.That(File.ReadAllText(path), Does.Match(@"m_RuntimeSettings:\s+m_List: \[\]"), path);
+            }
         }
     }
 }
