@@ -20,12 +20,19 @@ namespace Game.Presentation
         public PlayerSimulation Simulation => simulation;
         public LocalPlayerInput Input => input;
         public Transform ViewCamera => followCamera.transform;
+        public Vector3 SpawnPoint => spawnPoint.position;
+
+        /// <summary>Off while the network runs the movement, because everyone must use the same numbers.</summary>
+        public bool AllowTuning { get; set; } = true;
+
+        /// <summary>While the pointer is over a menu, a click belongs to the menu and does not capture the mouse.</summary>
+        public bool PointerOverMenu { get; set; }
 
         private void Start()
         {
             Player = simulation.AddPlayer(input, spawnPoint.position);
             input.Bind(simulation, Player, followCamera.transform);
-            view.Bind(Player);
+            view.Bind(Player, simulation);
             followCamera.Bind(simulation, Player, input);
             hud.Bind(simulation, Player, input);
             CaptureMouse(true);
@@ -33,12 +40,16 @@ namespace Game.Presentation
 
         private void Update()
         {
-            Tune();
+            if (AllowTuning)
+            {
+                Tune();
+            }
+
             if (InputSystem.actions.FindAction("UI/Cancel").WasPressedThisFrame())
             {
                 CaptureMouse(false);
             }
-            else if (InputSystem.actions.FindAction("UI/Click").WasPressedThisFrame())
+            else if (InputSystem.actions.FindAction("UI/Click").WasPressedThisFrame() && !PointerOverMenu)
             {
                 CaptureMouse(true);
             }

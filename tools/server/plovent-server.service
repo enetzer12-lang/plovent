@@ -1,0 +1,22 @@
+[Unit]
+Description=Plovent multiplayer server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=plovent
+Group=plovent
+WorkingDirectory=/var/lib/plovent
+Environment=HOME=/var/lib/plovent
+ExecStart=/opt/plovent/current/Plovent.x86_64 -logFile - -state /var/lib/plovent -notice /opt/plovent/notice.txt -password-file /etc/plovent/password
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/plovent
+MemoryMax=1500M
+
+[Install]
+WantedBy=multi-user.target

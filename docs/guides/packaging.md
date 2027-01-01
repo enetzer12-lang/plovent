@@ -12,6 +12,7 @@ paths: [tools/devlib/build.py, tools/devlib/launcher.py, tools/devlib/release.py
 ```sh
 python tools/dev.py build                      # development build
 python tools/dev.py build --single-file        # the same, also wrapped in one .exe
+python tools/dev.py build --server             # the multiplayer server for Linux instead
 python tools/dev.py release                    # build the tagged version and publish it
 ```
 
@@ -55,12 +56,12 @@ Without internet, or if anything about the update fails, it plays the version it
 
 ## Release steps
 
-Only when a human asks for a release:
+Only when a human asks for a release. A release also updates the [multiplayer server](server.md), so choose a time when nobody is playing. The computer needs Unity's two Linux modules.
 
 1. On a `chore/` branch, set the new version in Unity under **Project Settings > Player > Version**, and move the "Unreleased" entries in `CHANGELOG.md` under `## [<version>]`. Players read them on the release page.
 2. Merge the pull request, then run `git switch main` and `git pull`.
 3. Run `git tag -a v0.1.0 -m "v0.1.0"` and `git push origin v0.1.0`.
-4. Run `python tools/dev.py release`. It tests, builds, smoke-tests and publishes, and then downloads the result through the public link to check it.
+4. Run `python tools/dev.py release`. It tests, builds the server and the game, smoke-tests the game and publishes both, and then downloads the result through the public links to check it. The server cannot be smoke-tested on Windows, so try it first with `dev.py server push`.
 
 A published version never changes, because players already have it. Fix a bad release by publishing a higher version: installed copies never go back to a lower one.
 

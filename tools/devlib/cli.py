@@ -26,11 +26,16 @@ def build_parser():
     p = commands.add_parser("build", help="produce a packaged Windows build")
     p.add_argument("--profile", choices=["development", "release"], default="development")
     p.add_argument("--no-smoke", action="store_true", help="skip launching the finished build")
-
+    p.add_argument("--server", action="store_true", help="build the dedicated Linux server instead of the game")
     p.add_argument("--single-file", action="store_true",
                    help="also wrap it in one .exe; a release build always does this")
 
     commands.add_parser("release", help="build the tagged version and publish it on GitHub Releases")
+
+    p = commands.add_parser("server", help="set up the multiplayer server on a Linux machine over SSH")
+    p.add_argument("action", choices=["install", "push"],
+                   help="install: service and updater; push: try the newest --server build there")
+    p.add_argument("--host", required=True, help="SSH name of the machine, with root access")
 
     p = commands.add_parser("playtest", help="make a playable build of one scene in its own folder")
     p.add_argument("--scene", help="scene to build (default: playtest_scene in tools/config.json)")
@@ -78,7 +83,10 @@ def dispatch(args):
         return verify.run(publish=args.publish)
     if args.command == "build":
         from . import build
-        return build.run(profile=args.profile, smoke=not args.no_smoke, single_file=args.single_file)
+        return build.run(profile=args.profile, smoke=not args.no_smoke, single_file=args.single_file, server=args.server)
+    if args.command == "server":
+        from . import server
+        return server.run(args.action, args.host)
     if args.command == "release":
         from . import release
         return release.run()

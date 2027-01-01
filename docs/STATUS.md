@@ -9,13 +9,15 @@ paths: []
 
 # Project status
 
-**Milestone:** foundation. The repository, Unity project, tooling, docs and GitHub merge rules are in place. The first gameplay is a grapple movement prototype, tuned with `en` over several playtests: [how it works](knowledge/grapple-movement.md), [how to play and measure it](guides/playtesting.md). The [Borgo city](sessions/2027-01-01-1301-en-borgo-valley.md), in `Assets/_Project/Prototypes/Borgo/`, uses the same controls for rooftop traversal with an animated courier across a 500 m square city and countryside. It is what the packaged game opens, where five giant creatures roam and [can be fought](knowledge/creatures-and-combat.md), and players get it as [one self-updating file](guides/packaging.md#the-one-file-players-download). Version 0.1.0 is [published](https://github.com/enetzer12-lang/plovent/releases/latest); nobody has tried it on a second computer yet.
+**Milestone:** foundation. The repository, Unity project, tooling, docs and GitHub merge rules are in place. The first gameplay is a grapple movement prototype, tuned with `en` over several playtests: [how it works](knowledge/grapple-movement.md), [how to play and measure it](guides/playtesting.md). The [Borgo city](sessions/2027-01-01-1301-en-borgo-valley.md), in `Assets/_Project/Prototypes/Borgo/`, uses the same controls for rooftop traversal with a [courier animated from the movement](knowledge/courier-animation.md) across a 500 m square city and countryside. It is what the packaged game opens, where five giant creatures roam and [can be fought](knowledge/creatures-and-combat.md), and players get it as [one self-updating file](guides/packaging.md#the-one-file-players-download). The newest version is on the [release page](https://github.com/enetzer12-lang/plovent/releases/latest); nobody has tried one on a second computer yet.
+
+Borgo can also be played online by up to 8 people, with a shared password, on a [dedicated server](guides/server.md) that `en` hosts. So far only bots have tested it. The creatures are only in single player for now.
 
 **Priorities**
 
 1. `lm` has write access. Continue with [local setup](guides/onboarding.md#2-install-the-tools).
-2. Set the number of players per session, then run the [networking spike](decisions/0005-networking.md) before movement counts as finished.
+2. Have people play online and fix what feels wrong. Then run the creatures on the server, so that everyone fights the same ones.
 
 **Known breakage:** none.
 
-**Open decisions:** [networking](decisions/0005-networking.md), and the game's real name.
+**Open decisions:** the game's real name.

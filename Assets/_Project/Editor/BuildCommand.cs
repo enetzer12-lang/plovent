@@ -65,6 +65,9 @@ namespace Game.Editor
             BuildOptions options = BuildOptions.StrictMode | BuildOptions.DetailedBuildReport;
             string[] scenes = Scenes;
             string[] defines = Array.Empty<string>();
+
+            // The dedicated multiplayer server, for a Linux machine without a screen.
+            bool server = Array.IndexOf(Environment.GetCommandLineArgs(), "-gameBuildServer") >= 0;
             switch (profile)
             {
                 case "development":
@@ -86,9 +89,10 @@ namespace Game.Editor
             {
                 scenes = scenes,
                 extraScriptingDefines = defines,
-                locationPathName = Path.Combine(output, PlayerSettings.productName + ".exe"),
-                target = BuildTarget.StandaloneWindows64,
+                locationPathName = Path.Combine(output, PlayerSettings.productName + (server ? ".x86_64" : ".exe")),
+                target = server ? BuildTarget.StandaloneLinux64 : BuildTarget.StandaloneWindows64,
                 targetGroup = BuildTargetGroup.Standalone,
+                subtarget = (int)(server ? StandaloneBuildSubtarget.Server : StandaloneBuildSubtarget.Player),
                 options = options,
             });
 

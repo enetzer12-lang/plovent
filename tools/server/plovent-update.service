@@ -1,0 +1,14 @@
+[Unit]
+Description=Install the newest Plovent release on the multiplayer server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /opt/plovent/update.py --releases @RELEASES@
+TimeoutStartSec=40min
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/opt/plovent /var/lib/plovent
