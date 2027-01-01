@@ -34,7 +34,9 @@
 
 ## Sessions (newest first)
 
+- [Session 2027-01-01 13:31 en borgo-handoff](sessions/2027-01-01-1331-en-borgo-handoff.md) (done, 2027-01-01): Record Borgo playtest results and the remaining onboarding step `session`
 - [Session 2027-01-01 13:05 en unity-netcode](sessions/2027-01-01-1305-en-unity-netcode.md) (in-progress, 2027-01-01): Measure Unity Netcode with the grapple movement at 100 and 200 ms of delay, using a dedicated server `session`
+- [Session 2027-01-01 13:01 en borgo-valley](sessions/2027-01-01-1301-en-borgo-valley.md) (done, 2027-01-01): Expand Borgo to 500 m square with winding streets, varied density and surrounding countryside `session`
 - [Session 2027-01-01 11:46 en graphics](sessions/2027-01-01-1146-en-graphics.md) (done, 2027-01-01): Play as an animated courier on the rooftops of a rustic Italian market square. `session`
 - [Session 2027-01-01 11:30 en automatic-session-start](sessions/2027-01-01-1130-en-automatic-session-start.md) (done, 2027-01-01): Every new agent session starts with the session-start protocol, without anyone asking for it `session`
 - [Session 2027-01-01 10:58 en playtest-tools](sessions/2027-01-01-1058-en-playtest-tools.md) (done, 2027-01-01): Add repeatable playtest and autoplay commands, so people can play while agents work and agents can measure changes `session`
