@@ -34,6 +34,7 @@ namespace Game.Presentation
         private readonly Renderer[] embers = new Renderer[3];
         private readonly float[] flash = new float[3];
         private SimulatedCreature creature;
+        private CreatureSimulation simulation;
         private CreatureTuning tuning;
         private CreatureMeshes meshes;
         private Transform trunk;
@@ -43,10 +44,11 @@ namespace Game.Presentation
         private MaterialPropertyBlock glow;
         private float moving;
 
-        public void Bind(SimulatedCreature ownCreature, CreatureTuning ownTuning, CreatureMeshes sharedMeshes)
+        public void Bind(SimulatedCreature ownCreature, CreatureSimulation ownSimulation, CreatureMeshes sharedMeshes)
         {
             creature = ownCreature;
-            tuning = ownTuning;
+            simulation = ownSimulation;
+            tuning = ownSimulation.Tuning;
             meshes = sharedMeshes;
             glow = new MaterialPropertyBlock();
             Build();
@@ -131,7 +133,7 @@ namespace Game.Presentation
                 return;
             }
 
-            float blend = PlayerSimulation.DrawBlend;
+            float blend = simulation.DrawBlend;
             transform.SetPositionAndRotation(creature.DrawnPosition(blend), creature.DrawnRotation(blend));
             float pace = (creature.Current.Stride - creature.Previous.Stride) / Time.fixedDeltaTime;
             moving = Mathf.Lerp(moving, Mathf.Clamp01(pace / 2f), 1f - Mathf.Exp(-8f * Time.deltaTime));

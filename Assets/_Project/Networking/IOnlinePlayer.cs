@@ -1,4 +1,5 @@
 using Game.Core;
+using Game.Gameplay;
 using UnityEngine;
 
 namespace Game.Networking
@@ -13,5 +14,8 @@ namespace Game.Networking
 
         /// <summary>Where to draw the player in LateUpdate. Smoother than the position in the state.</summary>
         Vector3 DrawnPosition { get; }
+
+        /// <summary>The player who stands for this one in the local simulation, for creatures and visuals.</summary>
+        SimulatedPlayer Shown { get; set; }
     }
 }

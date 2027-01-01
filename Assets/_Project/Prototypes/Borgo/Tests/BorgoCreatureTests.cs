@@ -218,25 +218,26 @@ namespace Game.Sandbox.Borgo.Tests
         }
 
         [UnityTest]
-        public IEnumerator CreaturesAreGoneOnline_AndReturnAfterwards()
+        public IEnumerator OnlineTheOwnHerdWaits_AndReturnsAfterwards()
         {
             var online = Object.FindAnyObjectByType<OnlineMode>();
             SimulatedCreature creature = creatures.Creatures[0];
+            int count = creatures.Creatures.Count;
             Vector3 body = creature.Current.ToWorld(CreatureShape.BodyCentre);
             Assert.That(Physics.CheckSphere(body, 0.5f), Is.True, "The check must notice a creature.");
 
+            // Nothing has arrived from a server yet, so there is no creature at all.
             online.SwitchTo(true);
             Assert.That(Physics.CheckSphere(body, 0.5f), Is.False, "Its collider is still there.");
-            Assert.That(Object.FindObjectsByType<CreatureSimulation>(), Is.Empty);
-            Assert.That(Object.FindObjectsByType<CreatureView>(), Is.Empty);
-            Assert.That(Object.FindObjectsByType<HerdView>(), Is.Empty);
-            Assert.That(Object.FindObjectsByType<CombatHud>(), Is.Empty);
+            Assert.That(creatures.Creatures, Is.Empty);
+            Assert.That(creatures.enabled, Is.False, "It must not step by itself.");
 
             // No server is connected, so the game notices by itself that the player is not online any more.
             yield return null;
             yield return null;
             float stride = creature.Current.Stride;
-            Assert.That(Object.FindObjectsByType<CreatureView>().Length, Is.EqualTo(creatures.Creatures.Count));
+            Assert.That(Object.FindObjectsByType<CreatureView>().Length, Is.EqualTo(count));
+            Assert.That(creatures.Creatures[0], Is.SameAs(creature), "It must be the same herd as before.");
             Assert.That(Object.FindObjectsByType<CombatHud>().Length, Is.EqualTo(1));
             Assert.That(Physics.CheckSphere(creature.Current.ToWorld(CreatureShape.BodyCentre), 0.5f), Is.True);
             Assert.That(player.Current.Damage, Is.EqualTo(0f));
