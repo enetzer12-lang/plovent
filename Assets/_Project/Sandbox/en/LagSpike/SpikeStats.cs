@@ -23,6 +23,8 @@ namespace Game.Sandbox.LagSpike
         public static float TopSpeed;
         public static int LineFrames;
         public static int ConnectAttempts;
+        public static string MapHash;
+        public static int MapVertices;
 
         [Serializable]
         private sealed class Report
@@ -49,6 +51,7 @@ namespace Game.Sandbox.LagSpike
             public float topSpeed;
             public int lineFrames;
             public int connectAttempts;
+            public string mapHash;
         }
 
         public static void Write(string path, string role, float seconds)
@@ -81,6 +84,7 @@ namespace Game.Sandbox.LagSpike
                 topSpeed = TopSpeed,
                 lineFrames = LineFrames,
                 connectAttempts = ConnectAttempts,
+                mapHash = MapHash,
             };
             File.WriteAllText(path, JsonUtility.ToJson(report, true));
         }

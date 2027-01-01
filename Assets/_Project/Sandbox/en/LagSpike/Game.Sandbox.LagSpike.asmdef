@@ -1,7 +1,7 @@
 {
   "name": "Game.Sandbox.LagSpike",
   "rootNamespace": "Game.Sandbox.LagSpike",
-  "references": ["Game.Core", "Game.Gameplay", "Game.Presentation", "Unity.InputSystem", "Unity.NetCode", "Unity.Entities", "Unity.Collections", "Unity.Mathematics", "Unity.Burst", "Unity.Transforms", "Unity.Networking.Transport"],
+  "references": ["Game.Core", "Game.Gameplay", "Game.Presentation", "Game.Sandbox.Borgo.Courier", "Unity.InputSystem", "Unity.NetCode", "Unity.Entities", "Unity.Collections", "Unity.Mathematics", "Unity.Burst", "Unity.Transforms", "Unity.Networking.Transport"],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

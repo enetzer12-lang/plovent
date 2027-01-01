@@ -1,4 +1,5 @@
 using Game.Core;
+using Game.Gameplay;
 using Game.Presentation;
 using UnityEngine;
 
@@ -17,6 +18,7 @@ namespace Game.Sandbox.Borgo
         }
 
         [SerializeField] private PrototypeSession session;
+        private SimulatedPlayer bound;
         [SerializeField] private Transform hips, chest, head, scarf, tip;
         [SerializeField] private Side left, right;
         [SerializeField] private float stridesPerSecond = 2.65f;
@@ -27,9 +29,13 @@ namespace Game.Sandbox.Borgo
 
         private void LateUpdate()
         {
-            if (session.Player == null) return;
-            Pose(session.Player.Current, Time.deltaTime, Time.time);
+            SimulatedPlayer player = bound ?? (session ? session.Player : null);
+            if (player == null) return;
+            Pose(player.Current, Time.deltaTime, Time.time);
         }
+
+        /// <summary>Lag spike only: follows one of several players instead of the session's own.</summary>
+        public void Bind(SimulatedPlayer player) => bound = player;
 
         private void Pose(PlayerState state, float dt, float time)
         {

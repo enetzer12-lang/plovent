@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace Game.Sandbox.LagSpike
 {
-    /// <summary>Starts a server or a client from the command line, and builds the same city in both.</summary>
+    /// <summary>Starts a server or a client from the command line, and measures in both.</summary>
     public sealed class SpikeSession : MonoBehaviour
     {
         private const float WarmUp = 5f;
@@ -28,7 +28,8 @@ namespace Game.Sandbox.LagSpike
 
         public static Vector3 SpawnPoint(int id)
         {
-            return Quaternion.Euler(0f, id * 45f, 0f) * new Vector3(0f, 0.5f, 60f);
+            // A ring on the parade ground, which is clear of houses.
+            return new Vector3(6f, 0.5f, -90f) + Quaternion.Euler(0f, id * 45f, 0f) * new Vector3(0f, 0f, 10f);
         }
 
         private void Awake()
@@ -37,8 +38,6 @@ namespace Game.Sandbox.LagSpike
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = 60;
             Tuning = new MovementTuning();
-            BuildCity();
-            Physics.SyncTransforms();
             World = new PhysicsWorldQuery(gameObject.scene.GetPhysicsScene(), Tuning, gameObject.AddComponent<CapsuleCollider>());
             Netcode.OnConnectionEvent += OnConnection;
         }
@@ -46,6 +45,8 @@ namespace Game.Sandbox.LagSpike
         private void Start()
         {
             role = Argument("-spikeRole", "client");
+            SpikeStats.MapHash = HashMap(out SpikeStats.MapVertices);
+            Debug.Log($"[Spike] map {SpikeStats.MapHash}, {SpikeStats.MapVertices} vertices");
             if (role == "client" && !Application.isBatchMode)
             {
                 gameObject.AddComponent<SpikeHuman>();
@@ -177,34 +178,35 @@ namespace Game.Sandbox.LagSpike
             SpikeStats.LineFrames += state.AnyLineAttached ? 1 : 0;
         }
 
-        private void BuildCity()
+        /// <summary>A fingerprint of the exact collision mesh, to compare the server's map with each client's.</summary>
+        private static string HashMap(out int vertices)
         {
-            Box(new Vector3(0f, -0.5f, 0f), new Vector3(400f, 1f, 400f));
-            for (int x = -5; x <= 5; x++)
+            ulong hash = 14695981039346656037;
+            vertices = 0;
+            foreach (MeshCollider surface in FindObjectsByType<MeshCollider>(FindObjectsSortMode.None))
             {
-                for (int z = -5; z <= 5; z++)
+                Mesh mesh = surface.sharedMesh;
+                foreach (Vector3 vertex in mesh.vertices)
                 {
-                    float height = 22f + Mathf.Abs(x * 7 + z * 13) % 5 * 6f;
-                    Box(new Vector3(x * 26f + 13f, height * 0.5f, z * 26f + 13f), new Vector3(10f, height, 10f));
+                    Add(ref hash, BitConverter.SingleToInt32Bits(vertex.x));
+                    Add(ref hash, BitConverter.SingleToInt32Bits(vertex.y));
+                    Add(ref hash, BitConverter.SingleToInt32Bits(vertex.z));
                 }
+
+                foreach (int index in mesh.triangles)
+                {
+                    Add(ref hash, index);
+                }
+
+                vertices += mesh.vertexCount;
             }
+
+            return hash.ToString("x16");
         }
 
-        private void Box(Vector3 position, Vector3 size)
+        private static void Add(ref ulong hash, int value)
         {
-            GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            box.transform.SetParent(transform);
-            box.transform.position = position;
-            box.transform.localScale = size;
-            if (!Application.isBatchMode)
-            {
-                float shade = 0.45f + Mathf.Abs(position.x * 3f + position.z * 7f) % 5f * 0.09f;
-                Renderer surface = box.GetComponent<Renderer>();
-
-                // The default material of a new primitive is not part of a build, but the prefab's is.
-                surface.sharedMaterial = playerPrefab.GetComponent<Renderer>().sharedMaterial;
-                surface.material.color = size.y > 1f ? new Color(shade, shade * 0.92f, shade * 0.8f) : new Color(0.3f, 0.36f, 0.3f);
-            }
+            hash = (hash ^ (uint)value) * 1099511628211;
         }
 
         private static string Argument(string name, string fallback)

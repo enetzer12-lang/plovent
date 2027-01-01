@@ -11,7 +11,7 @@ namespace Game.Sandbox.LagSpike
     public partial class SpikePlayer : GhostBehaviour
     {
         private const int History = 1024;
-        private const float KillHeight = -30f;
+        private const float KillHeight = -6f;
 
         public static readonly List<SpikePlayer> All = new();
 

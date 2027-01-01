@@ -160,6 +160,7 @@ def main():
             r = json.loads(path.read_text())
             line = (f"{name}: frames {r['frames']}, players {r['maxPlayers']}, motor {r['motorMicrosecondsPerStep']:.1f} us/step, "
                     f"{r['motorStepsPerFrame']:.1f} steps/frame")
+            line += f", map {r['mapHash']}"
             if name != "server":
                 line += (f", rtt {r['meanRtt']:.1f}, reconciles {r['reconciles']}, >1mm {r['over1mm']}, >1cm {r['over1cm']}, "
                          f">10cm {r['over10cm']}, >1m {r['over1m']}, p99 {r['p99Correction']:.4f} m, max {r['maxCorrection']:.3f} m, "

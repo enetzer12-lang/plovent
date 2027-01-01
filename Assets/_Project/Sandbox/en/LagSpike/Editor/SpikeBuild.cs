@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Game.Presentation;
 using Unity.Netcode;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
@@ -14,6 +15,7 @@ namespace Game.Sandbox.LagSpike.Editor
     {
         private const string Folder = "Assets/_Project/Sandbox/en/LagSpike";
         private const string PrefabPath = Folder + "/SpikePlayer.prefab";
+        private const string MapPath = "Assets/_Project/Sandbox/en/Graphics/Borgo.unity";
         private const string ScenePath = Folder + "/LagSpike.unity";
 
         public static void Windows()
@@ -89,15 +91,14 @@ namespace Game.Sandbox.LagSpike.Editor
                 PrefabUtility.UnloadPrefabContents(contents);
             }
 
-            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) == null)
-            {
-                Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
-                var session = new GameObject("Spike session").AddComponent<SpikeSession>();
-                var serialized = new SerializedObject(session);
-                serialized.FindProperty("playerPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
-                serialized.ApplyModifiedPropertiesWithoutUndo();
-                EditorSceneManager.SaveScene(scene, ScenePath);
-            }
+            // Always made from the current Borgo scene, so the spike follows changes to the map.
+            Scene scene = EditorSceneManager.OpenScene(MapPath, OpenSceneMode.Single);
+            UnityEngine.Object.DestroyImmediate(UnityEngine.Object.FindAnyObjectByType<PrototypeSession>().gameObject);
+            var session = new GameObject("Spike session").AddComponent<SpikeSession>();
+            var serialized = new SerializedObject(session);
+            serialized.FindProperty("playerPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorSceneManager.SaveScene(scene, ScenePath);
         }
     }
 }

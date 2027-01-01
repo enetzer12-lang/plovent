@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Game.Core;
 using Game.Gameplay;
 using Game.Presentation;
+using Game.Sandbox.Borgo;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -9,17 +10,13 @@ using UnityEngine.InputSystem;
 namespace Game.Sandbox.LagSpike
 {
     /// <summary>Lets a person play the spike with the prototype's controls and camera, and draws every player.</summary>
-    [DefaultExecutionOrder(60)]
+    [DefaultExecutionOrder(0)]
     public sealed class SpikeHuman : MonoBehaviour
     {
-        private sealed class Lines
-        {
-            public LineRenderer Left;
-            public LineRenderer Right;
-        }
+        private readonly Dictionary<SpikePlayer, SimulatedPlayer> drawn = new();
+        private readonly Dictionary<SpikePlayer, PlayerView> views = new();
 
-        private readonly Dictionary<SpikePlayer, Lines> drawn = new();
-
+        private PlayerView template;
         private PlayerSimulation simulation;
         private SimulatedPlayer shown;
         private LocalPlayerInput input;
@@ -56,6 +53,8 @@ namespace Game.Sandbox.LagSpike
         private void Awake()
         {
             Active = this;
+            template = FindAnyObjectByType<PlayerView>();
+            template.gameObject.SetActive(false);
 
             // It only holds the player for the camera and the input. The network runs the steps.
             var host = new GameObject("Shown player");
@@ -66,6 +65,7 @@ namespace Game.Sandbox.LagSpike
 
         private void LateUpdate()
         {
+            RemoveGone();
             foreach (SpikePlayer player in SpikePlayer.All)
             {
                 Draw(player);
@@ -102,7 +102,7 @@ namespace Game.Sandbox.LagSpike
             {
                 shown = simulation.AddPlayer(input, state.Position);
                 simulation.Present(shown, state);
-                FollowCamera follow = Camera.main.gameObject.AddComponent<FollowCamera>();
+                FollowCamera follow = FindAnyObjectByType<FollowCamera>();
                 input.Bind(simulation, shown, follow.transform);
                 follow.Bind(simulation, shown, input);
                 simulation.gameObject.AddComponent<PrototypeHud>().Bind(simulation, shown, input);
@@ -112,50 +112,37 @@ namespace Game.Sandbox.LagSpike
             simulation.Present(shown, state);
         }
 
+        /// <summary>Gives every player their own copy of the scene's courier.</summary>
         private void Draw(SpikePlayer player)
         {
-            if (!drawn.TryGetValue(player, out Lines lines))
+            PlayerState state = player.State;
+            state.Position = player.transform.position;
+            if (!drawn.TryGetValue(player, out SimulatedPlayer copy))
             {
-                var material = new Material(player.GetComponentInChildren<Renderer>().sharedMaterial)
-                {
-                    color = player.CanWriteState ? new Color(1f, 0.7f, 0.2f) : Color.HSVToRGB(player.Ghost.OwnerNetworkId.Value * 0.13f % 1f, 0.7f, 0.9f),
-                };
-                player.GetComponentInChildren<Renderer>().material = material;
-
-                // The capsule's middle is its origin, but a state's position is at the feet.
-                Mesh mesh = player.GetComponentInChildren<MeshFilter>().mesh;
-                Vector3[] vertices = mesh.vertices;
-                for (int i = 0; i < vertices.Length; i++)
-                {
-                    vertices[i] = Vector3.Scale(vertices[i], new Vector3(0.8f, 0.9f, 0.8f)) + Vector3.up * 0.9f;
-                }
-
-                mesh.vertices = vertices;
-                mesh.RecalculateBounds();
-                lines = new Lines { Left = Line(player.transform, material), Right = Line(player.transform, material) };
-                drawn.Add(player, lines);
+                player.GetComponent<Renderer>().enabled = false;
+                copy = simulation.AddPlayer(input, state.Position);
+                PlayerView view = Instantiate(template, state.Position, Quaternion.identity);
+                view.gameObject.SetActive(true);
+                view.Bind(copy);
+                view.GetComponentInChildren<CourierMotion>().Bind(copy);
+                views.Add(player, view);
+                drawn.Add(player, copy);
             }
 
-            PlayerState state = player.State;
-            Place(lines.Left, player.transform.position, state.Left);
-            Place(lines.Right, player.transform.position, state.Right);
+            simulation.Present(copy, state);
         }
 
-        private static LineRenderer Line(Transform parent, Material material)
+        private void RemoveGone()
         {
-            var line = new GameObject("Line").AddComponent<LineRenderer>();
-            line.transform.SetParent(parent);
-            line.sharedMaterial = material;
-            line.widthMultiplier = 0.06f;
-            line.positionCount = 2;
-            return line;
-        }
-
-        private static void Place(LineRenderer line, Vector3 feet, in GrappleLine state)
-        {
-            line.enabled = state.Attached;
-            line.SetPosition(0, feet + Vector3.up * 1.2f);
-            line.SetPosition(1, state.Anchor);
+            foreach (SpikePlayer player in new List<SpikePlayer>(views.Keys))
+            {
+                if (!SpikePlayer.All.Contains(player))
+                {
+                    Destroy(views[player].gameObject);
+                    views.Remove(player);
+                    drawn.Remove(player);
+                }
+            }
         }
 
         private void OnGUI()

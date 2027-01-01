@@ -18,12 +18,13 @@ Measure Unity Netcode with the grapple movement at 100 and 200 ms of delay, usin
 ## What changed
 
 - Installed Unity Netcode 7.3.0, which brings Entities 6.7.0 and Transport 6.7.0. In `NetcodeConfig`, the automatic bootstrap is off, `PhysicsRunMode` is `UserControlled`, the tick rate is 50 like our fixed step, and `MaxConnectAttempts` is 10.
-- `Assets/_Project/Sandbox/en/LagSpike/` runs the real `PlayerMotor.Step` from `PredictionUpdate`, with scripted players in a block city and a server that only simulates.
+- `Assets/_Project/Sandbox/en/LagSpike/` runs the real `PlayerMotor.Step` from `PredictionUpdate`, with scripted players and a server that only simulates.
+- The map is the Borgo valley. `SpikeBuild` copies `Borgo.unity` at every build, without its single-player session. The first runs used a generated block city instead.
 - `SpikeBuild.Windows` and `SpikeBuild.LinuxServer` build it. `measure.py 8x100` runs 8 players at 100 ms through a UDP proxy that adds delay, 5 ms of jitter and 2% loss each way.
 
 - `python Assets/_Project/Sandbox/en/LagSpike/play.py 100 3` opens a client to play at 100 ms with 3 bots. It connects to the SSH host `aot-server`, where the systemd unit `aot-spike` runs the server as the user `aot`. The unit is transient: it is gone after a reboot.
-- `PlayerSimulation.Present` exists for this spike only.
-- Building for Linux made Unity add `com.unity.toolchain.win-x86_64-linux`, two Linux SDK packages and their base package. `en` has not confirmed these yet.
+- `PlayerSimulation.Present` and `CourierMotion.Bind` exist for this spike only.
+- Building for Linux made Unity add `com.unity.toolchain.win-x86_64-linux`, two Linux SDK packages and their base package. `en` approved keeping them on this spike branch.
 
 ## Evidence
 
@@ -42,8 +43,10 @@ All numbers come from separate processes on one Windows PC, 20 s per run after 5
 - Replaying costs 9 to 11 movement steps per frame at 200 ms, about 5 microseconds each. The server spends about 7 microseconds per step.
 - Joining: 32 of 32 joins worked at the first attempt with packets in order, 16 of them with 2% loss. With packets out of order, 2 of 16 needed a retry and 1 never joined.
 - On the Proxmox container (Debian 13, 2 cores, 2 GB), 8 players at 118-120 ms: no corrections over 1 mm, every join at the first attempt, 2.1 s of CPU time in 30 s, 182 MB of memory at most.
-- The playable client connected to that server with 3 bots at 118 ms and drew the city and the players.
-- The Linux dedicated server builds without errors. Existing tests pass: EditMode 29/29, PlayMode 12/12.
+- On Borgo with the server in the container, 8 players at 100 and at 200 ms, one run each: no corrections over 1 mm, every join at the first attempt, 20 to 21 KiB/s down and 8 KiB/s up per player. The server used 2.4 s of CPU time per run and 274 MB of memory at most.
+- The Borgo collision mesh is not bit-identical: both sides have 53,348 vertices, but the Linux server's hash differs from the Windows clients'. The size of the difference was not measured. It caused no corrections in these runs.
+- The playable client connected to that server with 3 bots at 117 ms and drew Borgo and the other couriers on their lines.
+- The Linux dedicated server builds without errors. Existing tests pass: EditMode 29/29, PlayMode 17/17 after merging `main`, including the Borgo tests.
 - Not tested: how it feels to a person, how smooth other players look, play over the internet, players touching each other or moving creatures, and cheating.
 
 ## Decisions
@@ -61,6 +64,7 @@ None. The package is approved for this spike only.
 
 - One join without delay or loss failed with `MaxConnectionAttempts` and did not happen again. The cause is unknown.
 - Builds change `UniversalRenderPipelineGlobalSettings.asset`; `SpikeBuild` does not clean it up, so restore it with Git.
+- Borgo generates its collision mesh at load, and the result depends on the platform. The real version should load one saved mesh on both sides.
 - The other options in decision 0005 have not been measured.
 
 ## Next step

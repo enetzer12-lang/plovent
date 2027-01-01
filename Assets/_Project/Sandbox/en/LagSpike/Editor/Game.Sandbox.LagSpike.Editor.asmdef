@@ -1,7 +1,7 @@
 {
   "name": "Game.Sandbox.LagSpike.Editor",
   "rootNamespace": "Game.Sandbox.LagSpike.Editor",
-  "references": ["Game.Sandbox.LagSpike", "Unity.NetCode", "Unity.Entities"],
+  "references": ["Game.Sandbox.LagSpike", "Game.Presentation", "Unity.NetCode", "Unity.Entities"],
   "includePlatforms": ["Editor"],
   "excludePlatforms": [],
   "allowUnsafeCode": false,
