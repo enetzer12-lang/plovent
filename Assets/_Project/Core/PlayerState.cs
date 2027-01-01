@@ -15,6 +15,9 @@ namespace Game.Core
 
         /// <summary>How fast the line is being shortened, in metres per second.</summary>
         public float ReelSpeed;
+
+        /// <summary>Id of the creature the line holds on to, plus one. 0 is the world, which never moves.</summary>
+        public int Creature;
     }
 
     /// <summary>The complete movement state of one player. Stepping it needs nothing else from the past.</summary>
@@ -40,10 +43,23 @@ namespace Game.Core
         public GrappleLine Left;
         public GrappleLine Right;
 
+        /// <summary>Health lost so far. 0 is unhurt, so a fresh state is always a healthy player.</summary>
+        public float Damage;
+
+        /// <summary>Time left until lost health starts to come back.</summary>
+        public float RecoverTimer;
+
+        /// <summary>Time left in the current strike, including the pause before the next one.</summary>
+        public float StrikeTimer;
+
+        /// <summary>The current strike has already hit something. One strike hits one weak point once.</summary>
+        public bool StrikeSpent;
+
         // Last step's buttons, to detect presses.
         public bool JumpHeld;
         public bool GrappleLeftHeld;
         public bool GrappleRightHeld;
+        public bool StrikeHeld;
 
         public readonly bool AnyLineAttached => Left.Attached || Right.Attached;
 

@@ -30,7 +30,7 @@ It starts the real game and plays set routes through a simulated keyboard and mo
 
 - Runs are repeatable: the same build gives the same numbers on any frame rate.
 - The game window takes the focus for a few seconds while it runs.
-- Routes are in `Assets/_Project/Autoplay/GrappleRoutes.cs`. Their targets describe agreed behaviour, so changing one is a design decision.
+- Routes are in `GrappleRoutes.cs` and `CreatureRoutes.cs` in `Assets/_Project/Autoplay/`. The creature routes `patrol`, `stomp` and `hunt` need `--scene Assets/_Project/Prototypes/Borgo/Borgo.unity`. Their targets describe agreed behaviour, so changing one is a design decision.
 - Only playtest builds contain the autopilot. `build` fails if it ends up anywhere else.
 
 Autoplay does not publish a merge status. `verify` remains the required check.

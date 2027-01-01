@@ -73,6 +73,7 @@ namespace Game.Gameplay
             state.JumpHeld = command.Jump;
             state.GrappleLeftHeld = command.GrappleLeft;
             state.GrappleRightHeld = command.GrappleRight;
+            state.StrikeHeld = command.Strike;
             return state;
         }
 

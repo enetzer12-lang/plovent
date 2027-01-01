@@ -23,12 +23,14 @@ namespace Game.Presentation
         private InputAction grappleLeft;
         private InputAction grappleRight;
         private InputAction respawn;
+        private InputAction strike;
 
         // A tap can start and end between two simulation steps, so remember it until the next one.
         private bool jumpTapped;
         private bool leftTapped;
         private bool rightTapped;
         private bool respawnTapped;
+        private bool strikeTapped;
 
         private OpposingKeys sideways;
         private OpposingKeys forwards;
@@ -83,8 +85,9 @@ namespace Game.Presentation
                 GrappleLeft = leftTapped || grappleLeft.IsPressed(),
                 GrappleRight = rightTapped || grappleRight.IsPressed(),
                 Respawn = respawnTapped,
+                Strike = strikeTapped || strike.IsPressed(),
             };
-            jumpTapped = leftTapped = rightTapped = respawnTapped = false;
+            jumpTapped = leftTapped = rightTapped = respawnTapped = strikeTapped = false;
             return command;
         }
 
@@ -126,6 +129,7 @@ namespace Game.Presentation
             grappleLeft = map.FindAction("GrappleLeft", throwIfNotFound: true);
             grappleRight = map.FindAction("GrappleRight", throwIfNotFound: true);
             respawn = map.FindAction("Respawn", throwIfNotFound: true);
+            strike = map.FindAction("Attack", throwIfNotFound: true);
         }
 
         private void Update()
@@ -134,6 +138,7 @@ namespace Game.Presentation
             leftTapped |= grappleLeft.WasPressedThisFrame();
             rightTapped |= grappleRight.WasPressedThisFrame();
             respawnTapped |= respawn.WasPressedThisFrame();
+            strikeTapped |= strike.WasPressedThisFrame();
             ReadMove();
 
             // A mouse reports how far it moved; a stick reports how fast to turn.

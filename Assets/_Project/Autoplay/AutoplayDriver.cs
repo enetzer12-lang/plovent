@@ -65,10 +65,12 @@ namespace Game.Autoplay
         public bool Right { get; set; }
         public bool StrafeLeft { get; set; }
         public bool StrafeRight { get; set; }
+        public bool Strike { get; set; }
 
         private Key tapped = Key.None;
 
         public MovementTuning Tuning => simulation.Tuning;
+        public IWorldQuery World => simulation.World;
         public PlayerState State => player.Current;
         public Vector3 Position => player.Current.Position;
         public float Speed => player.Current.Velocity.magnitude;
@@ -92,7 +94,7 @@ namespace Game.Autoplay
         {
             route = name;
             report.routes.Add(name);
-            Forward = Jump = Left = Right = StrafeLeft = StrafeRight = false;
+            Forward = Jump = Left = Right = StrafeLeft = StrafeRight = Strike = false;
             Look(0f, 5f);
             yield return Wait(0.1f);
             simulation.Place(player, position);
@@ -114,6 +116,12 @@ namespace Game.Autoplay
             lookAt = null;
             yaw = toYaw;
             pitch = toPitch;
+        }
+
+        /// <summary>Keeps turning the view towards a point.</summary>
+        public void LookAt(Vector3 point)
+        {
+            lookAt = point;
         }
 
         /// <summary>Presses and releases one key.</summary>
@@ -204,6 +212,7 @@ namespace Game.Autoplay
             keys.Set(Key.Space, Jump);
             keys.Set(Key.A, StrafeLeft);
             keys.Set(Key.D, StrafeRight);
+            keys.Set(Key.F, Strike);
             if (tapped != Key.None)
             {
                 keys.Set(tapped, true);

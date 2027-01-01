@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+### Added
+
+- Lanternbacks: five giant creatures that walk the streets of Borgo and hunt you. Press F to burst their glowing embers.
+
 ## [0.1.0] - 2027-01-01
 
 The first version to share: a single-player movement prototype, without creatures or goals yet.

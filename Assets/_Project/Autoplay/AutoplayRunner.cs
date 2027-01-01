@@ -1,6 +1,9 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using Game.Gameplay;
 using Game.Presentation;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -55,7 +58,7 @@ namespace Game.Autoplay
             else
             {
                 driver = new AutoplayDriver(session, report, folder);
-                foreach ((string name, Func<AutoplayDriver, IEnumerator> play) in GrappleRoutes.All())
+                foreach ((string name, Func<AutoplayDriver, IEnumerator> play) in Routes())
                 {
                     if (onlyRoute == null || onlyRoute == name)
                     {
@@ -70,6 +73,13 @@ namespace Game.Autoplay
 
             File.WriteAllText(Path.Combine(folder, "report.json"), JsonUtility.ToJson(report, prettyPrint: true));
             Application.Quit(0);
+        }
+
+        /// <summary>The creature routes need a scene with creatures, such as Borgo.</summary>
+        private static IEnumerable<(string name, Func<AutoplayDriver, IEnumerator> play)> Routes()
+        {
+            var creatures = FindAnyObjectByType<CreatureSimulation>();
+            return creatures == null ? GrappleRoutes.All() : GrappleRoutes.All().Concat(new CreatureRoutes(creatures).All());
         }
 
         private void Update()
