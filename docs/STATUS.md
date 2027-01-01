@@ -9,7 +9,7 @@ paths: []
 
 # Project status
 
-**Milestone:** foundation. The repository, Unity project, tooling, docs and GitHub merge rules are in place. The first gameplay is a grapple movement prototype, tuned with `en` over several playtests: [how it works](knowledge/grapple-movement.md), [how to play and measure it](guides/playtesting.md).
+**Milestone:** foundation. The repository, Unity project, tooling, docs and GitHub merge rules are in place. The first gameplay is a grapple movement prototype, tuned with `en` over several playtests: [how it works](knowledge/grapple-movement.md), [how to play and measure it](guides/playtesting.md). The [Borgo sandbox](sessions/2027-01-01-1146-en-graphics.md) uses the same controls for rooftop traversal with an animated courier.
 
 **Priorities**
 

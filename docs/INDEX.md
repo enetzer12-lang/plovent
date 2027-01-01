@@ -34,6 +34,7 @@
 
 ## Sessions (newest first)
 
+- [Session 2027-01-01 11:46 en graphics](sessions/2027-01-01-1146-en-graphics.md) (done, 2027-01-01): Play as an animated courier on the rooftops of a rustic Italian market square. `session`
 - [Session 2027-01-01 11:30 en automatic-session-start](sessions/2027-01-01-1130-en-automatic-session-start.md) (done, 2027-01-01): Every new agent session starts with the session-start protocol, without anyone asking for it `session`
 - [Session 2027-01-01 10:58 en playtest-tools](sessions/2027-01-01-1058-en-playtest-tools.md) (done, 2027-01-01): Add repeatable playtest and autoplay commands, so people can play while agents work and agents can measure changes `session`
 - [Session 2027-01-01 10:28 en grapple-prototype](sessions/2027-01-01-1028-en-grapple-prototype.md) (done, 2027-01-01): Prototype single-player grapple movement in a grey-box scene: run, jump, two grapple lines and swinging `session`
