@@ -53,7 +53,23 @@ Measured on 2027-01-01 on the branch `spike/en/unity-netcode`, which is never me
 - `en` played at 0, 100 and 200 ms and found the movement good at all three.
 - With different gravity on the server only, 570 corrections appeared. So the measurement does notice errors.
 - With packets out of order, 2 of 16 joins needed a second attempt and 1 never worked. The game has to try again by itself.
-- Not tested: the internet, players touching each other or moving creatures, and cheating.
+- Not tested: the internet, players touching each other, and cheating. Moving creatures came later: below.
+
+## Result with creatures
+
+Measured on 2027-01-01 with development builds on one PC, through the same kind of proxy. Eight bots at a time, for 45 to 130 s. The goal was the same creature within 1 cm for everyone at 100 ms.
+
+| Delay, 2% loss | Bots | Largest difference in a creature's position | Corrected steps | Hits given and taken |
+|---|---|---|---|---|
+| 100 ms | Travelling | 5 mm | 14 of 102,000; 7 to 19 without creatures | None |
+| 100 ms | Fighting, one joins late | 5 mm | 194 of 142,000 | Same on the server and every client |
+| 60 ms | Fighting, two herds killed | 5 mm | 218 of 237,000 | Same |
+| 200 ms | Fighting | 14 cm, always a guess | 451 of 175,000 | Two bots counted three hits that the server had not counted |
+
+- Bandwidth per player was 24 to 29 KiB/s down and 8 KiB/s up. The server used 0.1 to 0.2 of a core on a desktop PC.
+- The most common correction left is 7 cm, when a message gets lost while a bot reels in straight at a creature. Some come from commands that reached the server too late.
+- In one run on a busy PC, corrections rose more than a hundredfold. The server combines steps when it falls behind, which is the likely cause. So give it a free core.
+- Not tested: people, the internet, and the server's own machine.
 
 ## Consequences
 
@@ -61,6 +77,7 @@ Measured on 2027-01-01 on the branch `spike/en/unity-netcode`, which is never me
 - Movement keeps its fixed steps, commands and explicit state, because Netcode replays them.
 - Anything the server and the clients both simulate must be identical on both. Borgo builds its collision mesh while loading, and Linux and Windows get different values. Save one mesh and load it on both sides.
 - In `LateUpdate`, draw the local player from the entity's `LocalToWorld`. `transform.position` still holds the last tick then, which looks choppy.
+- Creatures are predicted objects, and the server decides them 0.2 s ahead, so clients know them before they need them: [how it works](../knowledge/creatures-and-combat.md#online).
 - The server and the game must be the same version: [0008](0008-server-updates.md).
 
 **Sources.** [GhostObjects announcement](https://discussions.unity.com/t/prediction-in-gameobject-netcode-ghostobjects-released/1741239), [Netcode for Entities: prediction](https://docs.unity3d.com/Packages/com.unity.netcode@6.5/manual/intro-to-prediction.html), [Photon pricing](https://blog.photonengine.com/multiplayer-pricing-made-simple/), [Fusion 2.1](https://gamedev.net/news/4301-photon-fusion-21-for-unity-is-now-stable/), [FishNet features](https://fish-networking.gitbook.io/docs/overview/readme/features), [Mirror: prediction](https://mirror-networking.gitbook.io/docs/manual/general/client-side-prediction)

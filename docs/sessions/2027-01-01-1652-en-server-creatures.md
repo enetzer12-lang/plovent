@@ -2,7 +2,7 @@
 title: Session 2027-01-01 16:52 en server-creatures
 summary: One herd of creatures, run by the multiplayer server, that everyone sees in the same place, with strikes, damage and kills that count for all players
 tags: [session]
-status: in-progress
+status: done
 updated: 2027-01-01
 paths: []
 ---
@@ -17,24 +17,33 @@ One herd of creatures, run by the multiplayer server, that everyone sees in the 
 
 ## What changed
 
-_Fill in at wrapup._
+- The server runs one herd for everyone and decides it 0.2 s ahead: [how it works](../knowledge/creatures-and-combat.md#online).
+- Strikes, hits taken and bolts are part of each player's predicted step. Damage, bursts, kills and new herds come from the server.
+- The rules between one creature and one player moved to `CreatureContact`, which single player shares.
+- `-bot fight` hunts creatures, and `[Herd]` log lines let the server and clients be compared.
 
 ## Evidence
 
-_Fill in at wrapup._
+- Online measurements: [0005](../decisions/0005-networking.md#result-with-creatures).
+- Single player is unchanged: the six creature routes gave reports identical to those from before the change, and `dev.py autoplay` passed all 31 measurements.
+- EditMode 64 of 64, PlayMode 32 of 33. The remaining one, `CourierFilm.Film`, runs only by name.
+- A window client with three bots showed creatures, bolts, hits and kills.
 
 ## Decisions
 
-_Fill in at wrapup._
+- `en` approved the 0.2 s head start and the protocol change that comes with it. Five creatures whatever the number of players, and the herd waits while nobody is online.
 
 ## Failed approaches
 
-_Fill in at wrapup._
+- Switching off the combat display's whole object on the server also switched off the creatures' colliders. It looked like bad prediction: 1,084 corrections, then 79 after the fix.
+- Measuring while another build runs on the PC. The results are useless.
 
 ## Open problems
 
-_Fill in at wrapup._
+- No person has played it online yet.
+- Nobody has looked at another player hanging on a creature, which is drawn with an extra shift.
+- After a lost message, a client can be one step early or late with a hit's damage. It heals in the next step.
 
 ## Next step
 
-_Fill in at wrapup._
+Put a test build on the server once `en` agrees, and play it with a second person. Then merge the pull request.

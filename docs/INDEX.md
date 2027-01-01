@@ -31,14 +31,14 @@
 ## Knowledge
 
 - [How the courier is animated](knowledge/courier-animation.md) (current, 2027-01-01): The courier's poses are calculated from the movement, without clips. Where to tune them, how to film them, and traps. `animation courier visuals tuning gotchas`
-- [How creatures and combat work](knowledge/creatures-and-combat.md) (current, 2027-01-01): The lanternback's parts, the rules of a fight, where to tune them, and traps found while building it. `creatures combat ai tuning gotchas`
+- [How creatures and combat work](knowledge/creatures-and-combat.md) (current, 2027-01-01): The lanternback's parts, the rules of a fight, how the herd works online, where to tune it, and traps found while building it. `creatures combat ai networking tuning gotchas`
 - [How grapple movement works](knowledge/grapple-movement.md) (current, 2027-01-01): The movement prototype's parts, where to tune it, and traps found while building it. `movement grapple physics tuning gotchas`
 - [Tooling gotchas](knowledge/tooling-gotchas.md) (current, 2026-12-31): Surprising behaviour of Git LFS, Smart Merge, Unity and the agents that the scripts work around. `tooling git lfs agents gotchas`
 - [How the Unity project is set up](knowledge/unity-project-setup.md) (current, 2027-01-01): Non-obvious facts about the URP template, packages and the Bootstrap scene. `unity urp packages gotchas`
 
 ## Sessions (newest first)
 
-- [Session 2027-01-01 16:52 en server-creatures](sessions/2027-01-01-1652-en-server-creatures.md) (in-progress, 2027-01-01): One herd of creatures, run by the multiplayer server, that everyone sees in the same place, with strikes, damage and kills that count for all players `session`
+- [Session 2027-01-01 16:52 en server-creatures](sessions/2027-01-01-1652-en-server-creatures.md) (done, 2027-01-01): One herd of creatures, run by the multiplayer server, that everyone sees in the same place, with strikes, damage and kills that count for all players `session`
 - [Session 2027-01-01 15:06 en release-0-2-0](sessions/2027-01-01-1506-en-release-0-2-0.md) (done, 2027-01-01): Publish version 0.2.0 with the new courier animation `session`
 - [Session 2027-01-01 14:37 en player-animation](sessions/2027-01-01-1437-en-player-animation.md) (done, 2027-01-01): Make the courier's body follow the real movement: planted feet, and distinct poses for running, jumping, falling, swinging, sliding and landing `session`
 - [Session 2027-01-01 14:03 en roaming-creatures](sessions/2027-01-01-1403-en-roaming-creatures.md) (done, 2027-01-01): Giant creatures roam the Borgo streets, hunt the player, and die when every weak point is destroyed `session`

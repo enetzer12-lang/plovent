@@ -1,10 +1,10 @@
 ---
 title: How creatures and combat work
-summary: The lanternback's parts, the rules of a fight, where to tune them, and traps found while building it.
-tags: [creatures, combat, ai, tuning, gotchas]
+summary: The lanternback's parts, the rules of a fight, how the herd works online, where to tune it, and traps found while building it.
+tags: [creatures, combat, ai, networking, tuning, gotchas]
 status: current
 updated: 2027-01-01
-paths: [Assets/_Project/Core/, Assets/_Project/Gameplay/, Assets/_Project/Presentation/, Assets/_Project/Prototypes/Creatures/]
+paths: [Assets/_Project/Core/, Assets/_Project/Gameplay/, Assets/_Project/Networking/, Assets/_Project/Presentation/, Assets/_Project/Prototypes/Creatures/]
 ---
 
 # How creatures and combat work
@@ -29,6 +29,7 @@ Every hit cuts both lines and replaces the player's velocity. Nothing can hit th
 | `CreatureBrain` | Chooses a street, a player to hunt and an attack, and returns a `CreatureCommand` |
 | `CreatureMotor.Step` | Pure function: state and command in, next state out |
 | `CreatureCombat` | Pure rules: who hits whom, and how hard |
+| `CreatureContact` | What one step of the herd does to one player, and the other way round. Single player and the network share it |
 | `CreatureSimulation` | Steps the herd after `PlayerSimulation`, moves colliders and lines, reports `CombatEvent`s |
 | `CreatureShape` | Body measurements shared by colliders, rules and visuals |
 | `HerdView`, `CreatureView`, `CombatHud` | Read the state and draw |
@@ -43,6 +44,18 @@ Every hit cuts both lines and replaces the player's velocity. Nothing can hit th
 - **Buildings protect players from attacks,** because every attack needs a clear line to the body.
 - **The feet do not slide,** because the legs are drawn from the distance walked, not from time.
 
-- **Creatures exist only in single player.** `OnlineMode` switches off the "Lanternbacks" and "Herd view" objects on the server and on every joined client, and back on when the player leaves. Otherwise each computer would run its own herd, with colliders that disagree with the server's. The herd waits while it is off, so its injuries stay. The strike button is already sent to the server, but does nothing there.
+## Online
 
-**Not built yet:** creatures on the server, sound, a strike animation for the courier, and other kinds of creatures.
+One herd lives on the server. Everyone sees it in the same place, and strikes, damage and kills count for all players. There are always five creatures, and the herd waits while nobody is online. A player's own herd waits too while they are online, and keeps its injuries.
+
+- **The server decides every step 0.2 s early** (`OnlineHerd.LeadTicks`) and sends it ahead. A client predicts its own player a little into the future, so without this it would not know yet where the creatures are. The price: online, creatures react 0.2 s later than in single player, and an ember that bursts stops its creature 0.2 s later.
+- **That covers a ping of about 100 ms.** Above it, clients continue each creature's walk as a guess, and get more corrections.
+- **`HerdTimeline` is the shared memory.** It keeps every creature's last 256 steps, fills in steps whose message got lost, and finds the bolts that were fired. Nobody sends events: clients derive landings, bolts, bursts and kills from the states.
+- **Each player's fight is part of their own predicted step** (`OnlineHerd.Meet`), on the server and on the client. So your own strikes and the hits you take show at once. Only the server changes a creature.
+- **Bolts differ from single player:** they fly through other creatures. A client ends a bolt at the first player it reaches on that screen, and the server decides whom it hit.
+- **Other players are drawn a little in the past, and creatures are not.** `OnlineHerd.KeepOnCreature` moves players who hang or stand on a creature along with it.
+- **Never deactivate the "Lanternbacks" object on a server.** It holds the creatures' colliders. Without them, lines go through the creatures on the server only, and every grapple gets corrected.
+
+**Test it:** start a development build with `-serve -port 7990`, and others with `-join 127.0.0.1:7990 -bot fight`. `-bot` alone only travels. Every half second, each of them logs a `[Herd]` line for the same step: position, heading, mode, health and herd of every creature, then each player's id, strikes that hit and hits taken. The lines of the server and the clients must agree. `[Online]` lines count the corrections.
+
+**Not built yet:** sound, a strike animation for the courier, and other kinds of creatures.
