@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+## [0.4.0] - 2027-01-01
+
+A clearer screen: less text while you play, and everything else behind Esc.
+
 ### Changed
 
 - The controls moved to the Esc menu, and so did playing online.
