@@ -19,4 +19,5 @@ paths: [tools/, .githooks/]
 - **GitHub adds a rule we did not write.** The live ruleset also shows `require_extra_approval_for_unattributed_changes`. [GitHub says](https://docs.github.com/en/rest/repos/rules) it only affects pull requests opened by Copilot, and only when approvals are required. We require none.
 - **Claude Code ignores `AGENTS.md` when a `CLAUDE.md` exists**, unless `CLAUDE.md` imports it. `check` guards the import line.
 - **Codex 0.176 and later hide skill descriptions by default.** Skill names must therefore explain themselves, and `AGENTS.md` lists when to use each one.
+- **An Editor that stays on `starting` may be waiting for a person.** The first time an Editor window opens, Unity can show its Software Terms, and the CLI then only reports `starting`. Agents must not accept them. Batch mode, which `dev.py` uses, still works.
 - **`python3` is fake on many Windows machines.** The hooks test each candidate before using it.
