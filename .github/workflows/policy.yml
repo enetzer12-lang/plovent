@@ -1,0 +1,39 @@
+name: policy
+
+on:
+  pull_request:
+    branches: [main]
+    # "edited" re-checks the title; the draft events re-check whether the session note must be done.
+    types: [opened, synchronize, reopened, edited, ready_for_review, converted_to_draft]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: policy-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  # The ruleset requires this exact job name.
+  policy:
+    name: policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          lfs: false # pointers are enough here, and downloads count against our LFS bandwidth
+          persist-credentials: false
+      - name: Test the tooling
+        run: python3 -m unittest discover -s tools/tests -t tools
+      - name: Policy checks
+        # Pass untrusted text through the environment. Putting it in the script would allow injection.
+        env:
+          PR_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
+        run: python3 tools/dev.py check

@@ -1,0 +1,132 @@
+"""Packages the game, writes a manifest and smoke-tests the result."""
+import datetime
+import hashlib
+import json
+import shutil
+import subprocess
+import sys
+import time
+
+from . import unity, verify
+from .common import MAIN, ROOT, STATE_DIR, DevError, dirty_files, git, git_ok, rev
+
+PLATFORM = "Windows64"
+MANIFEST = "build-manifest.json"
+READY_MARKER = "[SmokeTest] first scene ready"  # Game.Core.SmokeTest.ReadyMarker
+SMOKE_TIMEOUT = 90
+# Unity writes these next to the game for debugging and says not to ship them.
+NOT_SHIPPED = ("_BurstDebugInformation_DoNotShip", "_BackUpThisFolder_ButDontShipItWithYourGame")
+
+
+def require_release_commit(version):
+    """A release must be reproducible: clean, tagged, on main, and verified."""
+    verify.require_clean_tree("A release build needs a clean tree. Commit or remove these files first:")
+    tag = f"v{version}"
+    if tag not in git("tag", "--points-at", "HEAD").split():
+        raise DevError(f"A release build needs the tag {tag} on this commit. "
+                       "Tags are created only when a human asks: docs/guides/packaging.md")
+    main = f"origin/{MAIN}"
+    if not rev(main) or not git_ok("merge-base", "--is-ancestor", "HEAD", main):
+        raise DevError(f"A release build must come from a commit on {main}.")
+    # Squash-merging creates a commit that no branch ever tested, so test it here.
+    for platform in ("EditMode", "PlayMode"):
+        ok, summary = verify.run_tests(platform)
+        print(f"{'PASS' if ok else 'FAIL'}  {summary}")
+        if not ok:
+            raise DevError("verify failed, so no release was built.")
+
+
+def prepare_output(output):
+    """Empty the output folder, but only if this tool created it."""
+    if output.exists() and any(output.iterdir()):
+        if not (output / MANIFEST).exists() and not (output / ".building").exists():
+            raise DevError(f"{output} has files this tool did not create. Move them away first.")
+        shutil.rmtree(output)
+    output.mkdir(parents=True, exist_ok=True)
+    (output / ".building").touch()
+
+
+def checksum(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def write_manifest(output, details):
+    files = [{"path": path.relative_to(output).as_posix(), "bytes": path.stat().st_size, "sha256": checksum(path)}
+             for path in sorted(output.rglob("*")) if path.is_file() and path.name not in (MANIFEST, ".building")]
+    manifest = {**details, "files": files}
+    (output / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    return len(files)
+
+
+def smoke_test(executable):
+    """Launch the build and expect it to reach its first scene and exit cleanly."""
+    log = STATE_DIR / "logs" / f"{time.strftime('%Y%m%d-%H%M%S')}-smoke.log"
+    command = [str(executable), "-smokeTest", "-screen-fullscreen", "0", "-screen-width", "640",
+               "-screen-height", "360", "-logFile", str(log)]
+    print(f"Smoke test: launching {executable.name}. Log: {log.relative_to(ROOT).as_posix()}")
+    try:
+        code = subprocess.run(command, cwd=executable.parent, timeout=SMOKE_TIMEOUT).returncode
+    except subprocess.TimeoutExpired:
+        raise DevError(f"Smoke test failed: the game did not exit within {SMOKE_TIMEOUT}s. See {log}")
+    text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+    if READY_MARKER not in text:
+        raise DevError(f"Smoke test failed: the first scene was never ready (exit code {code}). See {log}")
+    if code != 0:
+        raise DevError(f"Smoke test failed: the game exited with code {code}. See {log}")
+    print("PASS  Smoke test: the first scene loaded and the game exited cleanly.")
+
+
+def run(profile, smoke=True):
+    if sys.platform != "win32":
+        raise DevError("Only Windows 64-bit builds on Windows are set up. See docs/guides/packaging.md.")
+    sha = rev("HEAD")
+    if sha is None:
+        raise DevError("There is no commit to build yet.")
+    version = unity.project_setting("bundleVersion")
+    unity.find_editor()
+    unity.require_closed_project()
+    if profile == "release":
+        require_release_commit(version)
+    else:
+        version += "-dev"
+    dirty = bool(dirty_files())
+    if dirty:
+        print("WARN  The tree has uncommitted changes, so this build does not match its commit exactly.")
+
+    output = ROOT / "Builds" / PLATFORM / f"{version}-{sha[:7]}"
+    prepare_output(output)
+    code, log = unity.batch(f"build-{profile}", ["-quit", "-buildTarget", "Win64",
+                                                 "-executeMethod", "Game.Editor.BuildCommand.Run",
+                                                 "-gameBuildProfile", profile, "-gameBuildOutput", output])
+    executable = output / f"{unity.project_setting('productName')}.exe"
+    if code != 0 or not executable.exists():
+        for line in unity.log_errors(log):
+            print(f"  {line}")
+        raise DevError(f"The build failed with exit code {code}. Full log: {log}")
+
+    for folder in output.iterdir():
+        if folder.is_dir() and folder.name.endswith(NOT_SHIPPED):
+            shutil.rmtree(folder)
+    if smoke:
+        smoke_test(executable)
+    count = write_manifest(output, {
+        "product": unity.project_setting("productName"),
+        "version": version,
+        "commit": sha,
+        "uncommittedChanges": dirty,
+        "unityVersion": unity.pinned_version(),
+        "platform": PLATFORM,
+        "profile": profile,
+        "builtAtUtc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "smokeTest": "passed" if smoke else "skipped",
+    })
+    (output / ".building").unlink()
+    if not dirty and dirty_files():
+        print("WARN  Unity changed project files while building. Review them, and commit them if they belong:\n  "
+              + "\n  ".join(dirty_files()[:20]))
+    print(f"PASS  {output.relative_to(ROOT).as_posix()} ({count} files, {MANIFEST} written)")
+    return 0

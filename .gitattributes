@@ -1,0 +1,108 @@
+# Line endings: LF in the repository and in every working copy, so both machines
+# and both agents produce identical files.
+* text=auto eol=lf
+
+*.cs         text diff=csharp
+*.py         text diff=python
+*.md         text diff=markdown
+*.bat        text eol=crlf
+*.cmd        text eol=crlf
+*.ps1        text eol=crlf
+/.githooks/* text eol=lf
+
+# --- Unity text assets ---
+# merge=unityyamlmerge uses Unity's Smart Merge. `python tools/dev.py setup`
+# registers it on each machine, because Git does not share merge drivers.
+# Without setup, Git falls back to an ordinary text merge.
+*.meta               text
+*.asmdef             text
+*.asmref             text
+*.shader             text
+*.hlsl               text
+*.cginc              text
+*.compute            text
+*.shadergraph        text
+*.shadersubgraph     text
+*.uxml               text
+*.uss                text
+*.inputactions       text
+*.unity              text merge=unityyamlmerge lockable
+*.prefab             text merge=unityyamlmerge
+*.asset              text merge=unityyamlmerge
+*.mat                text merge=unityyamlmerge
+*.anim               text merge=unityyamlmerge
+*.controller         text merge=unityyamlmerge
+*.overrideController text merge=unityyamlmerge
+*.physicMaterial     text merge=unityyamlmerge
+*.physicsMaterial    text merge=unityyamlmerge
+*.playable           text merge=unityyamlmerge
+*.mask               text merge=unityyamlmerge
+*.preset             text merge=unityyamlmerge
+*.lighting           text merge=unityyamlmerge
+*.renderTexture      text merge=unityyamlmerge
+*.mixer              text merge=unityyamlmerge
+
+# --- Binary assets in Git LFS ---
+# "lockable" makes the file read-only until you run `git lfs lock <path>`.
+# Keep this list in step with docs/guides/unity.md.
+# Textures
+*.png  filter=lfs diff=lfs merge=lfs -text lockable
+*.jpg  filter=lfs diff=lfs merge=lfs -text lockable
+*.jpeg filter=lfs diff=lfs merge=lfs -text lockable
+*.tga  filter=lfs diff=lfs merge=lfs -text lockable
+*.tif  filter=lfs diff=lfs merge=lfs -text lockable
+*.tiff filter=lfs diff=lfs merge=lfs -text lockable
+*.psd  filter=lfs diff=lfs merge=lfs -text lockable
+*.psb  filter=lfs diff=lfs merge=lfs -text lockable
+*.exr  filter=lfs diff=lfs merge=lfs -text lockable
+*.hdr  filter=lfs diff=lfs merge=lfs -text lockable
+*.bmp  filter=lfs diff=lfs merge=lfs -text lockable
+*.gif  filter=lfs diff=lfs merge=lfs -text lockable
+*.dds  filter=lfs diff=lfs merge=lfs -text lockable
+*.cubemap filter=lfs diff=lfs merge=lfs -text lockable
+# Models and source art
+*.fbx  filter=lfs diff=lfs merge=lfs -text lockable
+*.obj  filter=lfs diff=lfs merge=lfs -text lockable
+*.blend filter=lfs diff=lfs merge=lfs -text lockable
+*.max  filter=lfs diff=lfs merge=lfs -text lockable
+*.ma   filter=lfs diff=lfs merge=lfs -text lockable
+*.mb   filter=lfs diff=lfs merge=lfs -text lockable
+*.glb  filter=lfs diff=lfs merge=lfs -text lockable
+*.abc  filter=lfs diff=lfs merge=lfs -text lockable
+*.ztl  filter=lfs diff=lfs merge=lfs -text lockable
+*.spp  filter=lfs diff=lfs merge=lfs -text lockable
+*.sbsar filter=lfs diff=lfs merge=lfs -text lockable
+# Audio
+*.wav  filter=lfs diff=lfs merge=lfs -text lockable
+*.mp3  filter=lfs diff=lfs merge=lfs -text lockable
+*.ogg  filter=lfs diff=lfs merge=lfs -text lockable
+*.aif  filter=lfs diff=lfs merge=lfs -text lockable
+*.aiff filter=lfs diff=lfs merge=lfs -text lockable
+*.flac filter=lfs diff=lfs merge=lfs -text lockable
+*.bank filter=lfs diff=lfs merge=lfs -text lockable
+# Video
+*.mp4  filter=lfs diff=lfs merge=lfs -text lockable
+*.mov  filter=lfs diff=lfs merge=lfs -text lockable
+*.webm filter=lfs diff=lfs merge=lfs -text lockable
+*.avi  filter=lfs diff=lfs merge=lfs -text lockable
+# Fonts, documents, archives, native plug-ins
+*.ttf  filter=lfs diff=lfs merge=lfs -text
+*.otf  filter=lfs diff=lfs merge=lfs -text
+*.pdf  filter=lfs diff=lfs merge=lfs -text
+*.zip  filter=lfs diff=lfs merge=lfs -text
+*.7z   filter=lfs diff=lfs merge=lfs -text
+*.dll  filter=lfs diff=lfs merge=lfs -text
+*.so   filter=lfs diff=lfs merge=lfs -text
+*.dylib filter=lfs diff=lfs merge=lfs -text
+*.bytes filter=lfs diff=lfs merge=lfs -text
+
+# --- Large binary .asset exceptions ---
+# Unity always writes these as binary or as very large files. Add new ones here
+# explicitly; never move every .asset file to LFS. These must stay below *.asset.
+/Assets/**/LightingData.asset filter=lfs diff=lfs merge=lfs -text
+/Assets/**/*TerrainData*.asset filter=lfs diff=lfs merge=lfs -text lockable
+/Assets/**/NavMesh*.asset filter=lfs diff=lfs merge=lfs -text
+/Assets/**/OcclusionCullingData.asset filter=lfs diff=lfs merge=lfs -text
+
+# Personal sandbox scenes have one owner, so they need no locks.
+/Assets/_Project/Sandbox/** -lockable

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Git LFS uses this to keep lockable files read-only until you lock them.
+. "$(dirname "$0")/_common.sh"
+require_lfs
+git lfs post-checkout "$@"

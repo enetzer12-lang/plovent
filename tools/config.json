@@ -1,0 +1,10 @@
+{
+  "developers": ["en", "lm"],
+  "branch_types": ["feat", "fix", "art", "level", "docs", "chore", "spike"],
+  "commit_types": ["feat", "fix", "art", "level", "docs", "chore", "spike", "refactor", "perf", "test", "build", "ci", "revert"],
+  "main_branch": "main",
+  "status_context": "local/unity-verify",
+  "max_git_file_bytes": 5242880,
+  "unity_paths": ["Assets/", "Packages/", "ProjectSettings/"],
+  "human_approval_paths": ["Packages/manifest.json", "Packages/packages-lock.json", "ProjectSettings/", "tools/", ".githooks/", ".github/", ".gitattributes"]
+}

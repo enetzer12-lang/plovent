@@ -1,0 +1,10 @@
+#!/bin/sh
+# Both our check and Git LFS read the list of pushed refs from standard input, so keep a copy.
+. "$(dirname "$0")/_common.sh"
+require_lfs
+refs=$(cat)
+python=$(find_python) || exit 1
+printf '%s\n' "$refs" | "$python" tools/dev.py hook pre-push || exit 1
+# A custom hooks path disables the hook Git LFS would install. Without this line, pushes
+# would publish pointer files whose real content never left this machine.
+printf '%s\n' "$refs" | git lfs pre-push "$@"
