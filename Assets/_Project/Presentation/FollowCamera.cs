@@ -4,13 +4,15 @@ using UnityEngine;
 
 namespace Game.Presentation
 {
-    /// <summary>Third-person camera for one player. It trails a little and widens with speed.</summary>
+    /// <summary>Third-person camera for one player. It trails a little behind and widens with speed.</summary>
     [DefaultExecutionOrder(100), RequireComponent(typeof(Camera))]
     public sealed class FollowCamera : MonoBehaviour
     {
         [SerializeField] private float distance = 6f;
         [SerializeField] private Vector3 pivotOffset = new(0.7f, 1.9f, 0f);
         [SerializeField] private float followTime = 0.05f;
+        [SerializeField, Tooltip("Largest distance the camera may trail above or below the player.")]
+        private float maxVerticalLag = 0.4f;
         [SerializeField] private float bodyRadius = 0.3f;
         [SerializeField] private float slowFieldOfView = 65f;
         [SerializeField] private float fastFieldOfView = 88f;
@@ -31,7 +33,7 @@ namespace Game.Presentation
             player = ownPlayer;
             input = ownInput;
             followed = player.Current.Position;
-            Place();
+            Place(followed);
         }
 
         private void Awake()
@@ -53,13 +55,20 @@ namespace Game.Presentation
             float speed = Mathf.Clamp01(player.Current.Velocity.magnitude / fastSpeed);
             ownCamera.fieldOfView = Mathf.SmoothDamp(ownCamera.fieldOfView,
                 Mathf.Lerp(slowFieldOfView, fastFieldOfView, speed * speed), ref fieldOfViewVelocity, fieldOfViewTime);
-            Place();
+            Place(target);
         }
 
-        private void Place()
+        private void Place(Vector3 target)
         {
             Quaternion rotation = Quaternion.Euler(input.Pitch, input.Yaw, 0f);
-            Vector3 head = followed + Vector3.up * pivotOffset.y;
+
+            // Trail only along the view. Trailing sideways would throw the player across the screen at
+            // every change of direction, and further the faster they fly.
+            Quaternion heading = Quaternion.Euler(0f, input.Yaw, 0f);
+            Vector3 lag = Quaternion.Inverse(heading) * (followed - target);
+            lag.x = 0f;
+            lag.y = Mathf.Clamp(lag.y, -maxVerticalLag, maxVerticalLag);
+            Vector3 head = target + heading * lag + Vector3.up * pivotOffset.y;
             Vector3 offset = rotation * new Vector3(pivotOffset.x, 0f, -distance);
 
             // Move closer when something stands between the player and the camera.
