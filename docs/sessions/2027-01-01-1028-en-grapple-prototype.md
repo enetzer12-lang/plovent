@@ -52,6 +52,7 @@ Prototype single-player grapple movement in a grey-box scene: run, jump, two gra
 - Steering by pushing harder sideways: the taut line cancels it completely.
 - Letting the line out at 14 m/s: the player hardly turned around the corner at all.
 - Turning by sideways acceleration (25 m/s²): `en` still found it clunky. It also turns less the faster the player flies.
+- Limiting how far the body turns from the flight on a line: a quick change from A to D counted as braking, so the body waited for the flight to turn.
 
 ## Open problems
 
