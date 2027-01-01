@@ -3,6 +3,7 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Game.Editor
 {
@@ -22,12 +23,36 @@ namespace Game.Editor
         {
             try
             {
-                EditorApplication.Exit(Build() ? 0 : 1);
+                bool succeeded;
+                try
+                {
+                    succeeded = Build();
+                }
+                finally
+                {
+                    RemoveBuildOnlyData();
+                }
+
+                EditorApplication.Exit(succeeded ? 0 : 1);
             }
             catch (Exception exception)
             {
                 Debug.LogException(exception);
                 EditorApplication.Exit(1);
+            }
+        }
+
+        /// <summary>
+        /// URP saves its stripped runtime settings into the global settings asset during a build.
+        /// Saving the asset again afterwards empties that list, so builds leave no changes behind.
+        /// </summary>
+        private static void RemoveBuildOnlyData()
+        {
+            foreach (string guid in AssetDatabase.FindAssets("t:RenderPipelineGlobalSettings", new[] { "Assets" }))
+            {
+                var settings = AssetDatabase.LoadAssetAtPath<RenderPipelineGlobalSettings>(AssetDatabase.GUIDToAssetPath(guid));
+                EditorUtility.SetDirty(settings);
+                AssetDatabase.SaveAssetIfDirty(settings);
             }
         }
 
