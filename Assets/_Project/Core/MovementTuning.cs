@@ -12,9 +12,13 @@ namespace Game.Core
         public float Height = 1.8f;
         public float ChestHeight = 1.2f;
 
+        [Header("Response without a line")]
+        [Tooltip("Scales how fast input changes the movement on the ground and in the air. 1 is normal.")]
+        public float MoveResponse = 1f;
+
         [Header("Ground")]
         public float RunSpeed = 12f;
-        public float GroundAcceleration = 80f;
+        public float GroundAcceleration = 180f;
         [Tooltip("Slowdown when landing faster than run speed. Low values keep momentum.")]
         public float SlideDeceleration = 18f;
         public float MaxSlopeAngle = 50f;
@@ -26,7 +30,11 @@ namespace Game.Core
 
         [Header("Air")]
         public float Gravity = 24f;
-        public float AirAcceleration = 22f;
+        public float AirAcceleration = 70f;
+        [Tooltip("Slowdown from input against the flight direction.")]
+        public float AirBrake = 90f;
+        [Tooltip("Degrees per second that input turns the flight, or a slide faster than running. It never adds speed.")]
+        public float AirTurnRate = 300f;
         [Tooltip("Steering adds speed only up to this value. Above run speed, hopping would beat running.")]
         public float AirControlSpeed = 12f;
         public float MaxSpeed = 55f;
@@ -41,15 +49,14 @@ namespace Game.Core
         public float ReelSpeed = 32f;
         public float ReelAcceleration = 70f;
 
-        [Header("Steering in the air")]
-        [Tooltip("Scales turning and letting line out. 1 is normal; 0 turns both off.")]
-        public float SteerStrength = 1f;
-        [Tooltip("Degrees per second that input turns the flight while on a line. It never adds speed.")]
+        [Header("Steering on a line")]
+        [Tooltip("Scales turning and letting line out. 0 turns both off.")]
+        public float SteerStrength = 1.5f;
+        [Tooltip("Degrees per second that input turns the flight. It never adds speed.")]
         public float LineTurnRate = 150f;
-        [Tooltip("The same without a line.")]
-        public float AirTurnRate = 110f;
+        public float LineAcceleration = 22f;
         [Tooltip("Slowdown from input against the flight direction.")]
-        public float AirBrake = 50f;
+        public float LineBrake = 50f;
         [Tooltip("How fast a line lets out while steering away from its anchor, as a part of the flight speed.")]
         public float SteerPayOut = 0.2f;
         [Tooltip("Part of the reeling that steering away from the anchor cancels, 0 to 1.")]

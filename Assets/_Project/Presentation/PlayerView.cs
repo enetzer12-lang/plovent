@@ -12,7 +12,7 @@ namespace Game.Presentation
         [SerializeField] private Transform rightHand;
         [SerializeField] private LineRenderer leftLine;
         [SerializeField] private LineRenderer rightLine;
-        [SerializeField] private float turnSpeed = 12f;
+        [SerializeField] private float turnSpeed = 25f;
         [SerializeField, Tooltip("Largest forward lean at high speed, in degrees.")] private float maxLean = 35f;
         [SerializeField, Tooltip("How long a fired line takes to reach its anchor. Visual only.")] private float shotTime = 0.07f;
 
@@ -41,7 +41,11 @@ namespace Game.Presentation
 
         private void Turn(in PlayerState state)
         {
-            Vector3 heading = Vector3.ProjectOnPlane(state.Velocity, Vector3.up);
+            // On the ground, face the input at once instead of waiting for the speed to follow.
+            bool steered = state.Grounded && state.MoveInput.sqrMagnitude > 0.01f;
+            Vector3 heading = steered
+                ? state.MoveInput.normalized
+                : Vector3.ProjectOnPlane(state.Velocity, Vector3.up);
             if (heading.magnitude < 0.5f)
             {
                 heading = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
