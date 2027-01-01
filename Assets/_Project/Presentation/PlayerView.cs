@@ -15,7 +15,7 @@ namespace Game.Presentation
         [SerializeField] private float turnSpeed = 25f;
         [SerializeField, Tooltip("Largest forward lean at high speed, in degrees.")] private float maxLean = 35f;
         [SerializeField, Tooltip("On a line, how far the body turns from the flight towards the input, in degrees.")]
-        private float maxLineTurn = 60f;
+        private float maxLineTurn = 80f;
         [SerializeField, Tooltip("Height of the point the body turns and leans around.")] private float centreHeight = 0.9f;
         [SerializeField, Tooltip("How long a fired line takes to reach its anchor. Visual only.")] private float shotTime = 0.07f;
 
