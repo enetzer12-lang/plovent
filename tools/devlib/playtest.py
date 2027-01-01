@@ -75,13 +75,9 @@ def autoplay(scene=None, route=None):
                "-screen-height", "720", "-logFile", str(results / "player.log")]
     if route:
         command += ["-autoplayRoute", route]
-    # Open the window without taking the keyboard away from whoever is working on this computer.
-    window = subprocess.STARTUPINFO()
-    window.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-    window.wShowWindow = 4  # SW_SHOWNOACTIVATE
-    print("Playing the routes...")
+    print("Playing the routes. The game window takes the focus for a few seconds...")
     try:
-        code = subprocess.run(command, cwd=executable.parent, timeout=AUTOPLAY_TIMEOUT, startupinfo=window).returncode
+        code = subprocess.run(command, cwd=executable.parent, timeout=AUTOPLAY_TIMEOUT).returncode
     except subprocess.TimeoutExpired:
         raise DevError(f"Autoplay did not finish within {AUTOPLAY_TIMEOUT}s. See {results / 'player.log'}")
     try:

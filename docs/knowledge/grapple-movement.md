@@ -9,9 +9,9 @@ paths: [Assets/_Project/Core/, Assets/_Project/Gameplay/, Assets/_Project/Presen
 
 # How grapple movement works
 
-**Try it:** open `Assets/_Project/Sandbox/en/GrapplePrototype.unity` and press Play. The controls are on screen.
+**Try it:** open `Assets/_Project/Prototypes/Grapple/GrapplePrototype.unity` and press Play, or run `python tools/dev.py playtest --play`. The controls are on screen.
 
-**Tune it:** every number that shapes the feel is in `MovementTuning`, on the scene's "Prototype session" object. The scene stores its own values, so editing the defaults in `Core/MovementTuning.cs` does not change it. Keep both in step, because the tests use the defaults. Changes made in Play mode are lost when you stop.
+**Tune it:** every number that shapes the feel is in `MovementTuning`, on the scene's "Prototype session" object. The scene stores its own values, so editing the defaults in `Core/MovementTuning.cs` does not change it. Keep both in step, because the tests use the defaults and `autoplay` uses the scene. Changes made in Play mode are lost when you stop.
 
 | Part | Job |
 |---|---|
