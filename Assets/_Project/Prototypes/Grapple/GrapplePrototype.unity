@@ -5727,7 +5727,7 @@ MonoBehaviour:
   rightHand: {fileID: 1080873175}
   leftLine: {fileID: 3375264}
   rightLine: {fileID: 2115695878}
-  turnSpeed: 12
+  turnSpeed: 25
   maxLean: 35
   shotTime: 0.07
 --- !u!4 &1048312686
@@ -6910,14 +6910,14 @@ MonoBehaviour:
     Height: 1.8
     ChestHeight: 1.2
     RunSpeed: 12
-    GroundAcceleration: 80
+    GroundAcceleration: 180
     SlideDeceleration: 18
     MaxSlopeAngle: 50
     JumpSpeed: 11
     CoyoteTime: 0.1
     JumpBufferTime: 0.12
     Gravity: 24
-    AirAcceleration: 22
+    AirAcceleration: 70
     AirControlSpeed: 12
     MaxSpeed: 55
     MaxRange: 80

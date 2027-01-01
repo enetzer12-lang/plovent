@@ -2,6 +2,7 @@ using Game.Core;
 using Game.Gameplay;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 namespace Game.Presentation
 {
@@ -28,6 +29,9 @@ namespace Game.Presentation
         private bool leftTapped;
         private bool rightTapped;
         private bool respawnTapped;
+
+        private OpposingKeys sideways;
+        private OpposingKeys forwards;
 
         private PlayerSimulation simulation;
         private SimulatedPlayer player;
@@ -72,7 +76,7 @@ namespace Game.Presentation
         {
             var command = new PlayerCommand
             {
-                Move = move.ReadValue<Vector2>(),
+                Move = ReadMove(),
                 Yaw = Yaw,
                 Aim = Aim(),
                 Jump = jumpTapped || jump.IsPressed(),
@@ -82,6 +86,35 @@ namespace Game.Presentation
             };
             jumpTapped = leftTapped = rightTapped = respawnTapped = false;
             return command;
+        }
+
+        /// <summary>
+        /// Reads the move action. Quick changes between two opposite keys overlap for a moment, which the
+        /// action reports as no input, so then the newest key decides.
+        /// </summary>
+        private Vector2 ReadMove()
+        {
+            bool left = false, right = false, up = false, down = false;
+            foreach (InputControl control in move.controls)
+            {
+                if (control is not ButtonControl { isPressed: true })
+                {
+                    continue;
+                }
+
+                switch (move.bindings[move.GetBindingIndexForControl(control)].name)
+                {
+                    case "left": left = true; break;
+                    case "right": right = true; break;
+                    case "up": up = true; break;
+                    case "down": down = true; break;
+                }
+            }
+
+            Vector2 value = move.ReadValue<Vector2>();
+            value.x = sideways.Resolve(left, right, value.x);
+            value.y = forwards.Resolve(down, up, value.y);
+            return Vector2.ClampMagnitude(value, 1f);
         }
 
         private void Awake()
@@ -101,6 +134,7 @@ namespace Game.Presentation
             leftTapped |= grappleLeft.WasPressedThisFrame();
             rightTapped |= grappleRight.WasPressedThisFrame();
             respawnTapped |= respawn.WasPressedThisFrame();
+            ReadMove();
 
             // A mouse reports how far it moved; a stick reports how fast to turn.
             bool pointer = look.activeControl?.device is Pointer;

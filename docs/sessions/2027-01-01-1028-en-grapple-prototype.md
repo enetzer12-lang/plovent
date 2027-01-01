@@ -24,6 +24,7 @@ Prototype single-player grapple movement in a grey-box scene: run, jump, two gra
 - Nine EditMode and four PlayMode tests.
 - After `en` first played it: WASD and arrow keys now widen or tighten a corner while on a line, and builds start fullscreen with F11 for a window.
 - After `en` called that still too clunky: input turns the flight at a fixed rate on and off the line, S brakes, and `[` and `]` change the strength while playing.
+- `en` chose 150% line steering, now the default. Ground and free air respond faster, the newest of two opposite keys wins, fast slides can be steered, and `-` and `=` change this response while playing.
 
 ## Evidence
 
@@ -33,6 +34,8 @@ Prototype single-player grapple movement in a grey-box scene: run, jump, two gra
 - Not tested: a person playing it, a gamepad, and the scene inside an Editor window.
 
 - Steering, with the view following the flight, simulated for one second at 30 m/s while reeling around a corner: 121 degrees without input, 120 when steering away before the change, 53 after it, at 54 instead of 55 m/s. The second version turns 29 degrees at 43 m/s, and turns 90 degrees in about 0.8 s without a line. EditMode tests guard both, and that steering never adds speed.
+
+- Full reversal: about 0.3 s before and under 0.16 s now on the ground; about 0.8 s before and under 0.34 s now in the air. EditMode tests guard both.
 
 ## Decisions
 
@@ -56,4 +59,4 @@ Prototype single-player grapple movement in a grey-box scene: run, jump, two gra
 
 ## Next step
 
-`en` plays the newest playtest build and names the steering strength that feels right, shown on the HUD. Write it into `SteerStrength`. Then change the numbers on the scene's "Prototype session" object and in `Assets/_Project/Core/MovementTuning.cs`, run `python tools/dev.py verify --publish`, and mark pull request 2 ready.
+`en` plays the newest playtest build and names the movement response that feels right, shown on the HUD. Write it into `MoveResponse`. Then change the numbers on the scene's "Prototype session" object and in `Assets/_Project/Core/MovementTuning.cs`, run `python tools/dev.py verify --publish`, and mark pull request 2 ready.

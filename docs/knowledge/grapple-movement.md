@@ -25,7 +25,9 @@ paths: [Assets/_Project/Core/, Assets/_Project/Gameplay/, Assets/_Project/Presen
 - **Input turns the flight itself,** at a fixed rate in degrees per second, on a line and off it. Acceleration alone felt weak, because it turns less the faster the player flies.
 - **Steering away from an anchor lets the line out.** A taut line cancels every push away from it, so the input cuts the reeling and pays line out. This costs speed, and `SteerMomentumKept` gives it back, never above what the player would have without a line.
 - **Steering never adds speed.** Above `AirControlSpeed`, sideways acceleration is capped. Without the cap, flying in circles would speed the player up without end.
-- **Find the right strength while playing:** `[` and `]` change `SteerStrength`, and the HUD shows it. It is not saved; write the value into `MovementTuning`.
+- **Find the right feel while playing:** `[` and `]` change `SteerStrength` (on a line), `-` and `=` change `MoveResponse` (ground, and air without a line), and the HUD shows both. They are not saved; write the values into `MovementTuning`.
+- **Opposite keys overlap when a player alternates them quickly.** The input action then reports nothing, which felt like a stall. `OpposingKeys` lets the newest key win.
+- **The body faces the input on the ground,** not the velocity. Otherwise it starts turning only after the speed has reversed.
 - **No Rigidbody.** The motor moves the body itself, because steps must be repeatable for tests and later for multiplayer.
 - **Sweeps ignore anything they start inside.** Tiny gaps to a wall wear away over thousands of steps until the body overlaps it, and then it passes straight through. `PushOut` restores the gap before every move. A PlayMode test with random input guards this.
 - **Air steering must not beat running.** If `AirControlSpeed` is above `RunSpeed`, hopping is faster than running.
