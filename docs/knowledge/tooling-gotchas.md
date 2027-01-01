@@ -15,6 +15,8 @@ paths: [tools/, .githooks/]
 - **Unity's lock file can be stale.** `Temp/UnityLockfile` can survive a crash, so `dev.py` tests whether the file is locked, not whether it exists.
 - **A test run without tests is a failure.** A compile error produces no report, so `verify` requires at least one passing test.
 - **Unity writes settings while building.** URP stores shader prefiltering values in its assets. The values from the first build are committed; `build` warns if a later build changes files.
+- **One build-only list must stay empty.** URP fills `m_RuntimeSettings` in `UniversalRenderPipelineGlobalSettings.asset` during a build, and the next Editor save empties it. If the filled list is committed, every fresh clone has changes after its first import. `BuildCommand.cs` empties it after each build, and an EditMode test guards it.
+- **GitHub adds a rule we did not write.** The live ruleset also shows `require_extra_approval_for_unattributed_changes`. [GitHub says](https://docs.github.com/en/rest/repos/rules) it only affects pull requests opened by Copilot, and only when approvals are required. We require none.
 - **Claude Code ignores `AGENTS.md` when a `CLAUDE.md` exists**, unless `CLAUDE.md` imports it. `check` guards the import line.
 - **Codex 0.176 and later hide skill descriptions by default.** Skill names must therefore explain themselves, and `AGENTS.md` lists when to use each one.
 - **`python3` is fake on many Windows machines.** The hooks test each candidate before using it.
