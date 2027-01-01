@@ -7,7 +7,7 @@ namespace Game.Presentation
     public sealed class PrototypeHud : MonoBehaviour
     {
         private const string Controls =
-            "WASD  run and steer\nMouse  look\nLeft / right mouse  hold a grapple line\nSpace  jump, or hold to reel in\nR  restart\nEsc  free the mouse\nF11  fullscreen or window";
+            "WASD  run and steer\nMouse  look\nLeft / right mouse  hold a grapple line\nSpace  jump, or hold to reel in\nR  restart\nEsc  free the mouse\nF11  fullscreen or window\n[ and ]  steering strength";
 
         private static readonly Color Ready = new(1f, 0.75f, 0.2f);
         private static readonly Color OutOfRange = new(1f, 1f, 1f, 0.45f);
@@ -48,8 +48,9 @@ namespace Game.Presentation
             DrawSide(centre, -1f, player.Current.Left.Attached);
             DrawSide(centre, 1f, player.Current.Right.Attached);
 
-            DrawText(new Rect(24f, 20f, 620f, 250f), Controls);
-            DrawText(new Rect(24f, 1020f, 400f, 40f), $"{player.Current.Velocity.magnitude:0} m/s");
+            DrawText(new Rect(24f, 20f, 620f, 280f), Controls);
+            DrawText(new Rect(24f, 1020f, 700f, 40f),
+                $"{player.Current.Velocity.magnitude:0} m/s     steering {simulation.Tuning.SteerStrength * 100f:0}%");
         }
 
         private void DrawText(Rect area, string text)

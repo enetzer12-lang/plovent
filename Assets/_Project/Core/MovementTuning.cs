@@ -41,16 +41,22 @@ namespace Game.Core
         public float ReelSpeed = 32f;
         public float ReelAcceleration = 70f;
 
-        [Header("Steering on a line")]
-        [Tooltip("How hard sideways input turns the flight direction. It never adds speed.")]
-        public float LineTurnAcceleration = 25f;
-        [Tooltip("How fast a line lets out while steering away from its anchor. Higher values widen the arc.")]
-        public float SteerPayOutSpeed = 6f;
+        [Header("Steering in the air")]
+        [Tooltip("Scales turning and letting line out. 1 is normal; 0 turns both off.")]
+        public float SteerStrength = 1f;
+        [Tooltip("Degrees per second that input turns the flight while on a line. It never adds speed.")]
+        public float LineTurnRate = 150f;
+        [Tooltip("The same without a line.")]
+        public float AirTurnRate = 110f;
+        [Tooltip("Slowdown from input against the flight direction.")]
+        public float AirBrake = 50f;
+        [Tooltip("How fast a line lets out while steering away from its anchor, as a part of the flight speed.")]
+        public float SteerPayOut = 0.2f;
         [Tooltip("Part of the reeling that steering away from the anchor cancels, 0 to 1.")]
-        public float SteerReelCut = 0.5f;
+        public float SteerReelCut = 0.6f;
         [Tooltip("How quickly the line reacts to steering away.")]
-        public float SteerReelAcceleration = 140f;
+        public float SteerReelAcceleration = 250f;
         [Tooltip("How much of the speed lost to a line that lets out is given back, per second.")]
-        public float SteerMomentumKept = 40f;
+        public float SteerMomentumKept = 150f;
     }
 }

@@ -10,6 +10,7 @@ namespace Game.Tests.EditMode
     {
         private const float DeltaTime = 0.02f;
         private const float CeilingHeight = 40f;
+        private const float CornerSpeed = 30f;
 
         private static readonly Vector3 UpAndForward = new Vector3(0f, 1f, 1f).normalized;
 
@@ -129,15 +130,51 @@ namespace Game.Tests.EditMode
         [TestCase(true)]
         public void SteeringOnALine_WidensOrTightensTheCorner(bool reel)
         {
-            (float freeTurn, float freeSpeed) = Corner(0f, reel);
+            float freeTurn = Corner(0f, reel).turn;
             (float awayTurn, float awaySpeed) = Corner(-1f, reel);
 
             Assert.That(freeTurn, Is.GreaterThan(20f), "The line should pull the player around the corner.");
-            Assert.That(awayTurn, Is.InRange(freeTurn * 0.25f, freeTurn * 0.75f), "Steering away should widen the arc.");
-            Assert.That(awaySpeed, Is.GreaterThan(freeSpeed * 0.85f), "Steering away should keep momentum.");
+            Assert.That(awayTurn, Is.LessThan(freeTurn * 0.4f), "Steering away should clearly widen the arc.");
+            Assert.That(awaySpeed, Is.GreaterThan(CornerSpeed * 0.9f), "Steering away should keep momentum.");
 
             // Compared early, before a reeled-in player has passed the anchor.
-            Assert.That(Corner(1f, reel, 20).turn, Is.GreaterThan(Corner(0f, reel, 20).turn * 1.1f));
+            Assert.That(Corner(1f, reel, 20).turn, Is.GreaterThan(Corner(0f, reel, 20).turn * 1.5f));
+        }
+
+        [TestCase(20f)]
+        [TestCase(50f)]
+        public void SteeringWithoutALine_TurnsTheFlightAndKeepsItsSpeed(float speed)
+        {
+            PlayerState state = Falling(new Vector3(0f, 20f, 0f), new Vector3(0f, 12f, speed));
+            state = Run(state, new PlayerCommand { Move = Vector2.right }, 45);
+
+            Assert.That(state.Grounded, Is.False);
+            Assert.That(Heading(state), Is.GreaterThan(80f));
+            Assert.That(FlatSpeed(state), Is.EqualTo(speed).Within(0.1f));
+        }
+
+        [Test]
+        public void SteeringInCircles_NeverAddsSpeed()
+        {
+            for (float angle = 0f; angle <= 180f; angle += 15f)
+            {
+                PlayerState state = Falling(new Vector3(0f, 20f, 0f), new Vector3(0f, 12f, 20f));
+                for (int i = 0; i < 60; i++)
+                {
+                    state = Run(state, new PlayerCommand { Move = Vector2.up, Yaw = Heading(state) + angle }, 1);
+                }
+
+                Assert.That(FlatSpeed(state), Is.LessThan(20.1f), $"input at {angle} degrees to the flight");
+            }
+        }
+
+        [Test]
+        public void SteeringBackwards_Brakes()
+        {
+            PlayerState state = Falling(new Vector3(0f, 20f, 0f), new Vector3(0f, 12f, 30f));
+            state = Run(state, new PlayerCommand { Move = Vector2.down }, 25);
+
+            Assert.That(FlatSpeed(state), Is.LessThan(10f));
         }
 
         [Test]
@@ -153,7 +190,7 @@ namespace Game.Tests.EditMode
         /// </summary>
         private (float turn, float speed) Corner(float steer, bool reel, int steps = 50)
         {
-            PlayerState state = Falling(new Vector3(0f, 15f, 0f), Vector3.forward * 30f);
+            PlayerState state = Falling(new Vector3(0f, 15f, 0f), Vector3.forward * CornerSpeed);
             state.Left = new GrappleLine { Attached = true, Anchor = new Vector3(20f, 23f, 25f), Length = 100f };
             state.GrappleLeftHeld = true;
             float turn = 0f;
@@ -176,6 +213,11 @@ namespace Game.Tests.EditMode
         private static float Heading(in PlayerState state)
         {
             return Mathf.Atan2(state.Velocity.x, state.Velocity.z) * Mathf.Rad2Deg;
+        }
+
+        private static float FlatSpeed(in PlayerState state)
+        {
+            return new Vector2(state.Velocity.x, state.Velocity.z).magnitude;
         }
 
         private PlayerState RandomRun(int seed)
