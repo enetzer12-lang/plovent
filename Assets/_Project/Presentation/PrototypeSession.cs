@@ -1,6 +1,8 @@
+using Game.Core;
 using Game.Gameplay;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 namespace Game.Presentation
 {
@@ -28,7 +30,7 @@ namespace Game.Presentation
 
         private void Update()
         {
-            TuneSteering();
+            Tune();
             if (InputSystem.actions.FindAction("UI/Cancel").WasPressedThisFrame())
             {
                 CaptureMouse(false);
@@ -39,8 +41,8 @@ namespace Game.Presentation
             }
         }
 
-        /// <summary>Lets a playtester find the right steering strength without a new build.</summary>
-        private void TuneSteering()
+        /// <summary>Lets a playtester find the right feel without a new build.</summary>
+        private void Tune()
         {
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null)
@@ -48,13 +50,16 @@ namespace Game.Presentation
                 return;
             }
 
-            int change = (keyboard.rightBracketKey.wasPressedThisFrame ? 1 : 0)
-                - (keyboard.leftBracketKey.wasPressedThisFrame ? 1 : 0);
-            if (change != 0)
-            {
-                float percent = Mathf.Round(simulation.Tuning.SteerStrength * 100f) + change * 10f;
-                simulation.Tuning.SteerStrength = Mathf.Clamp(percent, 0f, 300f) / 100f;
-            }
+            MovementTuning tuning = simulation.Tuning;
+            tuning.SteerStrength = Adjust(tuning.SteerStrength, 0f, keyboard.leftBracketKey, keyboard.rightBracketKey);
+            tuning.MoveResponse = Adjust(tuning.MoveResponse, 0.1f, keyboard.minusKey, keyboard.equalsKey);
+        }
+
+        /// <summary>Changes a scale by 10% for each key press.</summary>
+        private static float Adjust(float value, float min, KeyControl less, KeyControl more)
+        {
+            int change = (more.wasPressedThisFrame ? 1 : 0) - (less.wasPressedThisFrame ? 1 : 0);
+            return change == 0 ? value : Mathf.Clamp(Mathf.Round(value * 10f + change) / 10f, min, 3f);
         }
 
         private void OnDisable()

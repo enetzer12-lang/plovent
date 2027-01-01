@@ -69,6 +69,7 @@ namespace Game.Gameplay
             Slide(ref state, world, deltaTime);
             FindGround(ref state, tuning, world);
 
+            state.MoveInput = wish;
             state.JumpHeld = command.Jump;
             state.GrappleLeftHeld = command.GrappleLeft;
             state.GrappleRightHeld = command.GrappleRight;
@@ -124,7 +125,17 @@ namespace Game.Gameplay
         {
             // Run along the slope instead of into it.
             Vector3 target = Vector3.ProjectOnPlane(wish, state.GroundNormal).normalized * (wish.magnitude * tuning.RunSpeed);
-            float rate = state.Velocity.magnitude > tuning.RunSpeed * 1.05f ? tuning.SlideDeceleration : tuning.GroundAcceleration;
+            float speed = state.Velocity.magnitude;
+            float rate = tuning.GroundAcceleration * tuning.MoveResponse;
+            if (speed > tuning.RunSpeed * 1.05f)
+            {
+                // Sliding keeps momentum, but input still steers it, and input against it brakes.
+                float against = Mathf.Clamp01(-Vector3.Dot(wish, state.Velocity / speed));
+                rate = Mathf.Lerp(tuning.SlideDeceleration, rate, against);
+                TurnFlight(ref state, wish, tuning, deltaTime);
+                state.Velocity = Vector3.ProjectOnPlane(state.Velocity, state.GroundNormal).normalized * speed;
+            }
+
             state.Velocity = Vector3.MoveTowards(state.Velocity, target, rate * deltaTime);
         }
 
@@ -136,7 +147,9 @@ namespace Game.Gameplay
                 Vector3 direction = wish / amount;
                 Vector3 before = Flat(state.Velocity);
                 float against = Mathf.Clamp01(-Vector3.Dot(direction, before.normalized));
-                float rate = Mathf.Lerp(tuning.AirAcceleration, tuning.AirBrake, against);
+                float rate = state.AnyLineAttached
+                    ? Mathf.Lerp(tuning.LineAcceleration, tuning.LineBrake, against)
+                    : Mathf.Lerp(tuning.AirAcceleration, tuning.AirBrake, against) * tuning.MoveResponse;
                 float missing = tuning.AirControlSpeed * amount - Vector3.Dot(before, direction);
                 Vector3 after = before + direction * Mathf.Clamp(missing, 0f, rate * amount * deltaTime);
 
@@ -185,8 +198,10 @@ namespace Game.Gameplay
             float amount = Vector3.Dot(wish, flat) < 0f
                 ? Vector3.ProjectOnPlane(wish, flat / speed).magnitude
                 : wish.magnitude;
-            amount *= Mathf.Clamp01(speed / tuning.RunSpeed) * tuning.SteerStrength;
-            float rate = state.AnyLineAttached ? tuning.LineTurnRate : tuning.AirTurnRate;
+            amount *= Mathf.Clamp01(speed / tuning.RunSpeed);
+            float rate = state.AnyLineAttached
+                ? tuning.LineTurnRate * tuning.SteerStrength
+                : tuning.AirTurnRate * tuning.MoveResponse;
             Vector3 turned = Vector3.RotateTowards(flat, wish.normalized * speed, rate * amount * deltaTime * Mathf.Deg2Rad, 0f);
             state.Velocity = new Vector3(turned.x, state.Velocity.y, turned.z);
         }

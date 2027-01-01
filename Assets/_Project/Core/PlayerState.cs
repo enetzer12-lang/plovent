@@ -34,6 +34,9 @@ namespace Game.Core
         /// <summary>Time left in which an early jump press still triggers on landing.</summary>
         public float JumpBufferTimer;
 
+        /// <summary>World direction the player asked to move in during the last step. Length 0 to 1.</summary>
+        public Vector3 MoveInput;
+
         public GrappleLine Left;
         public GrappleLine Right;
 

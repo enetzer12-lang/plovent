@@ -146,11 +146,56 @@ namespace Game.Tests.EditMode
         public void SteeringWithoutALine_TurnsTheFlightAndKeepsItsSpeed(float speed)
         {
             PlayerState state = Falling(new Vector3(0f, 20f, 0f), new Vector3(0f, 12f, speed));
-            state = Run(state, new PlayerCommand { Move = Vector2.right }, 45);
+            state = Run(state, new PlayerCommand { Move = Vector2.right }, 17);
 
             Assert.That(state.Grounded, Is.False);
             Assert.That(Heading(state), Is.GreaterThan(80f));
             Assert.That(FlatSpeed(state), Is.EqualTo(speed).Within(0.1f));
+        }
+
+        [Test]
+        public void ChangingDirectionOnTheGround_IsQuick()
+        {
+            PlayerState state = Run(Standing(), new PlayerCommand { Move = Vector2.left }, 50);
+            state = Run(state, new PlayerCommand { Move = Vector2.right }, 8);
+
+            Assert.That(state.Velocity.x, Is.GreaterThan(tuning.RunSpeed * 0.9f));
+        }
+
+        [Test]
+        public void ChangingDirectionInTheAir_IsQuick()
+        {
+            PlayerState state = Falling(new Vector3(0f, 20f, 0f), new Vector3(-tuning.RunSpeed, 8f, 0f));
+            state = Run(state, new PlayerCommand { Move = Vector2.right }, 17);
+
+            Assert.That(state.Grounded, Is.False);
+            Assert.That(state.Velocity.x, Is.GreaterThan(tuning.RunSpeed * 0.9f));
+        }
+
+        [Test]
+        public void SlidingFasterThanRunning_CanStillBeSteered()
+        {
+            PlayerState state = Standing();
+            state.Velocity = Vector3.forward * 30f;
+            state = Run(state, new PlayerCommand { Move = Vector2.right }, 17);
+
+            Assert.That(state.Grounded, Is.True);
+            Assert.That(Heading(state), Is.GreaterThan(80f));
+            Assert.That(FlatSpeed(state), Is.GreaterThan(20f), "Steering should keep most of the momentum.");
+        }
+
+        [Test]
+        public void MoveResponse_ChangesHowFastTheFlightTurns()
+        {
+            float TurnWith(float response)
+            {
+                tuning.MoveResponse = response;
+                PlayerState state = Falling(new Vector3(0f, 20f, 0f), new Vector3(0f, 8f, 30f));
+                return Heading(Run(state, new PlayerCommand { Move = Vector2.right }, 8));
+            }
+
+            Assert.That(TurnWith(1.5f), Is.GreaterThan(TurnWith(1f) * 1.3f));
+            Assert.That(TurnWith(0.5f), Is.LessThan(TurnWith(1f) * 0.7f));
         }
 
         [Test]
@@ -172,7 +217,7 @@ namespace Game.Tests.EditMode
         public void SteeringBackwards_Brakes()
         {
             PlayerState state = Falling(new Vector3(0f, 20f, 0f), new Vector3(0f, 12f, 30f));
-            state = Run(state, new PlayerCommand { Move = Vector2.down }, 25);
+            state = Run(state, new PlayerCommand { Move = Vector2.down }, 13);
 
             Assert.That(FlatSpeed(state), Is.LessThan(10f));
         }
