@@ -17,6 +17,9 @@ namespace Game.Presentation
         [SerializeField] private Transform spawnPoint;
 
         public SimulatedPlayer Player { get; private set; }
+        public PlayerSimulation Simulation => simulation;
+        public LocalPlayerInput Input => input;
+        public Transform ViewCamera => followCamera.transform;
 
         private void Start()
         {

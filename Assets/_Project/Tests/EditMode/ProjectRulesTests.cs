@@ -18,6 +18,7 @@ namespace Game.Tests.EditMode
         [TestCase("Game.Story", "Game.Core,Game.Gameplay")]
         [TestCase("Game.Networking", "Game.Core,Game.Gameplay")]
         [TestCase("Game.Presentation", "Game.Core,Game.Gameplay")]
+        [TestCase("Game.Autoplay", "Game.Core,Game.Gameplay,Game.Presentation")]
         public void Assembly_DependsOnlyOnAllowedGameAssemblies(string assemblyName, string allowed)
         {
             Assembly assembly = CompilationPipeline.GetAssemblies(AssembliesType.Editor)

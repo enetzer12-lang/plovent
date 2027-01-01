@@ -27,6 +27,14 @@ def build_parser():
     p.add_argument("--profile", choices=["development", "release"], default="development")
     p.add_argument("--no-smoke", action="store_true", help="skip launching the finished build")
 
+    p = commands.add_parser("playtest", help="make a playable build of one scene in its own folder")
+    p.add_argument("--scene", help="scene to build (default: playtest_scene in tools/config.json)")
+    p.add_argument("--play", action="store_true", help="start the game when it is ready")
+
+    p = commands.add_parser("autoplay", help="play set routes automatically and check the measured results")
+    p.add_argument("--scene", help="scene to play (default: playtest_scene in tools/config.json)")
+    p.add_argument("--route", help="play only this route")
+
     p = commands.add_parser("index", help="regenerate docs/INDEX.md")
     p.add_argument("--check", action="store_true", help="fail if the index is stale instead of writing it")
 
@@ -66,6 +74,12 @@ def dispatch(args):
     if args.command == "build":
         from . import build
         return build.run(profile=args.profile, smoke=not args.no_smoke)
+    if args.command == "playtest":
+        from . import playtest
+        return playtest.run(scene=args.scene, play=args.play)
+    if args.command == "autoplay":
+        from . import playtest
+        return playtest.autoplay(scene=args.scene, route=args.route)
     if args.command == "index":
         from . import docs
         return docs.run(check=args.check)

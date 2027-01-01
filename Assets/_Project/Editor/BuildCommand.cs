@@ -62,6 +62,8 @@ namespace Game.Editor
             string profile = RequireArgument("-gameBuildProfile");
 
             BuildOptions options = BuildOptions.StrictMode | BuildOptions.DetailedBuildReport;
+            string[] scenes = Scenes;
+            string[] defines = Array.Empty<string>();
             switch (profile)
             {
                 case "development":
@@ -70,13 +72,19 @@ namespace Game.Editor
                 case "release":
                     options |= BuildOptions.CleanBuildCache;
                     break;
+                case "playtest":
+                    // One scene, which does not have to ship, plus the autopilot behind "dev.py autoplay".
+                    scenes = new[] { RequireArgument("-gameBuildScene") };
+                    defines = new[] { "GAME_AUTOPLAY" };
+                    break;
                 default:
                     throw new ArgumentException($"Unknown build profile '{profile}'.");
             }
 
             BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = Scenes,
+                scenes = scenes,
+                extraScriptingDefines = defines,
                 locationPathName = Path.Combine(output, PlayerSettings.productName + ".exe"),
                 target = BuildTarget.StandaloneWindows64,
                 targetGroup = BuildTargetGroup.Standalone,

@@ -1,6 +1,6 @@
 ---
 name: build-game
-description: Produce a packaged Windows build of the game, for playtesting or release.
+description: Produce a packaged Windows build of the whole game, for debugging or release. For a prototype, use change-gameplay.
 ---
 
 <!-- GENERATED from .agents/skills/build-game/SKILL.md. Edit that file, then run: python tools/dev.py sync-skills -->
