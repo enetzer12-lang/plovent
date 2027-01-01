@@ -2,7 +2,7 @@
 title: Session 2027-01-01 12:57 en multiplayer-foundation
 summary: Set up the multiplayer foundation for up to 8 players per session
 tags: [session]
-status: in-progress
+status: done
 updated: 2027-01-01
 paths: [Assets/_Project/Networking/, Assets/_Project/Modes/, tools/server/, tools/devlib/server.py]
 ---
@@ -40,7 +40,7 @@ Set up the multiplayer foundation for up to 8 players per session
 - The 9 updater tests passed on `aot-server`. They are skipped on Windows.
 - Practice updates on `aot-server`, with releases that existed only there: with a bot online, 0.2.0 waited the full grace time of 20 seconds and then started. A 0.2.1 that never reported itself was replaced by 0.2.0 after 20 seconds.
 - The server came back by itself after a reboot.
-- Not tested: a person judging online play, the internet, a real release with a server in it, and the real 15 minutes of grace time.
+- Not tested: a person playing this version online, the password box on screen, the internet, a real release with a server in it, and the real 15 minutes of grace time.
 
 ## Decisions
 
@@ -55,6 +55,7 @@ At most 8 players per session, on a dedicated server that `en` hosts on Proxmox.
 ## Open problems
 
 - One shared password cannot shut out a single person, and the traffic is not encrypted. Keep the server in a private network.
+- Creatures from pull request 11 only run on each player's own computer. Online, the server has to run them.
 - Borgo still builds its collision mesh separately on both sides, with slightly different values.
 - Smart App Control in Windows blocks the unsigned DLLs that Unity's Burst compiler generates, and Netcode's source generator. `en` turned it off; `lm` may have to as well.
 - A release now needs the Linux build modules in the pinned Editor. `lm` does not have them yet.
@@ -62,4 +63,4 @@ At most 8 players per session, on a dedicated server that `en` hosts on Proxmox.
 
 ## Next step
 
-Have `en` play online and judge the join panel, the courier and other players. Then run `verify --publish` and merge.
+Have `en` start the newest build in `Builds/Windows64/`, press Esc, join with a second player, and judge the join panel and how both couriers look when running, swinging and landing.
