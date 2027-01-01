@@ -49,7 +49,12 @@ namespace Game.Sandbox.LagSpike
             Debug.Log($"[Spike] map {SpikeStats.MapHash}, {SpikeStats.MapVertices} vertices");
             if (role == "client" && !Application.isBatchMode)
             {
-                gameObject.AddComponent<SpikeHuman>();
+                gameObject.AddComponent<SpikeHuman>().Autopilot = Argument("-spikeAutopilot", "0") == "1";
+                if (Argument("-spikeTrace", "") != "")
+                {
+                    gameObject.AddComponent<SpikeTrace>().Path = Argument("-spikeTrace", "");
+                }
+
                 Application.targetFrameRate = -1;
                 QualitySettings.vSyncCount = 1;
             }

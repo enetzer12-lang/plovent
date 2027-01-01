@@ -3,6 +3,7 @@ using System.Diagnostics;
 using Game.Core;
 using Game.Gameplay;
 using Unity.Netcode;
+using Unity.Transforms;
 using UnityEngine;
 
 namespace Game.Sandbox.LagSpike
@@ -27,6 +28,14 @@ namespace Game.Sandbox.LagSpike
 
         public PlayerState State => state.Value;
 
+        /// <summary>
+        /// Where to draw this player in LateUpdate. The transform of our own player still holds the last tick there:
+        /// Netcode smooths the entity before LateUpdate, but copies that to the transform only afterwards.
+        /// </summary>
+        public Vector3 DrawnPosition => CanWriteState
+            ? (Vector3)Ghost.World.EntityManager.GetComponentData<LocalToWorld>(Ghost.Entity).Position
+            : transform.position;
+
         /// <summary>Server only: puts a new player into the world.</summary>
         public void Place(Vector3 position)
         {
@@ -46,7 +55,7 @@ namespace Game.Sandbox.LagSpike
 
         public override void PredictionGatherInput(PredictionGatherInputContext context)
         {
-            input.Capture(SpikeHuman.Active
+            input.Capture(SpikeHuman.Active && !SpikeHuman.Active.Autopilot
                 ? SpikeHuman.Active.NextInput(Netcode.Tick.TickIndexForValidTick)
                 : SpikeBot.Next(state.Value, Netcode.Tick.TickIndexForValidTick, Ghost.OwnerNetworkId.Value));
         }

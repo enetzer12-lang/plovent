@@ -47,7 +47,9 @@ All numbers come from separate processes on one Windows PC, 20 s per run after 5
 - The Borgo collision mesh is not bit-identical: both sides have 53,348 vertices, but the Linux server's hash differs from the Windows clients'. The size of the difference was not measured. It caused no corrections in these runs.
 - The playable client connected to that server with 3 bots at 117 ms and drew Borgo and the other couriers on their lines.
 - The Linux dedicated server builds without errors. Existing tests pass: EditMode 29/29, PlayMode 17/17 after merging `main`, including the Borgo tests.
-- Not tested: how it feels to a person, how smooth other players look, play over the internet, players touching each other or moving creatures, and cheating.
+- `en` played on Borgo at 0, 100 and 200 ms: the movement feels good at all three, but the courier looked choppy.
+- The choppy courier came from the spike. `SpikeTrace` recorded 240 frames per second with a bot as the local player: the drawn body stood still in 79% of frames, then jumped. After the fix, 0%. Other players were already even. `en` has not tried the fix yet.
+- Not tested: play over the internet, players touching each other or moving creatures, and cheating.
 
 ## Decisions
 
@@ -60,8 +62,12 @@ None. The package is approved for this spike only.
 - `--loadNetworkSimulatorJsonFile` had no effect in the development build: ping stayed at 17 ms. The cause is unknown, so the proxy adds the delay instead.
 - The first proxy shuffled packets, which broke handshakes. A client gives up for good after that, so the game has to connect again by itself.
 
+- Reading the local player's `transform.position` in `LateUpdate` gives the last tick, not the smoothed position. Netcode smooths the entity's `LocalToWorld` before `LateUpdate`, but copies it to the transform only in `PresentationSystemGroup`, afterwards. Read `LocalToWorld` there, as `SpikePlayer.DrawnPosition` does.
+
 ## Open problems
 
+- A client that disappears without disconnecting stays in the world for up to 30 seconds and keeps repeating its last input.
+- Nothing stops a client with an older map or older movement rules from joining. The real version needs a version check.
 - One join without delay or loss failed with `MaxConnectionAttempts` and did not happen again. The cause is unknown.
 - Builds change `UniversalRenderPipelineGlobalSettings.asset`; `SpikeBuild` does not clean it up, so restore it with Git.
 - Borgo generates its collision mesh at load, and the result depends on the platform. The real version should load one saved mesh on both sides.
@@ -69,4 +75,4 @@ None. The package is approved for this spike only.
 
 ## Next step
 
-Have `en` play with `play.py` at 100 and 200 ms, write down how it feels, then record the result in decision 0005.
+Have `en` check the courier again with `play.py`, and decide on decision 0005. Then write the result there.

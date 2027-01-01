@@ -549,51 +549,6 @@ Transform:
   - {fileID: 1775347916}
   m_Father: {fileID: 421999740}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &320015733
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 320015735}
-  - component: {fileID: 320015734}
-  m_Layer: 0
-  m_Name: Spike session
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &320015734
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 320015733}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 592f4d24624a30441b79d7a8e6cc2537, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Game.Sandbox.LagSpike::Game.Sandbox.LagSpike.SpikeSession
-  playerPrefab: {fileID: 3708223007967925157, guid: 26c8f3210c3453743ae823f81d51a367, type: 3}
---- !u!4 &320015735
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 320015733}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &406287893
 GameObject:
   m_ObjectHideFlags: 0
@@ -1078,6 +1033,51 @@ Transform:
   m_Children:
   - {fileID: 1012784474}
   m_Father: {fileID: 83930140}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1389606435
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1389606437}
+  - component: {fileID: 1389606436}
+  m_Layer: 0
+  m_Name: Spike session
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1389606436
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1389606435}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 592f4d24624a30441b79d7a8e6cc2537, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Sandbox.LagSpike::Game.Sandbox.LagSpike.SpikeSession
+  playerPrefab: {fileID: 3708223007967925157, guid: 26c8f3210c3453743ae823f81d51a367, type: 3}
+--- !u!4 &1389606437
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1389606435}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1527666566
 GameObject:
@@ -1664,4 +1664,4 @@ SceneRoots:
   - {fileID: 1819792443}
   - {fileID: 406287894}
   - {fileID: 1048312686}
-  - {fileID: 320015735}
+  - {fileID: 1389606437}

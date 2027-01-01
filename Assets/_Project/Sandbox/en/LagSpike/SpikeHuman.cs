@@ -26,6 +26,11 @@ namespace Game.Sandbox.LagSpike
 
         public static SpikeHuman Active { get; private set; }
 
+        /// <summary>Draws like for a person, but a bot plays. For measuring what the screen shows.</summary>
+        public bool Autopilot { get; set; }
+
+        public IReadOnlyDictionary<SpikePlayer, PlayerView> Views => views;
+
         /// <summary>A tap between two ticks must survive until the next tick, so presses add up within one.</summary>
         public SpikeInput NextInput(uint tick)
         {
@@ -97,7 +102,7 @@ namespace Game.Sandbox.LagSpike
         private void Show(SpikePlayer player)
         {
             PlayerState state = player.State;
-            state.Position = player.transform.position;
+            state.Position = player.DrawnPosition;
             if (shown == null)
             {
                 shown = simulation.AddPlayer(input, state.Position);
@@ -116,7 +121,7 @@ namespace Game.Sandbox.LagSpike
         private void Draw(SpikePlayer player)
         {
             PlayerState state = player.State;
-            state.Position = player.transform.position;
+            state.Position = player.DrawnPosition;
             if (!drawn.TryGetValue(player, out SimulatedPlayer copy))
             {
                 player.GetComponent<Renderer>().enabled = false;
