@@ -25,7 +25,7 @@ namespace Game.Presentation
         /// <summary>Off while the network runs the movement, because everyone must use the same numbers.</summary>
         public bool AllowTuning { get; set; } = true;
 
-        public bool MenuOpen { get; set; }
+        public bool MenuOpen { get; private set; }
 
         public void Resume()
         {
@@ -52,7 +52,8 @@ namespace Game.Presentation
 
             if (InputSystem.actions.FindAction("UI/Cancel").WasPressedThisFrame())
             {
-                CaptureMouse(MenuOpen);
+                MenuOpen = !MenuOpen;
+                CaptureMouse(!MenuOpen);
             }
         }
 
@@ -75,6 +76,14 @@ namespace Game.Presentation
         {
             int change = (more.wasPressedThisFrame ? 1 : 0) - (less.wasPressedThisFrame ? 1 : 0);
             return change == 0 ? value : Mathf.Clamp(Mathf.Round(value * 10f + change) / 10f, min, 3f);
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (focused && Player != null && enabled)
+            {
+                CaptureMouse(!MenuOpen);
+            }
         }
 
         private void OnDisable()

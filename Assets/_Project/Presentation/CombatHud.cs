@@ -146,10 +146,18 @@ namespace Game.Presentation
 
         private void DrawEmbers(SimulatedCreature creature, Vector2 size)
         {
-            Vector3 above = creature.DrawnPosition(PlayerSimulation.DrawBlend) + Vector3.up * (CreatureShape.Head.y + 1.5f);
-            Vector3 anchor = view.WorldToViewportPoint(above);
+            float blend = PlayerSimulation.DrawBlend;
+            Vector3 origin = creature.DrawnPosition(blend);
+            Vector3 head = origin + creature.DrawnRotation(blend) * CreatureShape.Head;
+            Vector3 anchor = view.WorldToViewportPoint(origin + Vector3.up * (CreatureShape.Head.y + 1.5f));
+            Vector3 crown = view.WorldToViewportPoint(head + Vector3.up * 1.5f);
+            if (crown.z > 0f)
+            {
+                anchor.y = Mathf.Max(anchor.y, crown.y);
+            }
+
             float x = Mathf.Clamp(anchor.x * size.x, 168f, size.x - 168f);
-            float y = Mathf.Clamp((1f - anchor.y) * size.y - 24f, 40f, size.y - 145f);
+            float y = anchor.z <= 0f ? 40f : Mathf.Clamp((1f - anchor.y) * size.y - 24f, 40f, size.y - 145f);
             Vector3 health = creature.Current.Embers / creatures.Tuning.EmberHealth;
             for (int i = 0; i < CreatureShape.Embers.Length; i++)
             {

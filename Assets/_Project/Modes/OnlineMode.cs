@@ -36,7 +36,6 @@ namespace Game.Modes
         private string password;
         private GUIStyle text;
 
-
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Install()
         {
@@ -271,13 +270,11 @@ namespace Game.Modes
 
         private void Update()
         {
-            bool menu = MenuIsOpen;
+            bool menu = session.MenuOpen;
             if (!menu)
             {
                 showOnline = false;
             }
-
-            session.MenuOpen = menu;
 
             // Typing an address must not move the player.
             InputActionMap controls = InputSystem.actions.FindActionMap("Player");
@@ -293,10 +290,6 @@ namespace Game.Modes
                 }
             }
         }
-
-        /// <summary>The autopilot leaves the mouse free without wanting the menu, which would switch its controls off.</summary>
-        private bool MenuIsOpen => !Application.isBatchMode && !HasArgument("-autoplay") && network.Phase != SessionPhase.Serving
-            && Application.isFocused && Cursor.lockState == CursorLockMode.None && session.Player != null;
 
         private static readonly Color Paper = new Color32(248, 240, 218, 255);
         private static readonly Color Gold = new Color32(237, 210, 158, 255);

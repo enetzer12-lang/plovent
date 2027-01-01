@@ -72,9 +72,9 @@ namespace Game.Presentation
         public static void Diamond(Vector2 centre, float radius, Color colour)
         {
             Matrix4x4 saved = GUI.matrix;
-            GUIUtility.RotateAroundPivot(45f, centre);
+            GUI.matrix *= Matrix4x4.TRS(centre, Quaternion.Euler(0f, 0f, 45f), Vector3.one);
             float half = radius * 0.7071f;
-            Fill(new Rect(centre.x - half, centre.y - half, half * 2f, half * 2f), colour);
+            Fill(new Rect(-half, -half, half * 2f, half * 2f), colour);
             GUI.matrix = saved;
         }
 
@@ -83,11 +83,11 @@ namespace Game.Presentation
             Matrix4x4 saved = GUI.matrix;
             for (int i = -1; i <= 1; i += 2)
             {
-                GUIUtility.RotateAroundPivot(i * 48f, tip);
+                GUI.matrix *= Matrix4x4.TRS(tip, Quaternion.Euler(0f, 0f, i * 48f), Vector3.one);
                 float length = size * 1.3f;
-                float x = side > 0f ? tip.x - length : tip.x;
-                Fill(new Rect(x - 1f, tip.y - 3f, length + 2f, 6f), Ink);
-                Fill(new Rect(x, tip.y - 1.5f, length, 3f), colour);
+                float x = side > 0f ? -length : 0f;
+                Fill(new Rect(x - 1f, -3f, length + 2f, 6f), Ink);
+                Fill(new Rect(x, -1.5f, length, 3f), colour);
                 GUI.matrix = saved;
             }
         }
