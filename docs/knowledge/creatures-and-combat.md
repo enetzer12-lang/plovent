@@ -11,6 +11,8 @@ paths: [Assets/_Project/Core/, Assets/_Project/Gameplay/, Assets/_Project/Networ
 
 **Try it:** open `Assets/_Project/Prototypes/Borgo/Borgo.unity` and press Play, or run `python tools/dev.py playtest --scene Assets/_Project/Prototypes/Borgo/Borgo.unity --play`. `F` strikes, or the west button on a gamepad. The left mouse button fires a dart, or the left trigger.
 
+**Reading the HUD.** [Player health](../screenshots/borgo-hud.png) stays at the bottom left during play, including at full health, with one tick per dart below it. Three bars above the active lanternback show its throat, back and tail health from left to right. A destroyed ember leaves an empty slot. The HUD prioritizes a grappled creature, then one near your aim. Edge chevrons warn of off-screen wind-ups.
+
 **The fight.** A lanternback carries three embers, and bursting all three kills it. A strike does 25 to 100 damage, depending on flying speed, and an ember has 100 health. Every attack has a wind-up in which the embers turn red, and a pause after it. That pause, and the 2.2 s after an ember bursts, are the openings. After the last creature dies, a new herd arrives.
 
 **Darts** are the second weapon, for range. One press fires one of 12, which hits at once for 6 damage, up to 60 m away. Only a strike that hits an ember refills them, and they refill completely. A full launcher does 72 damage, so it never bursts a fresh ember alone: the strike stays the main weapon. Darts do nothing to the body, and there is no aim help. A creature that hunts nobody turns on whoever hurts it with a dart.

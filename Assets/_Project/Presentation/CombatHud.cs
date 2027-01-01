@@ -4,27 +4,23 @@ using UnityEngine;
 
 namespace Game.Presentation
 {
-    /// <summary>Throwaway health bar, creature markers and messages for the combat prototype.</summary>
+    /// <summary>One opponent's embers, warnings from every attacker, and this player's health.</summary>
+    [DefaultExecutionOrder(110)]
     public sealed class CombatHud : MonoBehaviour
     {
-        private const float MessageTime = 2.5f;
-        private const float EdgeMargin = 70f;
-        private const float TopMargin = 90f;
-
-        /// <summary>Keeps markers off the list of controls in the top left corner.</summary>
-        private const float ControlsHeight = 360f;
-
         [SerializeField] private PrototypeSession session;
         [SerializeField] private CreatureSimulation creatures;
 
-        private static readonly Color Ember = new(0.3f, 0.9f, 1f);
-        private static readonly Color Alarm = new(1f, 0.3f, 0.3f);
+        private Camera view;
+        private float recentHealth;
+        private float hitUntil;
+        private float noticeUntil;
+        private string noticeText;
+        private GUIStyle notice;
+        private Texture2D vignette;
 
-        private GUIStyle label;
-        private GUIStyle title;
-        private string message;
-        private float messageUntil;
-        private float hurtUntil;
+        public bool ShowingHealth => isActiveAndEnabled && view != null && !session.MenuOpen;
+        public SimulatedCreature Target { get; private set; }
 
         private void OnEnable()
         {
@@ -34,137 +30,220 @@ namespace Game.Presentation
         private void OnDisable()
         {
             creatures.Happened -= Note;
+            Target = null;
+            recentHealth = hitUntil = noticeUntil = 0f;
+        }
+
+        private void OnDestroy()
+        {
+            if (vignette != null)
+            {
+                Destroy(vignette);
+            }
         }
 
         private void Note(CombatEvent happened)
         {
-            switch (happened.Kind)
-            {
-                case CombatEventKind.EmberHit when happened.Player == session.Player:
-                    Say($"{happened.Amount:0} damage");
-                    break;
-                case CombatEventKind.EmberBurst when happened.Player == session.Player:
-                    Say(happened.Ember switch
-                    {
-                        CreatureShape.ThroatEmber => "Throat burst! No more bolts",
-                        CreatureShape.BackEmber => "Back burst! No more pulse",
-                        _ => "Tail burst! Safe from behind",
-                    });
-                    break;
-                case CombatEventKind.OutOfDarts when happened.Player == session.Player:
-                    Say("Out of darts! Strike an ember to refill");
-                    break;
-                case CombatEventKind.CreatureDied:
-                    Say(creatures.AliveCount == 0 ? "The valley is quiet. For now." : $"Lanternback down. {creatures.AliveCount} left.");
-                    break;
-                case CombatEventKind.PlayerHurt when happened.Player == session.Player:
-                    hurtUntil = Time.time + 0.5f;
-                    break;
-                case CombatEventKind.PlayerKnockedOut when happened.Player == session.Player:
-                    hurtUntil = Time.time + 1f;
-                    Say("Knocked out");
-                    break;
-                case CombatEventKind.HerdArrived:
-                    Say("A new herd walks in");
-                    break;
-            }
-        }
-
-        private void Say(string text)
-        {
-            message = text;
-            messageUntil = Time.time + MessageTime;
-        }
-
-        private void OnGUI()
-        {
-            if (session.Player == null || Event.current.type != EventType.Repaint)
+            if (happened.Player != session.Player)
             {
                 return;
             }
 
-            float scale = Screen.height / 1080f;
-            float width = Screen.width / scale;
-            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-            label ??= new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            title ??= new GUIStyle(label) { fontSize = 40 };
-
-            if (Time.time < hurtUntil)
+            if (happened.Kind == CombatEventKind.PlayerHurt)
             {
-                Fill(new Rect(0f, 0f, width, 1080f), new Color(0.8f, 0f, 0f, 0.35f * Mathf.Clamp01((hurtUntil - Time.time) * 2f)));
+                hitUntil = Time.time + 0.45f;
+            }
+            else if (happened.Kind == CombatEventKind.PlayerKnockedOut)
+            {
+                hitUntil = Time.time + 0.7f;
+                Say("Knocked out");
+            }
+            else if (happened.Kind == CombatEventKind.OutOfDarts)
+            {
+                Say("Out of darts. Strike an ember to refill.");
+            }
+        }
+
+        private void Say(string words)
+        {
+            noticeText = words;
+            noticeUntil = Time.time + 1.5f;
+        }
+
+        private float Health => 1f - Mathf.Clamp01(session.Player.Current.Damage / creatures.Tuning.PlayerHealth);
+
+        private void LateUpdate()
+        {
+            if (session.Player == null)
+            {
+                return;
             }
 
-            foreach (SimulatedCreature creature in creatures.Creatures)
+            view ??= session.ViewCamera.GetComponent<Camera>();
+            SimulatedCreature best = null;
+            float bestScore = float.NegativeInfinity;
+            PlayerState player = session.Player.Current;
+            for (int i = 0; i < creatures.Creatures.Count; i++)
             {
-                if (creature.Current.Alive)
+                SimulatedCreature creature = creatures.Creatures[i];
+                CreatureState state = creature.Current;
+                bool held = CreatureCombat.HoldsOn(player, creature.Id);
+                if (!state.Alive || (!held && creature.Prey != session.Player))
                 {
-                    DrawMarker(creature, scale, width);
+                    continue;
+                }
+
+                if (!held && !CreatureCombat.CanReach(state, player, session.Simulation.Tuning, session.Simulation.World))
+                {
+                    continue;
+                }
+
+                Vector3 centre = state.ToWorld(CreatureShape.BodyCentre);
+                Vector3 screen = view.WorldToViewportPoint(centre);
+                if (screen.z <= 0f || screen.x < 0f || screen.x > 1f || screen.y < 0f || screen.y > 1f)
+                {
+                    continue;
+                }
+
+                // Prefer a grappled creature, then aim. A small bias prevents flicker when two cross.
+                float score = Vector3.Dot(view.transform.forward, (centre - view.transform.position).normalized)
+                    + (held ? 2f : 0f) + (creature == Target ? 0.035f : 0f);
+                if (score > bestScore)
+                {
+                    best = creature;
+                    bestScore = score;
                 }
             }
 
-            float health = 1f - Mathf.Clamp01(session.Player.Current.Damage / creatures.Tuning.PlayerHealth);
-            var bar = new Rect(width * 0.5f - 180f, 1004f, 360f, 16f);
-            Fill(new Rect(bar.x - 3f, bar.y - 3f, bar.width + 6f, bar.height + 6f), new Color(0f, 0f, 0f, 0.6f));
-            Fill(new Rect(bar.x, bar.y, bar.width * health, bar.height), health > 0.4f ? Color.white : Alarm);
-            Text(new Rect(width * 0.5f - 400f, 1026f, 800f, 36f), $"F  strike the glowing embers     Left mouse  shoot     {creatures.AliveCount} left", label, Color.white);
+            Target = best;
+            recentHealth = Mathf.Max(Health, Mathf.MoveTowards(recentHealth, Health, Time.deltaTime * 0.58f));
+        }
+
+        private void OnGUI()
+        {
+            if (!ShowingHealth || Event.current.type != EventType.Repaint)
+            {
+                return;
+            }
+
+            float scale = HudInk.Scale;
+            Vector2 size = new Vector2(Screen.width, Screen.height) / scale;
+            Matrix4x4 saved = GUI.matrix;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+            DrawHealth(size);
+            for (int i = 0; i < creatures.Creatures.Count; i++)
+            {
+                SimulatedCreature creature = creatures.Creatures[i];
+                if (creature.Current.Alive && creature.Prey == session.Player
+                    && CreatureMotor.IsWindingUp(creature.Current, creatures.Tuning))
+                {
+                    DrawWarning(creature, size);
+                }
+            }
+
+            if (Target != null && Target.Current.Alive)
+            {
+                DrawEmbers(Target, size);
+            }
+
+            GUI.matrix = saved;
+        }
+
+        private void DrawEmbers(SimulatedCreature creature, Vector2 size)
+        {
+            float blend = creatures.DrawBlend;
+            Vector3 origin = creature.DrawnPosition(blend);
+            Vector3 head = origin + creature.DrawnRotation(blend) * CreatureShape.Head;
+            Vector3 anchor = view.WorldToViewportPoint(origin + Vector3.up * (CreatureShape.Head.y + 1.5f));
+            Vector3 crown = view.WorldToViewportPoint(head + Vector3.up * 1.5f);
+            if (crown.z > 0f)
+            {
+                anchor.y = Mathf.Max(anchor.y, crown.y);
+            }
+
+            float x = Mathf.Clamp(anchor.x * size.x, 168f, size.x - 168f);
+            float y = anchor.z <= 0f ? 40f : Mathf.Clamp((1f - anchor.y) * size.y - 24f, 40f, size.y - 145f);
+            Vector3 health = creature.Current.Embers / creatures.Tuning.EmberHealth;
+            for (int i = 0; i < CreatureShape.Embers.Length; i++)
+            {
+                // Keep an empty track for a broken ember so the other two never change slots.
+                HudInk.Bar(new Rect(x + (i - 1) * 96f - 42f, y, 84f, 9f), Mathf.Clamp01(health[i]), HudInk.Ice);
+            }
+        }
+
+        private void DrawWarning(SimulatedCreature creature, Vector2 size)
+        {
+            Vector3 centre = creature.DrawnPosition(creatures.DrawBlend) + CreatureShape.BodyCentre;
+            Vector3 p = view.WorldToViewportPoint(centre);
+            if (p.z > 0f && p.x >= 0f && p.x <= 1f && p.y >= 0f && p.y <= 1f)
+            {
+                // The creature itself glows during wind-up.
+                return;
+            }
+
+            float side = Vector3.Dot(centre - view.transform.position, view.transform.right) < 0f ? -1f : 1f;
+            float y = p.z < 0f ? size.y * 0.5f : Mathf.Clamp((1f - p.y) * size.y, 80f, size.y - 155f);
+            float x = side > 0f ? size.x - 48f : 48f;
+            HudInk.Chevron(new Vector2(x, y), side, 32f, HudInk.Alarm);
+            HudInk.Chevron(new Vector2(x - side * 14f, y), side, 21f, HudInk.Ivory);
+        }
+
+        /// <summary>One tick for each dart, under the health bar. Used ones stay as empty slots.</summary>
+        private void DrawDarts(Vector2 start)
+        {
             int darts = creatures.Tuning.Darts;
             for (int i = 0; i < darts; i++)
             {
-                Color color = i < darts - session.Player.Current.DartsUsed ? Color.white : new Color(0f, 0f, 0f, 0.5f);
-                Fill(new Rect(width * 0.5f + (i - darts * 0.5f) * 14f + 3f, 980f, 8f, 14f), color);
-            }
-
-            if (Time.time < messageUntil)
-            {
-                Text(new Rect(width * 0.5f - 500f, 190f, 1000f, 60f), message, title, Color.white);
+                bool left = i < darts - session.Player.Current.DartsUsed;
+                HudInk.Bar(new Rect(start.x + i * 22f, start.y, 14f, 6f), left ? 1f : 0f, HudInk.Ivory);
             }
         }
 
-        /// <summary>Distance and embers left above a creature, or at the edge of the screen towards it.</summary>
-        private void DrawMarker(SimulatedCreature creature, float scale, float width)
+        private void DrawHealth(Vector2 size)
         {
-            Camera view = session.ViewCamera.GetComponent<Camera>();
-            Vector3 above = creature.DrawnPosition(creatures.DrawBlend) + Vector3.up * (CreatureShape.Head.y + 3f);
-            Vector3 screen = view.WorldToScreenPoint(above) / scale;
-            var point = new Vector2(screen.x, 1080f - screen.y);
-            if (screen.z < 0f)
+            float flash = Mathf.Clamp01((hitUntil - Time.time) * 2.2f);
+            bool critical = Health <= 0.3f;
+            if (flash > 0f || critical)
             {
-                // Behind the camera the projection is mirrored, so push the point out at the matching edge.
-                point = new Vector2(width - point.x < width * 0.5f ? 0f : width, 540f);
+                vignette ??= MakeVignette();
+                Color saved = GUI.color;
+                GUI.color = new Color(0.64f, 0.1f, 0.06f, Mathf.Max(flash * 0.82f, critical ? 0.38f : 0f));
+                GUI.DrawTexture(new Rect(Vector2.zero, size), vignette);
+                GUI.color = saved;
             }
 
-            point.x = Mathf.Clamp(point.x, EdgeMargin, width - EdgeMargin);
-            point.y = Mathf.Clamp(point.y, point.x < 560f ? ControlsHeight : TopMargin, 1080f - 140f);
-            bool hunting = creature.Prey == session.Player;
-            float distance = Vector3.Distance(creature.Current.Position, session.Player.Current.Position);
-            if (hunting && CreatureMotor.IsWindingUp(creature.Current, creatures.Tuning))
+            Color fill = critical ? HudInk.Alarm : HudInk.Ivory;
+            var centre = new Vector2(88f, size.y - 80f);
+            HudInk.Bar(new Rect(108f, centre.y - 8f, 260f, 16f), Health, fill, recentHealth);
+            HudInk.Diamond(centre, 32f, fill);
+            HudInk.Diamond(centre, 29f, new Color32(15, 32, 38, 255));
+            HudInk.Diamond(centre, 13f, fill);
+            DrawDarts(new Vector2(108f, centre.y + 20f));
+            if (Time.time < noticeUntil)
             {
-                // Also shown at the edge of the screen, for attacks from outside the view.
-                Text(new Rect(point.x - 60f, point.y - 84f, 120f, 50f), "!", title, Alarm);
-            }
-
-            Text(new Rect(point.x - 60f, point.y - 42f, 120f, 30f), $"{distance:0} m", label, hunting ? Alarm : Color.white);
-            for (int i = 0; i < creature.Current.EmbersLeft; i++)
-            {
-                float x = point.x + (i - (creature.Current.EmbersLeft - 1) * 0.5f) * 16f;
-                Fill(new Rect(x - 5f, point.y - 12f, 10f, 10f), hunting ? Alarm : Ember);
+                notice ??= new GUIStyle(GUI.skin.label) { fontSize = 30, alignment = TextAnchor.MiddleCenter };
+                var area = new Rect(size.x * 0.5f - 300f, size.y * 0.74f, 600f, 56f);
+                HudInk.Fill(area, HudInk.Ink);
+                GUI.Label(area, noticeText, notice);
             }
         }
 
-        private static void Fill(Rect area, Color color)
+        private static Texture2D MakeVignette()
         {
-            GUI.color = color;
-            GUI.DrawTexture(area, Texture2D.whiteTexture);
-            GUI.color = Color.white;
-        }
+            const int size = 64;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Vector2 offset = new Vector2(x, y) * (2f / (size - 1)) - Vector2.one;
+                    float alpha = Mathf.SmoothStep(0f, 1f, (offset.sqrMagnitude - 0.43f) * 0.85f);
+                    texture.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
 
-        private static void Text(Rect area, string text, GUIStyle style, Color color)
-        {
-            GUI.color = new Color(0f, 0f, 0f, 0.8f);
-            GUI.Label(new Rect(area.x + 2f, area.y + 2f, area.width, area.height), text, style);
-            GUI.color = color;
-            GUI.Label(area, text, style);
-            GUI.color = Color.white;
+            texture.Apply(false, true);
+            return texture;
         }
     }
 }

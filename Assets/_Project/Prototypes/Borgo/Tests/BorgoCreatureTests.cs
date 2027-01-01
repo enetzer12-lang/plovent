@@ -355,6 +355,63 @@ namespace Game.Sandbox.Borgo.Tests
             Assert.That(creature.Current.Stride, Is.GreaterThan(stride), "It should walk again.");
         }
 
+        [UnityTest]
+        public IEnumerator CombatHud_ShowsTheServersCreaturesToo()
+        {
+            var hud = Object.FindAnyObjectByType<CombatHud>();
+            var camera = Object.FindAnyObjectByType<FollowCamera>();
+            camera.enabled = false;
+            CreatureState hunter = creatures.Creatures[0].Current;
+
+            // Creatures from a server have no brain here. The server says whom they hunt.
+            Object.FindAnyObjectByType<OnlineMode>().enabled = false;
+            creatures.enabled = false;
+            creatures.BeginShowing();
+            creatures.Show(new[] { hunter }, new[] { hunter }, new[] { player }, new EmberBolt[0], 0f);
+            creatures.Pose(new[] { hunter });
+            Vector3 spot = hunter.ToWorld(new Vector3(0f, 0.1f, 20f));
+            players.Place(player, spot);
+            camera.transform.position = spot + Vector3.up * 2f;
+            camera.transform.LookAt(hunter.ToWorld(CreatureShape.BodyCentre));
+            yield return null;
+            yield return null;
+            Assert.That(hud.Target, Is.SameAs(creatures.Creatures[0]));
+
+            creatures.Show(new[] { hunter }, new[] { hunter }, new SimulatedPlayer[] { null }, new EmberBolt[0], 0f);
+            yield return null;
+            Assert.That(hud.Target, Is.Null, "It hunts somebody else.");
+        }
+
+        [UnityTest]
+        public IEnumerator CombatHudKeepsPlayerHealthVisibleAfterTheFight()
+        {
+            var hud = Object.FindAnyObjectByType<CombatHud>();
+            var camera = Object.FindAnyObjectByType<FollowCamera>();
+            camera.enabled = false;
+            SimulatedCreature target = creatures.Creatures[0];
+            Vector3 spot = target.Current.ToWorld(new Vector3(0f, 0.1f, 20f));
+            players.Place(player, spot);
+            camera.transform.position = spot + Vector3.up * 2f;
+            camera.transform.LookAt(target.Current.ToWorld(CreatureShape.BodyCentre));
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            yield return null;
+
+            Assert.That(hud.Target, Is.SameAs(target));
+            Assert.That(hud.ShowingHealth, Is.True);
+            camera.transform.Rotate(0f, 180f, 0f, Space.World);
+            yield return null;
+            yield return null;
+            Assert.That(hud.Target, Is.Null, "An off-screen attacker must not have floating health bars.");
+            Assert.That(hud.ShowingHealth, Is.True);
+
+            players.Place(player, new Vector3(0f, 250f, 0f));
+            yield return new WaitForSeconds(0.7f);
+            Assert.That(hud.Target, Is.Null);
+            Assert.That(player.Current.Damage, Is.Zero);
+            Assert.That(hud.ShowingHealth, Is.True, "Full health stays visible outside combat.");
+        }
+
         private sealed class ScriptedCommands : ICommandSource
         {
             public PlayerCommand Next;

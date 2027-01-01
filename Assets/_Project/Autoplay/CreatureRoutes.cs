@@ -4,7 +4,9 @@ using System.Collections.Generic;
 using System.Linq;
 using Game.Core;
 using Game.Gameplay;
+using Game.Presentation;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Game.Autoplay
 {
@@ -34,6 +36,19 @@ namespace Game.Autoplay
             yield return ("charge", Charge);
             yield return ("reckless", Reckless);
             yield return ("hunt", Hunt);
+            yield return ("controls", Controls);
+        }
+
+        private static IEnumerator Controls(AutoplayDriver driver)
+        {
+            var session = UnityEngine.Object.FindAnyObjectByType<PrototypeSession>();
+            yield return driver.Begin("controls", session.SpawnPoint);
+            yield return driver.Tap(Key.Escape);
+            driver.Check("Esc opens controls", session.MenuOpen ? 1f : 0f, 1f, 1f, "");
+            yield return driver.Screenshot("menu");
+            yield return driver.Tap(Key.Escape);
+            driver.Check("Esc returns to play", session.MenuOpen ? 1f : 0f, 0f, 0f, "");
+            yield return driver.Screenshot("resumed");
         }
 
         private void Count(CombatEvent happened)

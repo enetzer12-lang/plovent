@@ -4,6 +4,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+### Changed
+
+- The controls moved to the Esc menu, and so did playing online.
+- Your health stays in the lower left, with your darts below it. Three small bars show how much each ember of your opponent has left, and arrows warn of attacks from outside the screen.
+
 ## [0.3.0] - 2027-01-01
 
 Now there is something to fight, alone or with up to 7 others.

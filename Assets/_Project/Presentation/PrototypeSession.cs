@@ -25,8 +25,13 @@ namespace Game.Presentation
         /// <summary>Off while the network runs the movement, because everyone must use the same numbers.</summary>
         public bool AllowTuning { get; set; } = true;
 
-        /// <summary>While the pointer is over a menu, a click belongs to the menu and does not capture the mouse.</summary>
-        public bool PointerOverMenu { get; set; }
+        public bool MenuOpen { get; private set; }
+
+        public void Resume()
+        {
+            MenuOpen = false;
+            CaptureMouse(true);
+        }
 
         private void Start()
         {
@@ -34,24 +39,21 @@ namespace Game.Presentation
             input.Bind(simulation, Player, followCamera.transform);
             view.Bind(Player, simulation);
             followCamera.Bind(simulation, Player, input);
-            hud.Bind(simulation, Player, input);
+            hud.Bind(this);
             CaptureMouse(true);
         }
 
         private void Update()
         {
-            if (AllowTuning)
+            if (AllowTuning && !MenuOpen)
             {
                 Tune();
             }
 
             if (InputSystem.actions.FindAction("UI/Cancel").WasPressedThisFrame())
             {
-                CaptureMouse(false);
-            }
-            else if (InputSystem.actions.FindAction("UI/Click").WasPressedThisFrame() && !PointerOverMenu)
-            {
-                CaptureMouse(true);
+                MenuOpen = !MenuOpen;
+                CaptureMouse(!MenuOpen);
             }
         }
 
@@ -74,6 +76,14 @@ namespace Game.Presentation
         {
             int change = (more.wasPressedThisFrame ? 1 : 0) - (less.wasPressedThisFrame ? 1 : 0);
             return change == 0 ? value : Mathf.Clamp(Mathf.Round(value * 10f + change) / 10f, min, 3f);
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (focused && Player != null && enabled)
+            {
+                CaptureMouse(!MenuOpen);
+            }
         }
 
         private void OnDisable()
