@@ -32,5 +32,6 @@
 
 ## Sessions (newest first)
 
+- [Session 2027-01-01 11:30 en automatic-session-start](sessions/2027-01-01-1130-en-automatic-session-start.md) (done, 2027-01-01): Every new agent session starts with the session-start protocol, without anyone asking for it `session`
 - [Session 2026-12-31 23:52 en fresh-clone-clean](sessions/2026-12-31-2352-en-fresh-clone-clean.md) (done, 2027-01-01): Keep a fresh clone clean after Unity's first import, and prove the GitHub workflow with this pull request `session`
 - [Session 2026-12-31 en foundation](sessions/2026-12-31-2111-en-foundation.md) (done, 2026-12-31): Built the local foundation, Unity project, tooling and docs (phases 1 to 4). `session foundation`

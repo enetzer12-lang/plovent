@@ -93,13 +93,17 @@ python tools/dev.py setup --developer lm
 
 ## 6. Make your first pull request
 
-Start your agent in the `plovent` folder and paste this:
+Start your agent in the `plovent` folder. A small script then shows it the state of the project at the start of every session, but only after you allow it once:
+
+- **Claude Code** asks whether you trust the folder. Accept.
+- **Codex** skips the script until you run `/hooks` and trust it. Until then, `AGENTS.md` tells Codex to run the same command itself.
+
+Then paste this:
 
 ```text
 I'm "lm", a new developer on this project. This is my first session.
 
-Read AGENTS.md, then use the session-start skill. Explain in plain language what state the
-project is in and what the main rules are.
+Explain in plain language what state the project is in and what the main rules are.
 
 Then help me make a small first pull request, so I learn the workflow: add one line that I
 choose to Assets/_Project/Sandbox/lm/README.md. Use the repository's skills for starting the
