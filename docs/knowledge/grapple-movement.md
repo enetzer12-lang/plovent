@@ -9,9 +9,9 @@ paths: [Assets/_Project/Core/, Assets/_Project/Gameplay/, Assets/_Project/Presen
 
 # How grapple movement works
 
-**Try it:** open `Assets/_Project/Sandbox/en/GrapplePrototype.unity` and press Play. The controls are on screen.
+**Try it:** open `Assets/_Project/Prototypes/Grapple/GrapplePrototype.unity` and press Play, or run `python tools/dev.py playtest --play`. The controls are on screen.
 
-**Tune it:** every number that shapes the feel is in `MovementTuning`, on the scene's "Prototype session" object. The scene stores its own values, so editing the defaults in `Core/MovementTuning.cs` does not change it. Keep both in step, because the tests use the defaults. Changes made in Play mode are lost when you stop.
+**Tune it:** every number that shapes the feel is in `MovementTuning`, on the scene's "Prototype session" object. The scene stores its own values, so editing the defaults in `Core/MovementTuning.cs` does not change it. Keep both in step, because the tests use the defaults and `autoplay` uses the scene. Changes made in Play mode are lost when you stop.
 
 | Part | Job |
 |---|---|
@@ -28,7 +28,7 @@ paths: [Assets/_Project/Core/, Assets/_Project/Gameplay/, Assets/_Project/Presen
 - **Find the right feel while playing:** `[` and `]` change `SteerStrength` (on a line), `-` and `=` change `MoveResponse` (ground, and air without a line), and the HUD shows both. They are not saved; write the values into `MovementTuning`.
 - **Opposite keys overlap when a player alternates them quickly.** The input action then reports nothing, which felt like a stall. `OpposingKeys` lets the newest key win.
 - **The camera trails only along the view direction.** Trailing sideways threw the player across the screen at every change of direction. For the same reason the body leans around its middle, not its feet.
-- **The body faces the input on the ground,** not the velocity. Otherwise it starts turning only after the speed has reversed.
+- **The body faces the input,** not the velocity, or it would turn only after the movement has. Without input it faces the flight direction.
 - **No Rigidbody.** The motor moves the body itself, because steps must be repeatable for tests and later for multiplayer.
 - **Sweeps ignore anything they start inside.** Tiny gaps to a wall wear away over thousands of steps until the body overlaps it, and then it passes straight through. `PushOut` restores the gap before every move. A PlayMode test with random input guards this.
 - **Air steering must not beat running.** If `AirControlSpeed` is above `RunSpeed`, hopping is faster than running.

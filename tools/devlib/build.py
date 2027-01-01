@@ -14,6 +14,7 @@ PLATFORM = "Windows64"
 MANIFEST = "build-manifest.json"
 READY_MARKER = "[SmokeTest] first scene ready"  # Game.Core.SmokeTest.ReadyMarker
 SMOKE_TIMEOUT = 90
+AUTOPLAY_ASSEMBLY = "Game.Autoplay.dll"
 # Unity writes these next to the game for debugging and says not to ship them.
 NOT_SHIPPED = ("_BurstDebugInformation_DoNotShip", "_BackUpThisFolder_ButDontShipItWithYourGame")
 
@@ -80,6 +81,60 @@ def smoke_test(executable):
     print("PASS  Smoke test: the first scene loaded and the game exited cleanly.")
 
 
+def require_no_autoplay(output):
+    """The autopilot belongs in playtest builds only."""
+    if any(output.rglob(AUTOPLAY_ASSEMBLY)):
+        raise DevError(f"{AUTOPLAY_ASSEMBLY} ended up in this build. Check the define constraint in Game.Autoplay.asmdef.")
+
+
+def package(profile, version, output, scene=None, smoke=True):
+    """Build into a folder, check the result and write its manifest. Returns the executable."""
+    unity.find_editor()
+    unity.require_closed_project()
+    sha = rev("HEAD")
+    dirty = bool(dirty_files())
+    if dirty:
+        print("WARN  The tree has uncommitted changes, so this build does not match its commit exactly.")
+
+    prepare_output(output)
+    arguments = ["-quit", "-buildTarget", "Win64", "-executeMethod", "Game.Editor.BuildCommand.Run",
+                 "-gameBuildProfile", profile, "-gameBuildOutput", output]
+    if scene:
+        arguments += ["-gameBuildScene", scene]
+    code, log = unity.batch(f"build-{profile}", arguments)
+    executable = output / f"{unity.project_setting('productName')}.exe"
+    if code != 0 or not executable.exists():
+        for line in unity.log_errors(log):
+            print(f"  {line}")
+        raise DevError(f"The build failed with exit code {code}. Full log: {log}")
+
+    for folder in output.iterdir():
+        if folder.is_dir() and folder.name.endswith(NOT_SHIPPED):
+            shutil.rmtree(folder)
+    if profile != "playtest":
+        require_no_autoplay(output)
+    if smoke:
+        smoke_test(executable)
+    count = write_manifest(output, {
+        "product": unity.project_setting("productName"),
+        "version": version,
+        "commit": sha,
+        "uncommittedChanges": dirty,
+        "unityVersion": unity.pinned_version(),
+        "platform": PLATFORM,
+        "profile": profile,
+        "scene": scene,
+        "builtAtUtc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "smokeTest": "passed" if smoke else "skipped",
+    })
+    (output / ".building").unlink()
+    if not dirty and dirty_files():
+        print("WARN  Unity changed project files while building. Review them, and commit them if they belong:\n  "
+              + "\n  ".join(dirty_files()[:20]))
+    print(f"PASS  {output.relative_to(ROOT).as_posix()} ({count} files, {MANIFEST} written)")
+    return executable
+
+
 def run(profile, smoke=True):
     if sys.platform != "win32":
         raise DevError("Only Windows 64-bit builds on Windows are set up. See docs/guides/packaging.md.")
@@ -93,40 +148,5 @@ def run(profile, smoke=True):
         require_release_commit(version)
     else:
         version += "-dev"
-    dirty = bool(dirty_files())
-    if dirty:
-        print("WARN  The tree has uncommitted changes, so this build does not match its commit exactly.")
-
-    output = ROOT / "Builds" / PLATFORM / f"{version}-{sha[:7]}"
-    prepare_output(output)
-    code, log = unity.batch(f"build-{profile}", ["-quit", "-buildTarget", "Win64",
-                                                 "-executeMethod", "Game.Editor.BuildCommand.Run",
-                                                 "-gameBuildProfile", profile, "-gameBuildOutput", output])
-    executable = output / f"{unity.project_setting('productName')}.exe"
-    if code != 0 or not executable.exists():
-        for line in unity.log_errors(log):
-            print(f"  {line}")
-        raise DevError(f"The build failed with exit code {code}. Full log: {log}")
-
-    for folder in output.iterdir():
-        if folder.is_dir() and folder.name.endswith(NOT_SHIPPED):
-            shutil.rmtree(folder)
-    if smoke:
-        smoke_test(executable)
-    count = write_manifest(output, {
-        "product": unity.project_setting("productName"),
-        "version": version,
-        "commit": sha,
-        "uncommittedChanges": dirty,
-        "unityVersion": unity.pinned_version(),
-        "platform": PLATFORM,
-        "profile": profile,
-        "builtAtUtc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "smokeTest": "passed" if smoke else "skipped",
-    })
-    (output / ".building").unlink()
-    if not dirty and dirty_files():
-        print("WARN  Unity changed project files while building. Review them, and commit them if they belong:\n  "
-              + "\n  ".join(dirty_files()[:20]))
-    print(f"PASS  {output.relative_to(ROOT).as_posix()} ({count} files, {MANIFEST} written)")
+    package(profile, version, ROOT / "Builds" / PLATFORM / f"{version}-{sha[:7]}", smoke=smoke)
     return 0

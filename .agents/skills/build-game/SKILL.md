@@ -1,6 +1,6 @@
 ---
 name: build-game
-description: Produce a packaged Windows build of the game, for playtesting or release.
+description: Produce a packaged Windows build of the whole game, for debugging or release. For a prototype, use change-gameplay.
 ---
 
 # Build the game

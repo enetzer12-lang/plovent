@@ -14,11 +14,13 @@ python tools/dev.py build                      # development build
 python tools/dev.py build --profile release    # release build
 ```
 
+To try a prototype scene that does not ship, use `playtest` instead: [playtesting guide](playtesting.md).
+
 Close the project in Unity first. Output goes to `Builds/Windows64/<version>-<shortsha>/`, which Git ignores. Never commit a build.
 
 | | Development | Release |
 |---|---|---|
-| Use | Playtests and debugging | Giving the game to others |
+| Use | Checking the packaged game, and debugging | Giving the game to others |
 | Version | `0.1.0-dev` | `0.1.0` |
 | Uncommitted changes | Allowed, recorded in the manifest | Refused |
 | Commit | Any | On `main`, with the tag `v<version>` |

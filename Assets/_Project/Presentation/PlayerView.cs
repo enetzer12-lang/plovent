@@ -45,9 +45,8 @@ namespace Game.Presentation
 
         private void Turn(in PlayerState state)
         {
-            // On the ground, face the input at once instead of waiting for the speed to follow.
-            bool steered = state.Grounded && state.MoveInput.sqrMagnitude > 0.01f;
-            Vector3 heading = steered
+            // Face the input at once, instead of waiting for the movement to follow it.
+            Vector3 heading = state.MoveInput.sqrMagnitude > 0.01f
                 ? state.MoveInput.normalized
                 : Vector3.ProjectOnPlane(state.Velocity, Vector3.up);
             if (heading.magnitude < 0.5f)

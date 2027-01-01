@@ -53,6 +53,12 @@ namespace Game.Gameplay
             return player;
         }
 
+        /// <summary>Puts a player somewhere else, standing still and with no lines attached.</summary>
+        public void Place(SimulatedPlayer player, Vector3 position)
+        {
+            player.Previous = player.Current = PlayerState.At(position);
+        }
+
         private void FixedUpdate()
         {
             foreach (SimulatedPlayer player in players)
@@ -65,10 +71,14 @@ namespace Game.Gameplay
         {
             PlayerCommand command = player.Source.NextCommand();
             PlayerState next = PlayerMotor.Step(player.Current, command, tuning, World, deltaTime);
-            bool respawn = command.Respawn || next.Position.y < killHeight;
+            if (command.Respawn || next.Position.y < killHeight)
+            {
+                Place(player, player.SpawnPoint);
+                return;
+            }
 
-            player.Previous = respawn ? PlayerState.At(player.SpawnPoint) : player.Current;
-            player.Current = respawn ? player.Previous : next;
+            player.Previous = player.Current;
+            player.Current = next;
         }
     }
 }

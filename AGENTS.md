@@ -16,6 +16,8 @@ Run from the repository root. On macOS or Linux, use `python3`.
 | `python tools/dev.py check` | Run the fast policy checks |
 | `python tools/dev.py verify` | Compile and run the Unity tests (`--publish` posts the merge status) |
 | `python tools/dev.py build` | Package the game and smoke-test it |
+| `python tools/dev.py playtest` | Make a playable build of the current prototype |
+| `python tools/dev.py autoplay` | Play set routes automatically and check the measurements |
 | `python tools/dev.py index` | Regenerate `docs/INDEX.md` |
 | `python tools/dev.py sync-skills` | Copy `.agents/skills` to `.claude/skills` |
 | `python tools/dev.py session wrapup` | End every session that changed files |
@@ -32,6 +34,7 @@ Use the matching skill instead of improvising. Edit only `.agents/skills/`; `.cl
 - `session-wrapup`: before ending a session that changed files
 - `open-pr`: to open, update or merge a pull request
 - `resolve-unity-conflict`: for conflicts in scenes, prefabs, assets or `.meta` files
+- `change-gameplay`: to change how the game plays or feels
 - `build-game`: to produce a packaged build
 - `record-decision`: when a project decision is made or changed
 

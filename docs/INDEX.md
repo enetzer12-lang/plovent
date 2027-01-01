@@ -12,6 +12,7 @@
 - [Merging guide](guides/merging.md) (current, 2026-12-31): The two required checks, what they do and do not prove, and GitHub plan limits. `github checks merging`
 - [Onboarding](guides/onboarding.md) (current, 2026-12-31): From a blank Windows computer to a first merged pull request. `setup onboarding`
 - [Packaging guide](guides/packaging.md) (current, 2026-12-31): How to make development and release builds, and how this moves to CI later. `build release`
+- [Playtesting guide](guides/playtesting.md) (current, 2027-01-01): How to play while agents change the code, and how agents measure their own changes. `playtest autoplay testing workflow`
 - [Troubleshooting](guides/troubleshooting.md) (current, 2026-12-31): Symptoms, causes and fixes for common problems. `help errors`
 - [Unity guide](guides/unity.md) (current, 2026-12-31): Editor version, assets, scenes, LFS file types, and connecting agents to Unity. `unity assets lfs agents`
 
@@ -35,6 +36,7 @@
 
 - [Session 2027-01-01 11:46 en graphics](sessions/2027-01-01-1146-en-graphics.md) (done, 2027-01-01): Play as an animated courier on the rooftops of a rustic Italian market square. `session`
 - [Session 2027-01-01 11:30 en automatic-session-start](sessions/2027-01-01-1130-en-automatic-session-start.md) (done, 2027-01-01): Every new agent session starts with the session-start protocol, without anyone asking for it `session`
+- [Session 2027-01-01 10:58 en playtest-tools](sessions/2027-01-01-1058-en-playtest-tools.md) (done, 2027-01-01): Add repeatable playtest and autoplay commands, so people can play while agents work and agents can measure changes `session`
 - [Session 2027-01-01 10:28 en grapple-prototype](sessions/2027-01-01-1028-en-grapple-prototype.md) (done, 2027-01-01): Prototype single-player grapple movement in a grey-box scene: run, jump, two grapple lines and swinging `session`
 - [Session 2026-12-31 23:52 en fresh-clone-clean](sessions/2026-12-31-2352-en-fresh-clone-clean.md) (done, 2027-01-01): Keep a fresh clone clean after Unity's first import, and prove the GitHub workflow with this pull request `session`
 - [Session 2026-12-31 en foundation](sessions/2026-12-31-2111-en-foundation.md) (done, 2026-12-31): Built the local foundation, Unity project, tooling and docs (phases 1 to 4). `session foundation`

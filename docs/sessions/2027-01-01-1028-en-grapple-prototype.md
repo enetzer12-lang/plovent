@@ -25,7 +25,7 @@ Prototype single-player grapple movement in a grey-box scene: run, jump, two gra
 - After `en` first played it: WASD and arrow keys now widen or tighten a corner while on a line, and builds start fullscreen with F11 for a window.
 - After `en` called that still too clunky: input turns the flight at a fixed rate on and off the line, S brakes, and `[` and `]` change the strength while playing.
 - `en` chose 150% line steering, now the default. Ground and free air respond faster, the newest of two opposite keys wins, fast slides can be steered, and `-` and `=` change this response while playing.
-- The player stays in place on the screen when changing direction in fast flight.
+- The player stays in place on the screen when changing direction in fast flight, and the body turns towards the input at once in the air too.
 
 ## Evidence
 
@@ -52,6 +52,7 @@ Prototype single-player grapple movement in a grey-box scene: run, jump, two gra
 - Steering by pushing harder sideways: the taut line cancels it completely.
 - Letting the line out at 14 m/s: the player hardly turned around the corner at all.
 - Turning by sideways acceleration (25 m/s²): `en` still found it clunky. It also turns less the faster the player flies.
+- Limiting how far the body turns from the flight on a line: a quick change from A to D counted as braking, so the body waited for the flight to turn.
 
 ## Open problems
 
@@ -60,4 +61,4 @@ Prototype single-player grapple movement in a grey-box scene: run, jump, two gra
 
 ## Next step
 
-`en` plays the newest playtest build and says whether the camera and the body now look right in fast flight. `en` has settled on 150% line steering and 100% response. Then change the numbers on the scene's "Prototype session" object and in `Assets/_Project/Core/MovementTuning.cs`, run `python tools/dev.py verify --publish`, and mark pull request 2 ready.
+`en` sets the number of players per session, which decision 0005 needs. Then start the networking spike described there.
