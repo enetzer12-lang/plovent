@@ -7,7 +7,9 @@ namespace Game.Core
     {
         Walk,
         Stomp,
-        Lash,
+        Snap,
+        Pulse,
+        Spit,
         Stagger,
         Dying,
         Dead,
@@ -17,7 +19,9 @@ namespace Game.Core
     {
         None,
         Stomp,
-        Lash,
+        Snap,
+        Pulse,
+        Spit,
     }
 
     /// <summary>Everything one creature wants to do in one simulation step. Its brain or later the network decides.</summary>
@@ -30,6 +34,19 @@ namespace Game.Core
         public Vector3 Facing;
 
         public CreatureAttack Attack;
+
+        /// <summary>World point that a snap or a bolt is aimed at. It may still change during the wind-up.</summary>
+        public Vector3 Target;
+    }
+
+    /// <summary>A glowing shot on its way. It flies straight, so a change of direction evades it.</summary>
+    [Serializable]
+    public struct EmberBolt
+    {
+        public int Id;
+        public Vector3 Position;
+        public Vector3 Velocity;
+        public float Age;
     }
 
     /// <summary>The complete state of one creature.</summary>
@@ -47,6 +64,9 @@ namespace Game.Core
         public CreatureMode Mode;
         public float ModeTime;
         public float AttackCooldown;
+
+        /// <summary>World point of the current or last aimed attack.</summary>
+        public Vector3 Target;
 
         /// <summary>Health left in each weak point, in the order of <see cref="CreatureShape.Embers"/>.</summary>
         public Vector3 Embers;

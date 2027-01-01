@@ -13,6 +13,8 @@ namespace Game.Presentation
         private const float ShardTime = 1.1f;
         private const int ArcPoints = 14;
 
+        private static readonly Color Hot = new(1f, 0.2f, 0.15f);
+
         [SerializeField] private PlayerSimulation players;
         [SerializeField] private CreatureSimulation creatures;
         [SerializeField] private Material hide;
@@ -30,12 +32,18 @@ namespace Game.Presentation
         private readonly Dictionary<SimulatedCreature, CreatureView> views = new();
         private readonly Dictionary<SimulatedPlayer, LineRenderer> arcs = new();
         private readonly List<Shard> shards = new();
-        private readonly List<(Transform ring, float started)> waves = new();
+        private readonly List<(Transform ring, float started, float radius)> waves = new();
+        private readonly Dictionary<int, Transform> bolts = new();
+        private readonly List<int> finishedBolts = new();
+        private MaterialPropertyBlock hot;
         private CreatureMeshes meshes;
 
         private void OnEnable()
         {
             meshes = new CreatureMeshes(hide, slate, bone, glow);
+            hot = new MaterialPropertyBlock();
+            hot.SetColor("_BaseColor", Hot);
+            hot.SetColor("_EmissionColor", Hot.linear * 5f);
             creatures.Happened += Show;
             ShowHerd();
         }
@@ -52,6 +60,7 @@ namespace Game.Presentation
             arcs.Clear();
             shards.Clear();
             waves.Clear();
+            bolts.Clear();
             meshes.Destroy();
         }
 
@@ -87,10 +96,26 @@ namespace Game.Presentation
                     Scatter(happened.Position, 22, 14f);
                     break;
                 case CombatEventKind.StompLanded:
-                    Transform ring = Piece("Shock wave", meshes.ShockWave, happened.Position + Vector3.up * 0.15f);
-                    waves.Add((ring, Time.time));
+                    Wave(happened.Position + Vector3.up * 0.15f, Quaternion.identity, creatures.Tuning.StompRange);
+                    break;
+                case CombatEventKind.PulseLanded:
+                    // Three rings around the body, so that it reads as a ball from every side.
+                    float radius = CreatureShape.BodyHalfLength + creatures.Tuning.PulseRange;
+                    Wave(happened.Position, Quaternion.identity, radius);
+                    Wave(happened.Position, Quaternion.Euler(70f, 0f, 0f), radius);
+                    Wave(happened.Position, Quaternion.Euler(0f, 0f, 70f), radius);
+                    break;
+                case CombatEventKind.BoltBurst:
+                    Scatter(happened.Position, 6, 9f);
                     break;
             }
+        }
+
+        private void Wave(Vector3 centre, Quaternion rotation, float radius)
+        {
+            Transform ring = Piece("Shock wave", meshes.ShockWave, centre);
+            ring.rotation = rotation;
+            waves.Add((ring, Time.time, radius));
         }
 
         private void FlashNearest(Vector3 position)
@@ -136,7 +161,7 @@ namespace Game.Presentation
             for (int i = waves.Count - 1; i >= 0; i--)
             {
                 float part = (Time.time - waves[i].started) / WaveTime;
-                waves[i].ring.localScale = Vector3.one * (creatures.Tuning.StompRange * Mathf.Sqrt(Mathf.Clamp01(part)));
+                waves[i].ring.localScale = Vector3.one * (waves[i].radius * Mathf.Sqrt(Mathf.Clamp01(part)));
                 if (part >= 1f)
                 {
                     Destroy(waves[i].ring.gameObject);
@@ -159,10 +184,43 @@ namespace Game.Presentation
                 }
             }
 
+            DrawBolts();
             foreach (SimulatedPlayer player in players.Players)
             {
                 DrawStrike(player);
             }
+        }
+
+        private void DrawBolts()
+        {
+            finishedBolts.AddRange(bolts.Keys);
+            float ahead = (PlayerSimulation.DrawBlend - 1f) * Time.fixedDeltaTime;
+            foreach (EmberBolt bolt in creatures.Bolts)
+            {
+                finishedBolts.Remove(bolt.Id);
+                if (!bolts.TryGetValue(bolt.Id, out Transform shown))
+                {
+                    shown = Piece("Ember bolt", meshes.Bolt, bolt.Position);
+                    shown.GetComponent<Renderer>().SetPropertyBlock(hot);
+                    var trail = shown.gameObject.AddComponent<TrailRenderer>();
+                    trail.sharedMaterial = glow;
+                    trail.SetPropertyBlock(hot);
+                    trail.time = 0.2f;
+                    trail.startWidth = 0.8f;
+                    trail.endWidth = 0f;
+                    bolts.Add(bolt.Id, shown);
+                }
+
+                shown.SetPositionAndRotation(bolt.Position + bolt.Velocity * ahead, Quaternion.LookRotation(bolt.Velocity));
+            }
+
+            foreach (int id in finishedBolts)
+            {
+                Destroy(bolts[id].gameObject);
+                bolts.Remove(id);
+            }
+
+            finishedBolts.Clear();
         }
 
         /// <summary>A bright arc that sweeps around the striking player.</summary>

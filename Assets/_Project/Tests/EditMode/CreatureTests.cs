@@ -36,7 +36,7 @@ namespace Game.Tests.EditMode
             CreatureState state = Standing();
             int landings = 0;
             float landedAt = 0f;
-            int steps = Mathf.RoundToInt((tuning.StompTime + tuning.AttackCooldown * 0.5f) / DeltaTime);
+            int steps = Mathf.RoundToInt((tuning.StompTime + tuning.StompCooldown * 0.5f) / DeltaTime);
             for (int i = 1; i <= steps; i++)
             {
                 CreatureState next = CreatureMotor.Step(state, stomp, tuning, DeltaTime);
@@ -114,15 +114,79 @@ namespace Game.Tests.EditMode
             CreatureState creature = Standing();
             PlayerState ground = PlayerState.At(new Vector3(0f, 0f, 6f));
             PlayerState airborne = PlayerState.At(new Vector3(0f, 7f, 6f));
-            PlayerState behind = PlayerState.At(new Vector3(0f, 7f, -6f));
             PlayerState far = PlayerState.At(new Vector3(0f, 0f, tuning.StompRange + 1f));
 
             Assert.That(CreatureCombat.StompHits(creature, ground, tuning), Is.True);
             Assert.That(CreatureCombat.StompHits(creature, airborne, tuning), Is.False);
             Assert.That(CreatureCombat.StompHits(creature, far, tuning), Is.False);
-            Assert.That(CreatureCombat.LashHits(creature, airborne, tuning), Is.True);
-            Assert.That(CreatureCombat.LashHits(creature, ground, tuning), Is.False);
-            Assert.That(CreatureCombat.LashHits(creature, behind, tuning), Is.False);
+            Assert.That(CreatureCombat.SnapHits(creature, airborne.Position, tuning), Is.True);
+            Assert.That(CreatureCombat.SnapHits(creature, ground.Position, tuning), Is.False);
+        }
+
+        [Test]
+        public void Snap_LeavesTheSidesOpenAndTheBackOnceTheTailEmberIsGone()
+        {
+            CreatureState creature = Standing();
+            Assert.That(CreatureCombat.SnapHits(creature, new Vector3(7f, 7f, 0f), tuning), Is.False);
+            Assert.That(CreatureCombat.SnapHits(creature, new Vector3(-7f, 7f, 0f), tuning), Is.False);
+            Assert.That(CreatureCombat.SnapHits(creature, new Vector3(0f, 7f, -7f), tuning), Is.True);
+
+            CreatureMotor.Damage(ref creature, CreatureShape.TailEmber, tuning.EmberHealth);
+            Assert.That(CreatureCombat.SnapHits(creature, new Vector3(0f, 7f, -7f), tuning), Is.False);
+            Assert.That(CreatureCombat.SnapHits(creature, new Vector3(0f, 7f, 7f), tuning), Is.True);
+        }
+
+        [Test]
+        public void Pulse_HitsWhoeverHoldsOnFromAnyDistance()
+        {
+            CreatureState creature = Standing();
+            PlayerState player = PlayerState.At(new Vector3(30f, 0f, 0f));
+            Assert.That(CreatureCombat.PulseHits(creature, 2, player, tuning), Is.False);
+            player.Right = new GrappleLine { Attached = true, Creature = 3 };
+            Assert.That(CreatureCombat.PulseHits(creature, 2, player, tuning), Is.True);
+            Assert.That(CreatureCombat.PulseHits(creature, 1, player, tuning), Is.False, "It holds on to another creature.");
+        }
+
+        [Test]
+        public void Volley_LandsOnceForEveryShot()
+        {
+            var spit = new CreatureCommand { Attack = CreatureAttack.Spit, Target = new Vector3(0f, 1f, 40f) };
+            CreatureState state = Standing();
+            int shots = 0;
+            for (float time = 0f; time < tuning.SpitWindup + tuning.SpitShots * tuning.SpitInterval + 1f; time += DeltaTime)
+            {
+                CreatureState next = CreatureMotor.Step(state, spit, tuning, DeltaTime);
+                shots += CreatureMotor.Lands(state, next, tuning) ? 1 : 0;
+                state = next;
+            }
+
+            Assert.That(shots, Is.EqualTo(tuning.SpitShots));
+        }
+
+        [TestCase(0f, true)]
+        [TestCase(1f, false)]
+        public void Bolt_MeetsAFallingPlayerWhoDoesNotReactAndMissesOneWhoTurns(float turn, bool hits)
+        {
+            CreatureState creature = Standing();
+            PlayerState player = PlayerState.At(new Vector3(-10f, 25f, 40f));
+            player.Velocity = new Vector3(20f, 5f, 0f);
+            PlayerState previous = player;
+            previous.Velocity += Vector3.up * (24f * DeltaTime);
+            creature.Target = CreatureCombat.AimAhead(creature.ToWorld(CreatureShape.Head), previous, player, tuning, 0f, DeltaTime);
+            EmberBolt bolt = CreatureCombat.Fire(creature, 0, tuning);
+
+            bool hit = false;
+            for (float time = 0f; time < 1.5f; time += DeltaTime)
+            {
+                previous = player;
+                player.Velocity += new Vector3(-40f * turn, -24f, 0f) * DeltaTime;
+                player.Position += player.Velocity * DeltaTime;
+                Vector3 next = bolt.Position + bolt.Velocity * DeltaTime;
+                hit |= CreatureCombat.BoltHits(bolt.Position, next, previous, player, tuning);
+                bolt.Position = next;
+            }
+
+            Assert.That(hit, Is.EqualTo(hits));
         }
 
         [Test]
@@ -130,9 +194,10 @@ namespace Game.Tests.EditMode
         {
             PlayerState player = PlayerState.At(new Vector3(5f, 0f, 0f));
             player.Left.Attached = true;
-            Assert.That(CreatureCombat.Hurt(ref player, Standing(), 40f, tuning), Is.False);
+            Assert.That(CreatureCombat.Hurt(ref player, CreatureCombat.ThrowAway(Standing(), player, tuning), 40f, tuning), Is.False);
             Assert.That(player.Velocity.x, Is.GreaterThan(5f));
             Assert.That(player.AnyLineAttached, Is.False);
+            Assert.That(CreatureCombat.IsSpared(player, tuning), Is.True, "Hits must not chain.");
 
             CreatureCombat.StepPlayer(ref player, false, tuning, DeltaTime);
             Assert.That(player.Damage, Is.EqualTo(40f));
@@ -142,7 +207,7 @@ namespace Game.Tests.EditMode
             }
 
             Assert.That(player.Damage, Is.EqualTo(0f));
-            Assert.That(CreatureCombat.Hurt(ref player, Standing(), tuning.PlayerHealth, tuning), Is.True);
+            Assert.That(CreatureCombat.Hurt(ref player, Vector3.zero, tuning.PlayerHealth, tuning), Is.True);
         }
 
         [Test]

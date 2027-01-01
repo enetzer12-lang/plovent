@@ -17,6 +17,11 @@ namespace Game.Core
         public const float NeckRadius = 0.55f;
         public const float EmberRadius = 0.75f;
 
+        // What each weak point powers: bolts, the pulse and the snap to the back.
+        public const int ThroatEmber = 0;
+        public const int BackEmber = 1;
+        public const int TailEmber = 2;
+
         public static readonly Vector3 BodyCentre = new(0f, BodyHeight, 0f);
         public static readonly Vector3 NeckBase = new(0f, 8.3f, 2.6f);
         public static readonly Vector3 Head = new(0f, 10.6f, 5.2f);

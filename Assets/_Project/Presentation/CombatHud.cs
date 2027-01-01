@@ -44,7 +44,12 @@ namespace Game.Presentation
                     Say($"{happened.Amount:0} damage");
                     break;
                 case CombatEventKind.EmberBurst when happened.Player == session.Player:
-                    Say("Ember burst!");
+                    Say(happened.Ember switch
+                    {
+                        CreatureShape.ThroatEmber => "Throat burst! No more bolts",
+                        CreatureShape.BackEmber => "Back burst! No more pulse",
+                        _ => "Tail burst! Safe from behind",
+                    });
                     break;
                 case CombatEventKind.CreatureDied:
                     Say(creatures.AliveCount == 0 ? "The valley is quiet. For now." : $"Lanternback down. {creatures.AliveCount} left.");
@@ -122,6 +127,12 @@ namespace Game.Presentation
             point.y = Mathf.Clamp(point.y, point.x < 560f ? ControlsHeight : TopMargin, 1080f - 140f);
             bool hunting = creature.Brain.Prey == session.Player;
             float distance = Vector3.Distance(creature.Current.Position, session.Player.Current.Position);
+            if (hunting && CreatureMotor.IsWindingUp(creature.Current, creatures.Tuning))
+            {
+                // Also shown at the edge of the screen, for attacks from outside the view.
+                Text(new Rect(point.x - 60f, point.y - 84f, 120f, 50f), "!", title, Alarm);
+            }
+
             Text(new Rect(point.x - 60f, point.y - 42f, 120f, 30f), $"{distance:0} m", label, hunting ? Alarm : Color.white);
             for (int i = 0; i < creature.Current.EmbersLeft; i++)
             {

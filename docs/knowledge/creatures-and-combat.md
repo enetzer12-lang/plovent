@@ -11,7 +11,16 @@ paths: [Assets/_Project/Core/, Assets/_Project/Gameplay/, Assets/_Project/Presen
 
 **Try it:** open `Assets/_Project/Prototypes/Borgo/Borgo.unity` and press Play, or run `python tools/dev.py playtest --scene Assets/_Project/Prototypes/Borgo/Borgo.unity --play`. `F` strikes, or the west button on a gamepad.
 
-**The fight.** A lanternback carries three embers: below the throat, on the back and above the tail. Bursting all three kills it. A strike does 25 to 100 damage, depending on flying speed, and an ember has 100 health. It stomps at players near the ground and lashes its neck at players in front of it in the air. Both have a wind-up in which its embers turn from blue to red. Three hits knock a player out. After the last creature dies, a new herd arrives.
+**The fight.** A lanternback carries three embers, and bursting all three kills it. A strike does 25 to 100 damage, depending on flying speed, and an ember has 100 health. Every attack has a wind-up in which the embers turn red, and a pause after it. That pause, and the 2.2 s after an ember bursts, are the openings. After the last creature dies, a new herd arrives.
+
+| Attack | When | Evade it by | Ends with |
+|---|---|---|---|
+| Snap, 0.35 s wind-up, 20 damage | You will be in front of it or behind it, above 2 m and within 9.5 m | Coming from the side, or turning late | Tail ember, for the back only |
+| Pulse, 0.5 s, 10 damage | A line has held on to it, or someone stood on it, for 0.7 s | Letting go in time | Back ember |
+| Bolts, 0.7 s, 3 shots of 12 damage | You are 13 to 60 m away and in its sight | Changing direction, or a building in between | Throat ember |
+| Stomp, 0.9 s, 40 damage | You are near the ground within 10 m | Leaving the ring, or the ground | Never |
+
+Every hit cuts both lines and replaces the player's velocity. Nothing can hit the same player again for 0.7 s, so hits never chain.
 
 **Tune it:** every number is in `CreatureTuning`, on the "Lanternbacks" object in the Borgo scene. As with movement, the scene stores its own values, and the tests use the defaults in `Core/CreatureTuning.cs`. Keep both in step.
 
@@ -24,12 +33,14 @@ paths: [Assets/_Project/Core/, Assets/_Project/Gameplay/, Assets/_Project/Presen
 | `CreatureShape` | Body measurements shared by colliders, rules and visuals |
 | `HerdView`, `CreatureView`, `CombatHud` | Read the state and draw |
 
-- **Creatures only walk on a graph of streets,** stored as points and links on the same object. They cannot reach players away from it, so roofs and alleys are safe. After changing the city, run `BorgoCreatureTests`: it checks that a body fits everywhere on the graph.
+- **Creatures only walk on a graph of streets,** stored as points and links on the same object. They cannot reach players away from it, but their bolts reach roofs. After changing the city, run `BorgoCreatureTests`: it checks that a body fits everywhere on the graph.
 - **A line on a creature moves with it.** `CreatureSimulation` notices that a new anchor lies on a body, and carries it along every step. Players standing on the back are carried too.
 - **The legs have no collider,** so players can run between them.
 - **Creature colliders are part of the world** for lines, movement and the camera. Tests that measure the city switch the herd off first.
+- **Snaps and bolts aim at the future.** `CreatureCombat.Predict` continues the player's last step, including how their path bends. A player who changes nothing gets hit, and one who changes direction does not.
+- **Bolts are state, not objects.** `CreatureSimulation.Bolts` holds them, and `HerdView` draws them.
 - **A strike checks the whole way flown in a step.** At 55 m/s a player moves 1.1 m per step.
-- **Buildings protect players from attacks,** because both attacks need a clear line to the body.
+- **Buildings protect players from attacks,** because every attack needs a clear line to the body.
 - **The feet do not slide,** because the legs are drawn from the distance walked, not from time.
 
 **Not built yet:** sound, a strike animation for the courier, other kinds of creatures, and anything over a network.

@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ### Added
 
-- Lanternbacks: five giant creatures that walk the streets of Borgo and hunt you. Press F to burst their glowing embers.
+- Lanternbacks: five giant creatures that walk the streets of Borgo and hunt you. Press F to burst their glowing embers. They snap, stomp, shoot bolts and shake you off, and every ember you burst takes one of these abilities away.
 
 ## [0.1.0] - 2027-01-01
 

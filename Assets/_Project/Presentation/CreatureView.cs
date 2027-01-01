@@ -14,6 +14,8 @@ namespace Game.Presentation
         private const float StancePart = 0.7f;
         private const float StepHeight = 1.3f;
 
+        private static readonly Vector3 TailTip = new(0f, -1.1f, -4f);
+
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
         private static readonly Color Calm = new(0.1f, 0.85f, 1f);
@@ -156,6 +158,8 @@ namespace Game.Presentation
             Vector3 offset = Vector3.up * (0.06f * breath + 0.12f * moving * Mathf.Cos(step * 2f));
             Vector3 tilt = new(0f, 0f, 1.6f * moving * Mathf.Sin(step));
             Vector3 neckTurn = new(2f * breath + 4f * moving * Mathf.Sin(step * 2f), 6f * Mathf.Sin(Time.time * 0.6f + creature.Id), 0f);
+            float neckReach = 0f;
+            float tailReach = 0f;
             frontLift = 0f;
             switch (state.Mode)
             {
@@ -168,14 +172,32 @@ namespace Game.Presentation
                     offset.y += 1f * frontLift - 1.1f * impact;
                     neckTurn.x = -18f * frontLift + 25f * impact;
                     break;
-                case CreatureMode.Lash:
-                    // Draws the neck back to one side, then sweeps it across.
-                    float draw = Mathf.SmoothStep(0f, 1f, time / tuning.LashWindup);
-                    float sweep = Mathf.SmoothStep(0f, 1f, (time - tuning.LashWindup + 0.1f) / 0.25f);
-                    float settle = Mathf.SmoothStep(0f, 1f, (time - tuning.LashWindup - 0.3f) / 0.5f);
-                    neckTurn.y = (-75f * draw + 150f * sweep) * (1f - settle);
-                    neckTurn.x = (12f * draw + 30f * sweep) * (1f - settle);
-                    tilt.y = neckTurn.y * 0.15f;
+                case CreatureMode.Snap:
+                    // Draws back, strikes at the target, then recovers.
+                    float draw = Mathf.SmoothStep(0f, 1f, time / (tuning.SnapWindup * 0.6f));
+                    float strike = Mathf.Clamp01((time - tuning.SnapWindup + 0.09f) / 0.09f);
+                    float settle = Mathf.SmoothStep(0f, 1f, (time - tuning.SnapWindup - 0.12f) / 0.4f);
+                    bool withTail = state.ToLocal(state.Target).z < 0f;
+                    (withTail ? ref tailReach : ref neckReach) = (strike - 0.35f * draw * (1f - strike)) * (1f - settle);
+                    offset += transform.InverseTransformDirection(Flat(state.Target - state.Position).normalized)
+                        * ((1.6f * strike - 0.5f * draw) * (1f - settle));
+                    break;
+                case CreatureMode.Pulse:
+                    // Crouches, shivers and bursts upright.
+                    float crouch = Mathf.Clamp01(time / tuning.PulseWindup) * (time < tuning.PulseWindup ? 1f : 0f);
+                    float burst = time > tuning.PulseWindup ? Mathf.Exp(-(time - tuning.PulseWindup) * 5f) : 0f;
+                    offset.y += 0.7f * burst - 0.9f * crouch;
+                    offset.x += 0.1f * crouch * Mathf.Sin(time * 70f);
+                    neckTurn.x = 20f * crouch - 25f * burst;
+                    break;
+                case CreatureMode.Spit:
+                    // Follows the target with its head, and recoils with every shot.
+                    float aim = Mathf.SmoothStep(0f, 1f, time / (tuning.SpitWindup * 0.7f));
+                    float sinceShot = time - tuning.SpitWindup;
+                    float end = tuning.SpitShots * tuning.SpitInterval;
+                    float recoil = sinceShot > 0f && sinceShot < end ? Mathf.Exp(-Mathf.Repeat(sinceShot, tuning.SpitInterval) * 14f) : 0f;
+                    neckReach = (0.5f * aim - 0.25f * recoil) * (1f - Mathf.Clamp01((sinceShot - end) / 0.2f));
+                    offset.y -= 0.3f * aim + 0.2f * recoil;
                     break;
                 case CreatureMode.Stagger:
                     float shaken = 1f - Mathf.SmoothStep(0f, 1f, time / tuning.StaggerTime);
@@ -195,8 +217,22 @@ namespace Game.Presentation
 
             trunk.localPosition = CreatureShape.BodyCentre + offset;
             trunk.localRotation = Quaternion.Euler(tilt);
-            neck.localRotation = Quaternion.Euler(neckTurn);
-            tail.localRotation = Quaternion.Euler(4f * breath, 9f * Mathf.Sin(step) * moving + 7f * breath - tilt.y * 2f, 0f);
+            Reach(neck, Quaternion.Euler(neckTurn), CreatureShape.Head - CreatureShape.NeckBase, state.Target, neckReach);
+            Reach(tail, Quaternion.Euler(4f * breath, 9f * Mathf.Sin(step) * moving + 7f * breath, 0f), TailTip, state.Target, tailReach);
+        }
+
+        /// <summary>Points the neck or the tail at the target and stretches it. Negative amounts pull it back.</summary>
+        private void Reach(Transform part, Quaternion rest, Vector3 tip, Vector3 target, float amount)
+        {
+            Vector3 way = trunk.InverseTransformPoint(target) - part.localPosition;
+            Quaternion aimed = Quaternion.FromToRotation(tip, way);
+            part.localRotation = Quaternion.SlerpUnclamped(rest, aimed, amount);
+            part.localScale = Vector3.one * (1f + 0.5f * Mathf.Max(0f, amount));
+        }
+
+        private static Vector3 Flat(Vector3 vector)
+        {
+            return new Vector3(vector.x, 0f, vector.z);
         }
 
         private void PoseLeg(Leg leg, float stride, float frontLift)
@@ -245,16 +281,20 @@ namespace Game.Presentation
 
         private void DrawEmbers(in CreatureState state)
         {
-            bool windingUp = (state.Mode == CreatureMode.Stomp && state.ModeTime < tuning.StompWindup)
-                || (state.Mode == CreatureMode.Lash && state.ModeTime < tuning.LashWindup);
+            bool windingUp = CreatureMotor.IsWindingUp(state, tuning);
+            bool spitting = state.Mode == CreatureMode.Spit;
             for (int i = 0; i < embers.Length; i++)
             {
                 float health = state.Embers[i] / tuning.EmberHealth;
                 embers[i].enabled = health > 0f;
                 flash[i] = Mathf.MoveTowards(flash[i], 0f, Time.deltaTime * 4f);
-                float pulse = 1f + 0.18f * Mathf.Sin(Time.time * (windingUp ? 22f : 3f) + i);
+
+                // The ember that powers an attack gives it away.
+                bool powers = (spitting && i == CreatureShape.ThroatEmber)
+                    || (state.Mode == CreatureMode.Pulse && i == CreatureShape.BackEmber);
+                float pulse = 1f + 0.18f * Mathf.Sin(Time.time * (windingUp ? 22f : 3f) + i) + (powers ? 0.45f : 0f);
                 embers[i].transform.localScale = Vector3.one * (pulse * Mathf.Lerp(0.75f, 1f, health) + 0.35f * flash[i]);
-                Color color = Color.Lerp(windingUp ? Angry : Calm, Color.white, flash[i]);
+                Color color = Color.Lerp(windingUp || powers ? Angry : Calm, Color.white, flash[i]);
                 Glow(embers[i], color, Mathf.Lerp(1.6f, 3.2f, health) + 5f * flash[i]);
             }
         }

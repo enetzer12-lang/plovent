@@ -107,6 +107,10 @@ namespace Game.Presentation
             wave.Ring(0.86f, 1f, 64);
             ShockWave = wave.Finish("Shock wave");
 
+            var bolt = new FacetMesh();
+            bolt.Ball(Vector3.zero, new Vector3(0.6f, 0.6f, 1.2f), 5, 7);
+            Bolt = bolt.Finish("Bolt");
+
             var shard = new FacetMesh();
             shard.Loft(new[] { Vector3.back * 0.3f, Vector3.zero, Vector3.forward * 0.5f },
                 new[] { Vector2.one * 0.02f, Vector2.one * 0.16f, Vector2.one * 0.01f }, 4);
@@ -130,11 +134,12 @@ namespace Game.Presentation
         public Mesh Ember { get; }
         public Mesh WarningRing { get; }
         public Mesh ShockWave { get; }
+        public Mesh Bolt { get; }
         public Mesh Shard { get; }
 
         public void Destroy()
         {
-            foreach (Mesh mesh in new[] { Trunk, Shell, Cradles, Neck, Crest, Tail, UpperLeg, LowerLeg, Foot, Ember, WarningRing, ShockWave, Shard })
+            foreach (Mesh mesh in new[] { Trunk, Shell, Cradles, Neck, Crest, Tail, UpperLeg, LowerLeg, Foot, Ember, WarningRing, ShockWave, Bolt, Shard })
             {
                 Object.Destroy(mesh);
             }

@@ -1838,18 +1838,42 @@ MonoBehaviour:
     NoticeRange: 45
     LoseRange: 70
     StandOff: 6
-    AttackCooldown: 1.6
     StompWindup: 0.9
     StompTime: 1.8
+    StompCooldown: 1.6
     StompRange: 10
     StompHeight: 2
     StompDamage: 40
-    LashWindup: 0.7
-    LashTime: 1.5
-    LashRange: 10
-    LashHalfAngle: 65
-    LashDamage: 30
+    SnapWindup: 0.35
+    SnapTime: 0.9
+    SnapCooldown: 1.5
+    SnapRange: 9.5
+    SnapNoticeRange: 22
+    SnapFrontHalfAngle: 65
+    SnapBackHalfAngle: 50
+    SnapDamage: 20
+    PulsePatience: 0.7
+    PulseWindup: 0.5
+    PulseTime: 1.1
+    PulseCooldown: 2
+    PulseRange: 4
+    PulseDamage: 10
+    SpitWindup: 0.7
+    SpitShots: 3
+    SpitInterval: 0.25
+    SpitCooldown: 2.2
+    SpitMinRange: 13
+    SpitRange: 60
+    SpitHalfAngle: 110
+    BoltSpeed: 55
+    BoltRadius: 1.3
+    BoltLifetime: 2
+    BoltDamage: 12
+    BoltMomentumKept: 0.3
+    BoltPush: 9
+    AimAhead: 1
     Knockback: 18
+    MercyTime: 0.7
     EmberHealth: 100
     StaggerTime: 2.2
     DyingTime: 5

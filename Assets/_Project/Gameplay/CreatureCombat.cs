@@ -65,12 +65,71 @@ namespace Game.Gameplay
             return Mathf.Abs(offset.y) <= tuning.StompHeight && Flat(offset).magnitude <= tuning.StompRange;
         }
 
-        public static bool LashHits(in CreatureState creature, in PlayerState player, CreatureTuning tuning)
+        /// <summary>
+        /// The head covers the front and the tail covers the back, as long as the tail's ember glows. Nothing
+        /// covers the sides. Players near the ground are safe from it, but not from the stomp.
+        /// </summary>
+        public static bool SnapHits(in CreatureState creature, Vector3 feet, CreatureTuning tuning)
         {
-            Vector3 local = creature.ToLocal(player.Position);
-            return local.y > tuning.StompHeight && local.y < CreatureShape.Head.y + 2f
-                && Flat(local).magnitude <= tuning.LashRange
-                && Vector3.Angle(Vector3.forward, Flat(local)) <= tuning.LashHalfAngle;
+            Vector3 local = creature.ToLocal(feet);
+            if (local.y <= tuning.StompHeight || local.y >= CreatureShape.Head.y + 3f || Flat(local).magnitude > tuning.SnapRange)
+            {
+                return false;
+            }
+
+            float angle = Vector3.Angle(Vector3.forward, Flat(local));
+            return angle <= tuning.SnapFrontHalfAngle
+                || (creature.Embers[CreatureShape.TailEmber] > 0f && angle >= 180f - tuning.SnapBackHalfAngle);
+        }
+
+        /// <summary>The pulse runs along every line that holds on to the body, and jumps over to players next to it.</summary>
+        public static bool PulseHits(in CreatureState creature, int id, in PlayerState player, CreatureTuning tuning)
+        {
+            return HoldsOn(player, id)
+                || CreatureShape.DistanceToSurface(creature.ToLocal(player.Position + Vector3.up)) <= tuning.PulseRange;
+        }
+
+        public static bool HoldsOn(in PlayerState player, int id)
+        {
+            return (player.Left.Attached && player.Left.Creature == id + 1)
+                || (player.Right.Attached && player.Right.Creature == id + 1);
+        }
+
+        /// <summary>Where a player will be if they keep doing what they did in the last step.</summary>
+        public static Vector3 Predict(in PlayerState previous, in PlayerState current, float ahead, float deltaTime)
+        {
+            // A fall or a swing bends the path. Limited, because a landing or a hit is a sudden jump in speed.
+            Vector3 bend = Vector3.ClampMagnitude((current.Velocity - previous.Velocity) / deltaTime, 40f);
+            return current.Position + current.Velocity * ahead + bend * (0.5f * ahead * ahead);
+        }
+
+        /// <summary>The point to aim at so that a bolt meets the player's middle, if they do not react.</summary>
+        public static Vector3 AimAhead(Vector3 muzzle, in PlayerState previous, in PlayerState current, CreatureTuning tuning,
+            float ground, float deltaTime)
+        {
+            Vector3 point = current.Position;
+            for (int i = 0; i < 3; i++)
+            {
+                float flight = Mathf.Min(Vector3.Distance(muzzle, point) / tuning.BoltSpeed, tuning.AimAhead);
+                point = Predict(previous, current, flight, deltaTime);
+                point.y = Mathf.Max(point.y, ground);
+            }
+
+            return point + Vector3.up;
+        }
+
+        public static EmberBolt Fire(in CreatureState creature, int id, CreatureTuning tuning)
+        {
+            Vector3 muzzle = creature.ToWorld(CreatureShape.Head);
+            return new EmberBolt { Id = id, Position = muzzle, Velocity = (creature.Target - muzzle).normalized * tuning.BoltSpeed };
+        }
+
+        /// <summary>Checks the whole way that the bolt and the player moved towards each other in this step.</summary>
+        public static bool BoltHits(Vector3 boltFrom, Vector3 boltTo, in PlayerState previous, in PlayerState current, CreatureTuning tuning)
+        {
+            Vector3 from = boltFrom - previous.Position;
+            Vector3 to = boltTo - current.Position;
+            return CreatureShape.DistanceToSegment(Vector3.up, from, to) <= tuning.BoltRadius;
         }
 
         public static bool StandsOn(in CreatureState creature, in PlayerState player)
@@ -88,13 +147,25 @@ namespace Game.Gameplay
                 || CreatureShape.DistanceToSurface(creature.ToLocal(hit.Point)) < StandingOnDistance;
         }
 
-        /// <summary>Hurts a player, throws them away from the creature and cuts their lines.</summary>
-        /// <returns>True if this knocked them out.</returns>
-        public static bool Hurt(ref PlayerState player, in CreatureState creature, float damage, CreatureTuning tuning)
+        /// <summary>Just after a hit, nothing else can hit the player.</summary>
+        public static bool IsSpared(in PlayerState player, CreatureTuning tuning)
+        {
+            return player.RecoverTimer > tuning.RecoverDelay - tuning.MercyTime;
+        }
+
+        /// <summary>The velocity of a player who is thrown away from a creature.</summary>
+        public static Vector3 ThrowAway(in CreatureState creature, in PlayerState player, CreatureTuning tuning)
         {
             Vector3 away = Flat(player.Position - creature.Position);
             away = away.sqrMagnitude > 0.01f ? away.normalized : creature.Rotation * Vector3.back;
-            player.Velocity = (away + Vector3.up * 0.6f) * tuning.Knockback;
+            return (away + Vector3.up * 0.6f) * tuning.Knockback;
+        }
+
+        /// <summary>Hurts a player, cuts their lines and sends them flying with the given velocity.</summary>
+        /// <returns>True if this knocked them out.</returns>
+        public static bool Hurt(ref PlayerState player, Vector3 velocity, float damage, CreatureTuning tuning)
+        {
+            player.Velocity = velocity;
             player.Grounded = false;
             player.CoyoteTimer = 0f;
             player.Left = player.Right = default;

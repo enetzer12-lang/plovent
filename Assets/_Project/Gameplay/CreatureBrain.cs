@@ -25,6 +25,7 @@ namespace Game.Gameplay
         private int from;
         private int to;
         private float turnBackTimer;
+        private float heldTime;
 
         public CreatureBrain(CreaturePaths paths, CreatureTuning tuning, int start, int seed)
         {
@@ -44,6 +45,15 @@ namespace Game.Gameplay
             turnBackTimer = Mathf.Max(0f, turnBackTimer - deltaTime);
             Prey = ChoosePrey(state, players);
 
+            // One player hanging on is enough to annoy it, whoever it hunts.
+            bool held = false;
+            foreach (SimulatedPlayer player in players)
+            {
+                held |= CreatureCombat.HoldsOn(player.Current, self.Id) || CreatureCombat.StandsOn(state, player.Current);
+            }
+
+            heldTime = held ? heldTime + deltaTime : 0f;
+
             var command = new CreatureCommand();
             float preyDistance = float.PositiveInfinity;
             Vector3 toPrey = default;
@@ -51,7 +61,10 @@ namespace Game.Gameplay
             {
                 toPrey = Flat(Prey.Current.Position - state.Position);
                 preyDistance = toPrey.magnitude;
-                command.Attack = ChooseAttack(state, Prey.Current, movement, world);
+                command.Attack = ChooseAttack(state, movement, world, deltaTime);
+                command.Target = state.Mode == CreatureMode.Snap || command.Attack == CreatureAttack.Snap
+                    ? Prey.Current.Position + Vector3.up
+                    : CreatureCombat.AimAhead(state.ToWorld(CreatureShape.Head), Prey.Previous, Prey.Current, tuning, state.Position.y, deltaTime);
             }
 
             bool close = preyDistance <= tuning.StandOff;
@@ -60,7 +73,8 @@ namespace Game.Gameplay
                 command.Move = Walk(state, self, herd);
             }
 
-            bool facePrey = preyDistance < FacePreyRange || (Prey != null && command.Move == Vector3.zero);
+            bool facePrey = preyDistance < FacePreyRange || state.Mode == CreatureMode.Spit
+                || (Prey != null && command.Move == Vector3.zero);
             command.Facing = facePrey && preyDistance > 1f ? toPrey : command.Move;
             return command;
         }
@@ -82,33 +96,45 @@ namespace Game.Gameplay
             return nearest;
         }
 
-        private CreatureAttack ChooseAttack(in CreatureState state, in PlayerState prey, MovementTuning movement, IWorldQuery world)
+        private CreatureAttack ChooseAttack(in CreatureState state, MovementTuning movement, IWorldQuery world, float deltaTime)
         {
             if (state.Mode != CreatureMode.Walk || state.AttackCooldown > 0f)
             {
                 return CreatureAttack.None;
             }
 
-            if (CreatureCombat.StandsOn(state, prey))
+            // It judges where the player will be when the head arrives, not where they are now.
+            PlayerState prey = Prey.Current;
+            float distance = Flat(prey.Position - state.Position).magnitude;
+            bool reachable = CreatureCombat.CanReach(state, prey, movement, world);
+            if (reachable && distance < tuning.SnapNoticeRange && CreatureCombat.SnapHits(state,
+                CreatureCombat.Predict(Prey.Previous, prey, tuning.SnapWindup, deltaTime), tuning))
+            {
+                return CreatureAttack.Snap;
+            }
+
+            if (heldTime >= tuning.PulsePatience)
+            {
+                if (state.Embers[CreatureShape.BackEmber] > 0f)
+                {
+                    return CreatureAttack.Pulse;
+                }
+
+                if (CreatureCombat.StandsOn(state, prey))
+                {
+                    return CreatureAttack.Stomp;
+                }
+            }
+
+            // Start from a little closer than the stomp reaches, because the player moves during the wind-up.
+            if (reachable && distance < tuning.StompRange * AttackMargin && CreatureCombat.StompHits(state, prey, tuning))
             {
                 return CreatureAttack.Stomp;
             }
 
-            // Start from a little closer than the attack reaches, because the player moves during the wind-up.
-            float distance = Flat(prey.Position - state.Position).magnitude;
-            CreatureAttack attack = CreatureAttack.None;
-            if (distance < tuning.StompRange * AttackMargin && CreatureCombat.StompHits(state, prey, tuning))
-            {
-                attack = CreatureAttack.Stomp;
-            }
-            else if (distance < tuning.LashRange * AttackMargin && CreatureCombat.LashHits(state, prey, tuning))
-            {
-                attack = CreatureAttack.Lash;
-            }
-
-            return attack != CreatureAttack.None && CreatureCombat.CanReach(state, prey, movement, world)
-                ? attack
-                : CreatureAttack.None;
+            bool inSight = reachable && distance >= tuning.SpitMinRange && distance <= tuning.SpitRange
+                && Vector3.Angle(state.Rotation * Vector3.forward, Flat(prey.Position - state.Position)) <= tuning.SpitHalfAngle;
+            return inSight && state.Embers[CreatureShape.ThroatEmber] > 0f ? CreatureAttack.Spit : CreatureAttack.None;
         }
 
         private Vector3 Walk(in CreatureState state, SimulatedCreature self, IReadOnlyList<SimulatedCreature> herd)

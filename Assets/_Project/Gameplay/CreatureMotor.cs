@@ -17,17 +17,22 @@ namespace Game.Gameplay
             {
                 if (command.Attack != CreatureAttack.None && state.AttackCooldown <= 0f)
                 {
-                    Enter(ref state, command.Attack == CreatureAttack.Stomp ? CreatureMode.Stomp : CreatureMode.Lash);
+                    Enter(ref state, ModeOf(command.Attack));
                 }
             }
             else if (state.ModeTime >= Duration(state.Mode, tuning))
             {
-                state.AttackCooldown = state.Mode is CreatureMode.Stomp or CreatureMode.Lash ? tuning.AttackCooldown : 0f;
+                state.AttackCooldown = Cooldown(state.Mode, tuning);
                 Enter(ref state, state.Mode == CreatureMode.Dying ? CreatureMode.Dead : CreatureMode.Walk);
             }
 
             bool walking = state.Mode == CreatureMode.Walk;
-            bool aiming = state.Mode == CreatureMode.Lash && state.ModeTime < tuning.LashWindup;
+            bool aiming = (state.Mode == CreatureMode.Snap && state.ModeTime < tuning.SnapWindup) || state.Mode == CreatureMode.Spit;
+            if (aiming)
+            {
+                state.Target = command.Target;
+            }
+
             Vector3 facing = Vector3.ProjectOnPlane(command.Facing, Vector3.up);
             if ((walking || aiming) && facing.sqrMagnitude > 0.0001f)
             {
@@ -52,16 +57,35 @@ namespace Game.Gameplay
             return state;
         }
 
-        /// <summary>True in the one step in which the current attack lands.</summary>
+        /// <summary>
+        /// True in a step in which the current attack lands. A volley lands once for every shot, and its
+        /// interval is always longer than a step.
+        /// </summary>
         public static bool Lands(in CreatureState previous, in CreatureState current, CreatureTuning tuning)
         {
-            float windup = current.Mode switch
+            float windup = Windup(current.Mode, tuning);
+            if (previous.Mode != current.Mode || windup <= 0f)
             {
-                CreatureMode.Stomp => tuning.StompWindup,
-                CreatureMode.Lash => tuning.LashWindup,
-                _ => float.PositiveInfinity,
-            };
-            return previous.Mode == current.Mode && previous.ModeTime < windup && current.ModeTime >= windup;
+                return false;
+            }
+
+            int landings = current.Mode == CreatureMode.Spit ? tuning.SpitShots : 1;
+            for (int i = 0; i < landings; i++)
+            {
+                float time = windup + i * tuning.SpitInterval;
+                if (previous.ModeTime < time && current.ModeTime >= time)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>True while an attack is announced and can still be evaded.</summary>
+        public static bool IsWindingUp(in CreatureState state, CreatureTuning tuning)
+        {
+            return state.ModeTime < Windup(state.Mode, tuning);
         }
 
         /// <summary>Damages one weak point. Bursting one interrupts the creature, and bursting the last one kills it.</summary>
@@ -89,12 +113,51 @@ namespace Game.Gameplay
             state.ModeTime = 0f;
         }
 
+        private static CreatureMode ModeOf(CreatureAttack attack)
+        {
+            return attack switch
+            {
+                CreatureAttack.Stomp => CreatureMode.Stomp,
+                CreatureAttack.Snap => CreatureMode.Snap,
+                CreatureAttack.Pulse => CreatureMode.Pulse,
+                CreatureAttack.Spit => CreatureMode.Spit,
+                _ => CreatureMode.Walk,
+            };
+        }
+
+        /// <summary>Time from the start of an attack until it lands. 0 for everything that is not an attack.</summary>
+        private static float Windup(CreatureMode mode, CreatureTuning tuning)
+        {
+            return mode switch
+            {
+                CreatureMode.Stomp => tuning.StompWindup,
+                CreatureMode.Snap => tuning.SnapWindup,
+                CreatureMode.Pulse => tuning.PulseWindup,
+                CreatureMode.Spit => tuning.SpitWindup,
+                _ => 0f,
+            };
+        }
+
+        private static float Cooldown(CreatureMode mode, CreatureTuning tuning)
+        {
+            return mode switch
+            {
+                CreatureMode.Stomp => tuning.StompCooldown,
+                CreatureMode.Snap => tuning.SnapCooldown,
+                CreatureMode.Pulse => tuning.PulseCooldown,
+                CreatureMode.Spit => tuning.SpitCooldown,
+                _ => 0f,
+            };
+        }
+
         private static float Duration(CreatureMode mode, CreatureTuning tuning)
         {
             return mode switch
             {
                 CreatureMode.Stomp => tuning.StompTime,
-                CreatureMode.Lash => tuning.LashTime,
+                CreatureMode.Snap => tuning.SnapTime,
+                CreatureMode.Pulse => tuning.PulseTime,
+                CreatureMode.Spit => tuning.SpitWindup + tuning.SpitShots * tuning.SpitInterval + 0.2f,
                 CreatureMode.Stagger => tuning.StaggerTime,
                 CreatureMode.Dying => tuning.DyingTime,
                 _ => float.PositiveInfinity,

@@ -104,6 +104,9 @@ namespace Game.Sandbox.Borgo.Tests
         [UnityTest]
         public IEnumerator ALineOnACreatureMovesWithIt()
         {
+            // It would stop to attack, and every attack cuts the line.
+            creatures.Tuning.SpitRange = 0f;
+            creatures.Tuning.PulsePatience = float.PositiveInfinity;
             SimulatedCreature creature = creatures.Creatures[0];
             var commands = new ScriptedCommands();
             SimulatedPlayer second = players.AddPlayer(commands, creature.Current.ToWorld(new Vector3(0f, 0.1f, 30f)));
@@ -152,10 +155,65 @@ namespace Game.Sandbox.Borgo.Tests
             }
 
             Assert.That(knockedOut, Is.SameAs(second));
-            Assert.That(hits, Is.EqualTo(2), "The third hit should be the last.");
+            Assert.That(hits, Is.InRange(2, 8), "It should take several hits, whichever attacks it chooses.");
             Assert.That(Vector3.Distance(second.Current.Position, second.SpawnPoint), Is.LessThan(5f));
             Assert.That(second.Current.Damage, Is.EqualTo(0f));
             Assert.That(player.Current.Damage, Is.EqualTo(0f), "The other player was not there.");
+        }
+
+        [UnityTest]
+        public IEnumerator HangingOnForTooLongGetsYouThrownOff()
+        {
+            // Every other attack would cut the line first.
+            creatures.Tuning.StompRange = 0f;
+            creatures.Tuning.SnapRange = 0f;
+            creatures.Tuning.SpitRange = 0f;
+            SimulatedCreature creature = creatures.Creatures[0];
+            var commands = new ScriptedCommands();
+            SimulatedPlayer second = players.AddPlayer(commands, creature.Current.ToWorld(new Vector3(11f, 0.1f, 0f)));
+            bool pulsed = false;
+            creatures.Happened += happened => pulsed |= happened.Kind == CombatEventKind.PulseLanded;
+            yield return new WaitForFixedUpdate();
+            commands.Next.Aim = creature.Current.ToWorld(CreatureShape.BodyCentre) - second.Current.Position - Vector3.up * 1.2f;
+            commands.Next.GrappleLeft = true;
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            Assert.That(second.Current.Left.Creature, Is.EqualTo(creature.Id + 1));
+
+            float end = Time.time + creatures.Tuning.PulsePatience + creatures.Tuning.PulseWindup + 0.3f;
+            while (!pulsed && Time.time < end)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+
+            Assert.That(pulsed, Is.True);
+            Assert.That(second.Current.Left.Attached, Is.False);
+            Assert.That(second.Current.Damage, Is.GreaterThan(0f));
+        }
+
+        [UnityTest]
+        public IEnumerator BoltsHitAPlayerInTheOpenButNotBehindAHouse()
+        {
+            SimulatedCreature creature = creatures.Creatures[0];
+            SimulatedPlayer open = players.AddPlayer(new ScriptedCommands(), creature.Current.ToWorld(new Vector3(0f, 0.1f, 40f)));
+            int fired = 0;
+            creatures.Happened += happened => fired += happened.Kind == CombatEventKind.BoltFired ? 1 : 0;
+            Time.timeScale = 5f;
+            float end = Time.time + 4f;
+            while (open.Current.Damage <= 0f && Time.time < end)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+
+            Assert.That(open.Current.Damage, Is.GreaterThan(0f));
+
+            // The launch house stands between this spot and everything to the north of it.
+            players.Place(open, new Vector3(0f, 0.1f, -22f));
+            Vector3 chest = open.Current.Position + Vector3.up;
+            Assert.That(players.World.Raycast(chest, Vector3.forward, 5f, out _), Is.True);
+            CreatureState north = CreatureState.At(new Vector3(0f, 0f, 15f), 180f, creatures.Tuning);
+            Assert.That(CreatureCombat.CanReach(north, open.Current, players.Tuning, players.World), Is.False);
+            Assert.That(fired, Is.GreaterThan(0));
         }
 
         private sealed class ScriptedCommands : ICommandSource

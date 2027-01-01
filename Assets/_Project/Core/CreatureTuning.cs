@@ -20,25 +20,61 @@ namespace Game.Core
         public float LoseRange = 70f;
         [Tooltip("Stops this far from the player and attacks from there.")]
         public float StandOff = 6f;
-        public float AttackCooldown = 1.6f;
 
         [Header("Stomp: hits everyone near the ground around it, and throws off anyone standing on it")]
         public float StompWindup = 0.9f;
         public float StompTime = 1.8f;
+        public float StompCooldown = 1.6f;
         public float StompRange = 10f;
         [Tooltip("Players whose feet are higher than this are safe.")]
         public float StompHeight = 2f;
         public float StompDamage = 40f;
 
-        [Header("Lash: the neck sweeps across the front")]
-        public float LashWindup = 0.7f;
-        public float LashTime = 1.5f;
-        public float LashRange = 10f;
-        public float LashHalfAngle = 65f;
-        public float LashDamage = 30f;
+        [Header("Snap: the head strikes to the front, or the tail to the back. The sides are open")]
+        public float SnapWindup = 0.35f;
+        public float SnapTime = 0.9f;
+        public float SnapCooldown = 1.5f;
+        public float SnapRange = 9.5f;
+        [Tooltip("It reacts to a player who will be in range after the wind-up, from this far away.")]
+        public float SnapNoticeRange = 22f;
+        public float SnapFrontHalfAngle = 65f;
+        [Tooltip("Needs the tail ember.")]
+        public float SnapBackHalfAngle = 50f;
+        public float SnapDamage = 20f;
 
-        [Header("Being hit")]
+        [Header("Pulse: throws off whoever hangs on it. Needs the back ember")]
+        [Tooltip("How long a line may hold on to it before it reacts.")]
+        public float PulsePatience = 0.7f;
+        public float PulseWindup = 0.5f;
+        public float PulseTime = 1.1f;
+        public float PulseCooldown = 2f;
+        [Tooltip("Also hits players this close to the body without a line.")]
+        public float PulseRange = 4f;
+        public float PulseDamage = 10f;
+
+        [Header("Spit: a volley of bolts at a player out of reach. Needs the throat ember")]
+        public float SpitWindup = 0.7f;
+        public int SpitShots = 3;
+        public float SpitInterval = 0.25f;
+        public float SpitCooldown = 2.2f;
+        public float SpitMinRange = 13f;
+        public float SpitRange = 60f;
+        [Tooltip("It can only shoot this far to either side.")]
+        public float SpitHalfAngle = 110f;
+        public float BoltSpeed = 55f;
+        public float BoltRadius = 1.3f;
+        public float BoltLifetime = 2f;
+        public float BoltDamage = 12f;
+        [Tooltip("Part of the speed a player keeps after a hit.")]
+        public float BoltMomentumKept = 0.3f;
+        public float BoltPush = 9f;
+        [Tooltip("It aims at most this far ahead of the player, in seconds.")]
+        public float AimAhead = 1f;
+
+        [Header("Hits")]
         public float Knockback = 18f;
+        [Tooltip("After a hit, nothing else hits the player for this long, so hits cannot chain.")]
+        public float MercyTime = 0.7f;
         public float EmberHealth = 100f;
         [Tooltip("How long a burst weak point stops it.")]
         public float StaggerTime = 2.2f;

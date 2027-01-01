@@ -41,6 +41,9 @@ namespace Game.Gameplay
         EmberBurst,
         CreatureDied,
         StompLanded,
+        PulseLanded,
+        BoltFired,
+        BoltBurst,
         PlayerHurt,
         PlayerKnockedOut,
         HerdArrived,
@@ -49,12 +52,13 @@ namespace Game.Gameplay
     /// <summary>Something that just happened in a fight, for effects and the HUD.</summary>
     public readonly struct CombatEvent
     {
-        public CombatEvent(CombatEventKind kind, Vector3 position, SimulatedPlayer player = null, float amount = 0f)
+        public CombatEvent(CombatEventKind kind, Vector3 position, SimulatedPlayer player = null, float amount = 0f, int ember = -1)
         {
             Kind = kind;
             Position = position;
             Player = player;
             Amount = amount;
+            Ember = ember;
         }
 
         public CombatEventKind Kind { get; }
@@ -63,6 +67,9 @@ namespace Game.Gameplay
         /// <summary>The player who struck or was hurt, if any.</summary>
         public SimulatedPlayer Player { get; }
         public float Amount { get; }
+
+        /// <summary>The weak point that was struck, or -1.</summary>
+        public int Ember { get; }
     }
 
     /// <summary>Steps every creature and every fight at the fixed rate, right after the players have moved.</summary>
@@ -75,7 +82,9 @@ namespace Game.Gameplay
         [SerializeField, Tooltip("The path point where each creature starts.")] private int[] starts = Array.Empty<int>();
 
         private readonly List<SimulatedCreature> creatures = new();
+        private readonly List<EmberBolt> bolts = new();
         private float quietTime;
+        private int boltsFired;
         private int herds;
 
         /// <summary>Raised during the simulation step. Listeners must not change the simulation.</summary>
@@ -84,6 +93,7 @@ namespace Game.Gameplay
         public CreatureTuning Tuning => tuning;
         public CreaturePaths Paths => paths;
         public IReadOnlyList<SimulatedCreature> Creatures => creatures;
+        public IReadOnlyList<EmberBolt> Bolts => bolts;
 
         public int AliveCount
         {
@@ -115,6 +125,7 @@ namespace Game.Gameplay
                 player.Current = state;
             }
 
+            MoveBolts(deltaTime);
             foreach (SimulatedCreature creature in creatures)
             {
                 Step(creature, deltaTime);
@@ -141,6 +152,7 @@ namespace Game.Gameplay
             }
 
             creatures.Clear();
+            bolts.Clear();
             quietTime = 0f;
             herds++;
             for (int i = 0; i < starts.Length; i++)
@@ -198,7 +210,7 @@ namespace Game.Gameplay
 
             if (CreatureMotor.Lands(before, after, tuning))
             {
-                Land(after);
+                Land(creature);
             }
         }
 
@@ -262,48 +274,115 @@ namespace Game.Gameplay
             }
         }
 
-        private void Land(in CreatureState creature)
+        private void Land(SimulatedCreature attacker)
         {
-            bool stomp = creature.Mode == CreatureMode.Stomp;
-            if (stomp)
+            CreatureState creature = attacker.Current;
+            switch (creature.Mode)
             {
-                Happened?.Invoke(new CombatEvent(CombatEventKind.StompLanded, creature.Position));
+                case CreatureMode.Spit:
+                    bolts.Add(CreatureCombat.Fire(creature, boltsFired++, tuning));
+                    Happened?.Invoke(new CombatEvent(CombatEventKind.BoltFired, creature.ToWorld(CreatureShape.Head)));
+                    return;
+                case CreatureMode.Stomp:
+                    Happened?.Invoke(new CombatEvent(CombatEventKind.StompLanded, creature.Position));
+                    break;
+                case CreatureMode.Pulse:
+                    Happened?.Invoke(new CombatEvent(CombatEventKind.PulseLanded, creature.ToWorld(CreatureShape.BodyCentre)));
+                    break;
             }
 
             foreach (SimulatedPlayer player in players.Players)
             {
                 PlayerState state = player.Current;
-                float damage;
-                if (stomp && CreatureCombat.StandsOn(creature, state))
+                if (Touches(attacker, state, out float damage) && CreatureCombat.CanReach(creature, state, players.Tuning, players.World))
                 {
+                    Hurt(player, CreatureCombat.ThrowAway(creature, state, tuning), damage);
+                }
+            }
+        }
+
+        private bool Touches(SimulatedCreature attacker, in PlayerState player, out float damage)
+        {
+            CreatureState creature = attacker.Current;
+            switch (creature.Mode)
+            {
+                case CreatureMode.Stomp when CreatureCombat.StandsOn(creature, player):
                     // Being thrown off is enough.
                     damage = 0f;
-                }
-                else if (stomp ? CreatureCombat.StompHits(creature, state, tuning) : CreatureCombat.LashHits(creature, state, tuning))
-                {
-                    damage = stomp ? tuning.StompDamage : tuning.LashDamage;
-                }
-                else
-                {
-                    continue;
-                }
-
-                if (!CreatureCombat.CanReach(creature, state, players.Tuning, players.World))
-                {
-                    continue;
-                }
-
-                Vector3 position = state.Position;
-                bool knockedOut = CreatureCombat.Hurt(ref state, creature, damage, tuning);
-                player.Current = state;
-                if (knockedOut)
-                {
-                    players.Place(player, player.SpawnPoint);
-                }
-
-                Happened?.Invoke(new CombatEvent(knockedOut ? CombatEventKind.PlayerKnockedOut : CombatEventKind.PlayerHurt,
-                    position, player, damage));
+                    return true;
+                case CreatureMode.Stomp:
+                    damage = tuning.StompDamage;
+                    return CreatureCombat.StompHits(creature, player, tuning);
+                case CreatureMode.Snap:
+                    damage = tuning.SnapDamage;
+                    return CreatureCombat.SnapHits(creature, player.Position, tuning);
+                case CreatureMode.Pulse:
+                    damage = tuning.PulseDamage;
+                    return CreatureCombat.PulseHits(creature, attacker.Id, player, tuning);
+                default:
+                    damage = 0f;
+                    return false;
             }
+        }
+
+        private void MoveBolts(float deltaTime)
+        {
+            for (int i = bolts.Count - 1; i >= 0; i--)
+            {
+                // A fresh bolt is still inside the creature's own head.
+                const float leavingTime = 0.06f;
+                EmberBolt bolt = bolts[i];
+                Vector3 from = bolt.Position;
+                float length = bolt.Velocity.magnitude * deltaTime;
+                Vector3 to = from + bolt.Velocity * deltaTime;
+                bool ends = bolt.Age > tuning.BoltLifetime;
+                if (bolt.Age > leavingTime && players.World.Raycast(from, bolt.Velocity.normalized, length, out SurfaceHit wall))
+                {
+                    to = wall.Point;
+                    ends = true;
+                }
+
+                foreach (SimulatedPlayer player in players.Players)
+                {
+                    PlayerState state = player.Current;
+                    if (CreatureCombat.BoltHits(from, to, player.Previous, state, tuning))
+                    {
+                        Hurt(player, state.Velocity * tuning.BoltMomentumKept + bolt.Velocity.normalized * tuning.BoltPush, tuning.BoltDamage);
+                        to = state.Position + Vector3.up;
+                        ends = true;
+                        break;
+                    }
+                }
+
+                bolt.Position = to;
+                bolt.Age += deltaTime;
+                bolts[i] = bolt;
+                if (ends)
+                {
+                    bolts.RemoveAt(i);
+                    Happened?.Invoke(new CombatEvent(CombatEventKind.BoltBurst, to));
+                }
+            }
+        }
+
+        private void Hurt(SimulatedPlayer player, Vector3 velocity, float damage)
+        {
+            PlayerState state = player.Current;
+            if (CreatureCombat.IsSpared(state, tuning))
+            {
+                return;
+            }
+
+            Vector3 position = state.Position;
+            bool knockedOut = CreatureCombat.Hurt(ref state, velocity, damage, tuning);
+            player.Current = state;
+            if (knockedOut)
+            {
+                players.Place(player, player.SpawnPoint);
+            }
+
+            Happened?.Invoke(new CombatEvent(knockedOut ? CombatEventKind.PlayerKnockedOut : CombatEventKind.PlayerHurt,
+                position, player, damage));
         }
 
         private void Strike(SimulatedPlayer player)
@@ -343,7 +422,7 @@ namespace Game.Gameplay
             bool burst = CreatureMotor.Damage(ref hit, ember, damage);
             target.Current = hit;
             Vector3 position = hit.ToWorld(CreatureShape.Embers[ember]);
-            Happened?.Invoke(new CombatEvent(burst ? CombatEventKind.EmberBurst : CombatEventKind.EmberHit, position, player, damage));
+            Happened?.Invoke(new CombatEvent(burst ? CombatEventKind.EmberBurst : CombatEventKind.EmberHit, position, player, damage, ember));
             if (burst && !hit.Alive)
             {
                 target.Body.gameObject.SetActive(false);
