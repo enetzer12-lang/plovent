@@ -1,7 +1,7 @@
 {
   "name": "Game.Networking",
   "rootNamespace": "Game.Networking",
-  "references": ["Game.Core", "Game.Gameplay"],
+  "references": ["Game.Core", "Game.Gameplay", "Unity.NetCode", "Unity.Entities", "Unity.Collections", "Unity.Mathematics", "Unity.Burst", "Unity.Transforms", "Unity.Networking.Transport"],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

@@ -22,6 +22,7 @@ paths: [Assets/_Project/]
 | `Game.Story` | Story mode only | Core, Gameplay |
 | `Game.Networking` | Multiplayer mode only | Core, Gameplay |
 | `Game.Presentation` | Input, cameras, UI, effects, scene entry points | Core, Gameplay |
+| `Game.Modes` | Starts online play from a scene, and the dedicated server | Everything above |
 | `Game.Autoplay` | Autopilot for playtest builds; left out of all others | Core, Gameplay, Presentation |
 | `Game.Editor` | Build and Editor tools | Core; grows as tools need it |
 | `Game.Tests.*` | Tests | Whatever they test |
@@ -31,4 +32,4 @@ Core may use engine types such as `Vector3`, because grapple physics needs them.
 **Consequences**
 
 - An EditMode test fails if an assembly gains a reference this table does not allow. To change a boundary, update this record and the test together.
-- Nothing may reference both modes yet. When a main menu has to start either one, add a small composition assembly that references everything and is referenced by nothing.
+- Only `Game.Modes` may reference both modes. It connects them to input and visuals, holds no game rules, and no shipped assembly references it.

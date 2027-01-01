@@ -37,6 +37,7 @@ namespace Game.Gameplay
 
         private readonly List<SimulatedPlayer> players = new();
         private IWorldQuery world;
+        private int nextId;
 
         public MovementTuning Tuning => tuning;
         public IReadOnlyList<SimulatedPlayer> Players => players;
@@ -48,15 +49,42 @@ namespace Game.Gameplay
 
         public SimulatedPlayer AddPlayer(ICommandSource source, Vector3 spawnPoint)
         {
-            var player = new SimulatedPlayer(players.Count, source, spawnPoint);
+            var player = new SimulatedPlayer(nextId++, source, spawnPoint);
             players.Add(player);
             return player;
+        }
+
+        /// <summary>Takes a player out of the simulation. Their id is never used again.</summary>
+        public bool RemovePlayer(SimulatedPlayer player)
+        {
+            return players.Remove(player);
         }
 
         /// <summary>Puts a player somewhere else, standing still and with no lines attached.</summary>
         public void Place(SimulatedPlayer player, Vector3 position)
         {
             player.Previous = player.Current = PlayerState.At(position);
+        }
+
+        /// <summary>
+        /// Shows a player who was stepped elsewhere, such as by the network, at a position that is already
+        /// smoothed between two steps. Switch this component off first.
+        /// </summary>
+        /// <param name="previous">The step before the current one. Animations read the acceleration from the two.</param>
+        public void Show(SimulatedPlayer player, PlayerState previous, PlayerState current, Vector3 position)
+        {
+            previous.Position = current.Position = position;
+            player.Previous = previous;
+            player.Current = current;
+        }
+
+        /// <summary>Steps any player by these rules. Returns false if they were put back at their spawn point.</summary>
+        public bool Advance(ref PlayerState state, in PlayerCommand command, Vector3 spawnPoint, float deltaTime)
+        {
+            PlayerState next = PlayerMotor.Step(state, command, tuning, World, deltaTime);
+            bool stays = !command.Respawn && next.Position.y >= killHeight;
+            state = stays ? next : PlayerState.At(spawnPoint);
+            return stays;
         }
 
         private void FixedUpdate()
@@ -69,16 +97,10 @@ namespace Game.Gameplay
 
         private void Step(SimulatedPlayer player, float deltaTime)
         {
-            PlayerCommand command = player.Source.NextCommand();
-            PlayerState next = PlayerMotor.Step(player.Current, command, tuning, World, deltaTime);
-            if (command.Respawn || next.Position.y < killHeight)
-            {
-                Place(player, player.SpawnPoint);
-                return;
-            }
-
-            player.Previous = player.Current;
-            player.Current = next;
+            PlayerState state = player.Current;
+            bool stays = Advance(ref state, player.Source.NextCommand(), player.SpawnPoint, deltaTime);
+            player.Previous = stays ? player.Current : state;
+            player.Current = state;
         }
     }
 }

@@ -15,6 +15,8 @@ paths: [tools/, .githooks/]
 - **Unity's lock file can be stale.** `Temp/UnityLockfile` can survive a crash, so `dev.py` tests whether the file is locked, not whether it exists.
 - **A test run without tests is a failure.** A compile error produces no report, so `verify` requires at least one passing test.
 - **Unity writes settings while building.** URP stores shader prefiltering values in its assets. The values from the first build are committed; `build` warns if a later build changes files.
+- **The Editor keeps the platform it built last.** After a Linux server build it defines `UNITY_SERVER` itself, so runtime code must check `UNITY_SERVER && !UNITY_EDITOR`.
+- **Windows may block Unity's own DLLs.** Smart App Control stops the unsigned files that Burst and Netcode generate. Unity then reports missing or blocked DLLs.
 - **One build-only list must stay empty.** URP fills `m_RuntimeSettings` in `UniversalRenderPipelineGlobalSettings.asset` during a build, and the next Editor save empties it. If the filled list is committed, every fresh clone has changes after its first import. `BuildCommand.cs` empties it after each build, and an EditMode test guards it.
 - **GitHub adds a rule we did not write.** The live ruleset also shows `require_extra_approval_for_unattributed_changes`. [GitHub says](https://docs.github.com/en/rest/repos/rules) it only affects pull requests opened by Copilot, and only when approvals are required. We require none.
 - **Claude Code ignores `AGENTS.md` when a `CLAUDE.md` exists**, unless `CLAUDE.md` imports it. `check` guards the import line.

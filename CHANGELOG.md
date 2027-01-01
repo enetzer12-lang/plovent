@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+### Added
+
+- Online play for up to 8 people in Borgo. Press Esc, then enter the address and password of a server.
+
 ## [0.2.0] - 2027-01-01
 
 The courier now moves like a person. The controls and the city are the same as in 0.1.0.

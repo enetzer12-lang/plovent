@@ -5,17 +5,21 @@ import os
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 
 from . import launcher, unity, verify
-from .common import MAIN, ROOT, STATE_DIR, DevError, checksum, dirty_files, git, git_ok, rev
+from .common import MAIN, ROOT, STATE_DIR, DevError, checksum, dirty_files, git, git_ok, rev, write_text
 
 PLATFORM = "Windows64"
 MANIFEST = "build-manifest.json"
 READY_MARKER = "[SmokeTest] first scene ready"  # Game.Core.SmokeTest.ReadyMarker
 SMOKE_TIMEOUT = 90
 SINGLE_FILE_FOLDER = ROOT / "Builds" / "SingleFile"
+SERVER_PLATFORM = "Linux64Server"
+SERVER_FOLDER = ROOT / "Builds" / "Server"
+SERVER_UPDATE_FILE = "server-update.txt"  # also in tools/server/update.py
 AUTOPLAY_ASSEMBLY = "Game.Autoplay.dll"
 # Unity writes these next to the game for debugging and says not to ship them.
 NOT_SHIPPED = ("_BurstDebugInformation_DoNotShip", "_BackUpThisFolder_ButDontShipItWithYourGame")
@@ -81,7 +85,7 @@ def require_no_autoplay(output):
         raise DevError(f"{AUTOPLAY_ASSEMBLY} ended up in this build. Check the define constraint in Game.Autoplay.asmdef.")
 
 
-def package(profile, version, output, scene=None, smoke=True):
+def package(profile, version, output, scene=None, smoke=True, server=False):
     """Build into a folder, check the result and write its manifest. Returns the executable."""
     unity.find_editor()
     unity.require_closed_project()
@@ -91,12 +95,13 @@ def package(profile, version, output, scene=None, smoke=True):
         print("WARN  The tree has uncommitted changes, so this build does not match its commit exactly.")
 
     prepare_output(output)
-    arguments = ["-quit", "-buildTarget", "Win64", "-executeMethod", "Game.Editor.BuildCommand.Run",
+    target = ["Linux64", "-standaloneBuildSubtarget", "Server", "-gameBuildServer"] if server else ["Win64"]
+    arguments = ["-quit", "-buildTarget", *target, "-executeMethod", "Game.Editor.BuildCommand.Run",
                  "-gameBuildProfile", profile, "-gameBuildOutput", output]
     if scene:
         arguments += ["-gameBuildScene", scene]
-    code, log = unity.batch(f"build-{profile}", arguments)
-    executable = output / f"{unity.project_setting('productName')}.exe"
+    code, log = unity.batch(f"build-{profile}{'-server' if server else ''}", arguments)
+    executable = output / f"{unity.project_setting('productName')}{'.x86_64' if server else '.exe'}"
     if code != 0 or not executable.exists():
         for line in unity.log_errors(log):
             print(f"  {line}")
@@ -115,7 +120,7 @@ def package(profile, version, output, scene=None, smoke=True):
         "commit": sha,
         "uncommittedChanges": dirty,
         "unityVersion": unity.pinned_version(),
-        "platform": PLATFORM,
+        "platform": SERVER_PLATFORM if server else PLATFORM,
         "profile": profile,
         "scene": scene,
         "builtAtUtc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -143,7 +148,32 @@ def package_single_file(executable, version, smoke=True):
     return single
 
 
-def run(profile, smoke=True, single_file=False):
+def server_archive_name():
+    return f"{unity.project_setting('productName')}Server.tar.gz"  # also in tools/server/update.py
+
+
+def for_linux(entry):
+    """Windows knows no Linux permissions, and would let everyone on the server change the files."""
+    entry.mode, entry.uid, entry.gid, entry.uname, entry.gname = 0o644, 0, 0, "root", "root"
+    return entry
+
+
+def package_server(profile, version, sha):
+    """Build the dedicated Linux server and pack it for a release. It cannot start here, so nothing tests it yet."""
+    executable = package(profile, version, ROOT / "Builds" / SERVER_PLATFORM / f"{version}-{sha[:7]}", smoke=False, server=True)
+    output = SERVER_FOLDER / version
+    output.mkdir(parents=True, exist_ok=True)
+    archive = output / server_archive_name()
+    with tarfile.open(archive, "w:gz") as bundle:
+        for path in sorted(executable.parent.rglob("*")):
+            if path.is_file() and path.suffix != ".debug":
+                bundle.add(path, path.relative_to(executable.parent).as_posix(), filter=for_linux)
+    write_text(output / SERVER_UPDATE_FILE, f"version={version}\nsha256={checksum(archive)}\nbytes={archive.stat().st_size}\n")
+    print(f"PASS  {archive.relative_to(ROOT).as_posix()} ({archive.stat().st_size / 1048576:.0f} MB)")
+    return archive
+
+
+def run(profile, smoke=True, single_file=False, server=False):
     if sys.platform != "win32":
         raise DevError("Only Windows 64-bit builds on Windows are set up. See docs/guides/packaging.md.")
     sha = rev("HEAD")
@@ -156,6 +186,11 @@ def run(profile, smoke=True, single_file=False):
         require_release_commit(version)
     else:
         version += "-dev"
+    if server or profile == "release":
+        # First, because the Editor stays on the platform it built last.
+        package_server(profile, version, sha)
+        if profile != "release":
+            return 0
     executable = package(profile, version, ROOT / "Builds" / PLATFORM / f"{version}-{sha[:7]}", smoke=smoke)
     if single_file or profile == "release":
         package_single_file(executable, version, smoke)

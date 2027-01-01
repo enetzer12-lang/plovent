@@ -1,0 +1,352 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Game.Core;
+using Game.Gameplay;
+using Game.Networking;
+using Game.Presentation;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
+namespace Game.Modes
+{
+    /// <summary>
+    /// Adds online play to every scene with a PrototypeSession. Online, the network steps the players, and
+    /// the scene's own player, camera and HUD show the result. A dedicated server starts serving at once.
+    /// </summary>
+    public sealed class OnlineMode : MonoBehaviour
+    {
+        private const string AddressKey = "online.address";
+        private const string PasswordKey = "online.password";
+        private const int BatchFrameRate = 60;
+
+        private readonly Dictionary<IOnlinePlayer, (SimulatedPlayer Player, PlayerView View)> others = new();
+        private readonly Dictionary<IOnlinePlayer, (PlayerState Previous, PlayerState Current, float At)> steps = new();
+        private readonly List<IOnlinePlayer> gone = new();
+
+        private PrototypeSession session;
+        private NetworkSession network;
+        private PlayerView ownView;
+        private string originalTuning;
+        private bool online;
+        private string address;
+        private string password;
+        private GUIStyle text;
+
+        private static Rect Panel => new(Screen.width / 2f - 210f, Screen.height / 2f - 140f, 420f, 280f);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void Install()
+        {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            var found = FindAnyObjectByType<PrototypeSession>();
+            if (found && !found.GetComponent<OnlineMode>())
+            {
+                found.gameObject.AddComponent<OnlineMode>().Begin(found);
+            }
+        }
+
+        private void Begin(PrototypeSession ownSession)
+        {
+            session = ownSession;
+            originalTuning = JsonUtility.ToJson(session.Simulation.Tuning);
+            address = PlayerPrefs.GetString(AddressKey, "");
+            password = PlayerPrefs.GetString(PasswordKey, "");
+
+            ICommandSource source = session.Input;
+            if (Application.isBatchMode)
+            {
+                QualitySettings.vSyncCount = 0;
+                Application.targetFrameRate = BatchFrameRate;
+            }
+
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            if (HasArgument("-bot"))
+            {
+                InvokeRepeating(nameof(Report), 5f, 5f);
+                source = new WanderingBot(() => session.Player.Current);
+            }
+#endif
+            network = NetworkSession.Create(session.Simulation, source);
+            // The Editor defines UNITY_SERVER too, after someone built the server in it.
+#if UNITY_SERVER && !UNITY_EDITOR
+            Serve();
+#else
+            if (HasArgument("-serve"))
+            {
+                Serve();
+            }
+            else if (Argument("-join") is { } server)
+            {
+                network.Join(server, Version, PasswordFromFile() ?? "");
+            }
+#endif
+        }
+
+        private void Serve()
+        {
+            // Nobody plays on the server, so the scene's own player never starts.
+            session.enabled = false;
+            session.Simulation.enabled = false;
+            ushort port = ushort.TryParse(Argument("-port"), out ushort chosen) ? chosen : NetworkSession.DefaultPort;
+            string required = PasswordFromFile();
+            if (required == "")
+            {
+                // An empty file is a mistake, and must not open the server to everyone.
+                Debug.LogError("[Server] The password file is missing or empty.");
+                Application.Quit(1);
+                return;
+            }
+
+            if (network.Serve(port, session.SpawnPoint, Version, required ?? ""))
+            {
+                if (required == null)
+                {
+                    Debug.LogWarning("[Server] There is no -password-file, so anyone can join.");
+                }
+
+                Debug.Log($"[Server] version {Version} is ready on port {port}");
+                gameObject.AddComponent<ServerStatus>().Begin(network, Version, Argument("-state"), Argument("-notice"));
+                return;
+            }
+
+            Debug.LogError($"[Server] {network.Message}");
+            Application.Quit(1);
+        }
+
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        /// <summary>Tests can pretend to be another version.</summary>
+        private static string Version => Argument("-pretend-version") ?? Application.version;
+
+        private void Report()
+        {
+            PlayerState state = session.Player.Current;
+            Debug.Log($"[Online] {network.Phase}, {network.Players.Count} players, ping {network.Ping:0} ms, "
+                + $"corrected {network.CorrectedTicks} of {network.ReplayedTicks} ticks, largest {network.LargestCorrection * 1000f:0.0} mm, "
+                + $"at {state.Position:0}, {state.Velocity.magnitude:0} m/s, {others.Count} others drawn");
+        }
+#else
+        private static string Version => Application.version;
+#endif
+
+        private void LateUpdate()
+        {
+            if (network.Phase == SessionPhase.Serving || session.Player == null)
+            {
+                return;
+            }
+
+            IOnlinePlayer own = null;
+            foreach (IOnlinePlayer player in network.Players)
+            {
+                own = player.IsOwn ? player : own;
+            }
+
+            if (online != (own != null))
+            {
+                SwitchTo(own != null);
+            }
+
+            foreach (IOnlinePlayer player in network.Players)
+            {
+                (PlayerState previous, PlayerState current) = LastSteps(player);
+                session.Simulation.Show(player == own ? session.Player : Other(player), previous, current, player.DrawnPosition);
+            }
+
+            RemoveGone();
+        }
+
+        /// <summary>
+        /// Remembers the step before the current one. Most frames bring no new step. A player whose state
+        /// stays the same for longer is standing still, so then both steps are equal.
+        /// </summary>
+        private (PlayerState Previous, PlayerState Current) LastSteps(IOnlinePlayer player)
+        {
+            PlayerState state = player.State;
+            if (!steps.TryGetValue(player, out (PlayerState Previous, PlayerState Current, float At) last))
+            {
+                last = (state, state, Time.time);
+            }
+            else if (state.Position != last.Current.Position || state.Velocity != last.Current.Velocity)
+            {
+                last = (last.Current, state, Time.time);
+            }
+            else if (Time.time - last.At > 2f * Time.fixedDeltaTime)
+            {
+                last = (state, state, last.At);
+            }
+
+            steps[player] = last;
+            return (last.Previous, last.Current);
+        }
+
+        /// <summary>Hands the movement over to the network, or takes it back.</summary>
+        private void SwitchTo(bool nowOnline)
+        {
+            online = nowOnline;
+            session.Simulation.enabled = !online;
+            session.AllowTuning = !online;
+            if (online)
+            {
+                JsonUtility.FromJsonOverwrite(originalTuning, session.Simulation.Tuning);
+            }
+            else
+            {
+                session.Simulation.Place(session.Player, session.SpawnPoint);
+            }
+        }
+
+        private SimulatedPlayer Other(IOnlinePlayer player)
+        {
+            if (!others.TryGetValue(player, out (SimulatedPlayer Player, PlayerView View) other))
+            {
+                ownView = ownView ? ownView : FindAnyObjectByType<PlayerView>();
+                other.Player = session.Simulation.AddPlayer(null, player.DrawnPosition);
+                other.View = Instantiate(ownView);
+                other.View.Bind(other.Player, session.Simulation);
+                others.Add(player, other);
+            }
+
+            return other.Player;
+        }
+
+        private void RemoveGone()
+        {
+            gone.Clear();
+            foreach (IOnlinePlayer player in others.Keys)
+            {
+                if (!online || !network.Players.Contains(player))
+                {
+                    gone.Add(player);
+                }
+            }
+
+            foreach (IOnlinePlayer player in gone)
+            {
+                session.Simulation.RemovePlayer(others[player].Player);
+                Destroy(others[player].View.gameObject);
+                others.Remove(player);
+            }
+
+            if (steps.Count > network.Players.Count)
+            {
+                foreach (IOnlinePlayer player in steps.Keys.Where(player => !network.Players.Contains(player)).ToArray())
+                {
+                    steps.Remove(player);
+                }
+            }
+        }
+
+        private void Update()
+        {
+            bool menu = MenuIsOpen;
+            Vector2 pointer = Pointer.current?.position.ReadValue() ?? Vector2.zero;
+            session.PointerOverMenu = menu && Panel.Contains(new Vector2(pointer.x, Screen.height - pointer.y));
+
+            // Typing an address must not move the player.
+            InputActionMap controls = InputSystem.actions.FindActionMap("Player");
+            if (menu == controls.enabled && network.Phase != SessionPhase.Serving)
+            {
+                if (menu)
+                {
+                    controls.Disable();
+                }
+                else
+                {
+                    controls.Enable();
+                }
+            }
+        }
+
+        private bool MenuIsOpen => !Application.isBatchMode && network.Phase != SessionPhase.Serving
+            && Application.isFocused && Cursor.lockState == CursorLockMode.None && session.Player != null;
+
+        private void OnGUI()
+        {
+            text ??= new GUIStyle(GUI.skin.label) { fontSize = 18, wordWrap = true };
+            if (network.Phase == SessionPhase.Online)
+            {
+                GUI.Label(new Rect(Screen.width - 220f, 16f, 200f, 60f),
+                    $"{network.Players.Count} of {SessionRoster.MaxPlayers} players\nping {network.Ping:0} ms", text);
+                if (network.RestartsIn is { } seconds)
+                {
+                    string when = seconds > 90f ? $"in {Mathf.CeilToInt(seconds / 60f)} minutes" : "in a moment";
+                    GUI.Label(new Rect(Screen.width / 2f - 260f, 16f, 520f, 60f),
+                        $"The server restarts {when} for an update. Restart the game afterwards.", text);
+                }
+            }
+
+            if (!MenuIsOpen)
+            {
+                return;
+            }
+
+            GUILayout.BeginArea(Panel, GUI.skin.window);
+            GUILayout.Label("Play online", text);
+            if (network.Phase == SessionPhase.Offline)
+            {
+                GUILayout.Label("Server address");
+                address = GUILayout.TextField(address, 100, GUILayout.Height(28f));
+                GUILayout.Label("Password");
+                password = GUILayout.PasswordField(password, '*', 100, GUILayout.Height(28f));
+                GUI.enabled = address.Trim().Length > 0;
+                if (GUILayout.Button("Join", GUILayout.Height(34f)))
+                {
+                    PlayerPrefs.SetString(AddressKey, address.Trim());
+                    PlayerPrefs.SetString(PasswordKey, password.Trim());
+                    network.Join(address, Version, password.Trim());
+                }
+
+                GUI.enabled = true;
+            }
+            else
+            {
+                GUILayout.Label(network.Phase == SessionPhase.Connecting ? "Connecting..." : "Connected.", text);
+                if (GUILayout.Button(network.Phase == SessionPhase.Connecting ? "Cancel" : "Leave", GUILayout.Height(34f)))
+                {
+                    network.End();
+                }
+            }
+
+            GUILayout.Label(network.Message, text);
+            GUILayout.EndArea();
+        }
+
+        /// <summary>The password comes from a file, because other programs can see command lines.</summary>
+        /// <returns>Null without the argument, and an empty text if the file is missing or empty.</returns>
+        private static string PasswordFromFile()
+        {
+            string path = Argument("-password-file");
+            if (path == null)
+            {
+                return null;
+            }
+
+            try
+            {
+                return File.ReadAllText(path).Trim();
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                Debug.LogError($"{path}: {exception.Message}");
+                return "";
+            }
+        }
+
+        private static bool HasArgument(string name) => Array.IndexOf(Environment.GetCommandLineArgs(), name) >= 0;
+
+        private static string Argument(string name)
+        {
+            string[] arguments = Environment.GetCommandLineArgs();
+            int index = Array.IndexOf(arguments, name);
+            return index >= 0 && index + 1 < arguments.Length ? arguments[index + 1] : null;
+        }
+    }
+}

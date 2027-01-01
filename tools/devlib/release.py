@@ -43,23 +43,24 @@ def download(url, target):
             handle.write(block)
 
 
-def check_published(single):
+def check_published(files):
     """Download the release through the public links, exactly like a player and like an installed game."""
     links = f"{CONFIG['releases_url']}/latest/download"
     with tempfile.TemporaryDirectory() as temporary:
         copy = Path(temporary) / "download"
-        for name in (launcher.UPDATE_FILE, single.name):
+        for file in files:
+            name = file.name
             for attempt in range(6):
                 try:
                     download(f"{links}/{name}", copy)
-                    if checksum(copy) == checksum(single.parent / name):
+                    if checksum(copy) == checksum(file):
                         break
                 except (urllib.error.URLError, TimeoutError):
                     pass
                 time.sleep(5)  # GitHub needs a moment to move the "latest" links
             else:
                 raise DevError(f"The release is published, but {links}/{name} does not give the new file.")
-    print(f"PASS  The public download is the file that was tested: {links}/{single.name}")
+    print(f"PASS  The public downloads are the files that were built: {links}/")
 
 
 def run():
@@ -69,10 +70,12 @@ def run():
     require_new(tag)
     build.run("release")
     single = build.SINGLE_FILE_FOLDER / version / f"{name}.exe"
+    server = build.SERVER_FOLDER / version / build.server_archive_name()
+    files = [single, single.parent / launcher.UPDATE_FILE, server, server.parent / build.SERVER_UPDATE_FILE]
     with tempfile.TemporaryDirectory() as temporary:
         notes_file = Path(temporary) / "notes.md"
         notes_file.write_text(notes, encoding="utf-8")
-        run_command(["gh", "release", "create", tag, single, single.parent / launcher.UPDATE_FILE, "--verify-tag",
+        run_command(["gh", "release", "create", tag, *files, "--verify-tag",
                      "--latest", "--title", f"{name} {version}", "--notes-file", notes_file])
-    check_published(single)
+    check_published(files)
     return 0

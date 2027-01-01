@@ -1,0 +1,14 @@
+{
+  "name": "Game.Modes",
+  "rootNamespace": "Game.Modes",
+  "references": ["Game.Core", "Game.Gameplay", "Game.Networking", "Game.Presentation", "Game.Story", "Unity.InputSystem"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

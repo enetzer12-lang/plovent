@@ -111,6 +111,29 @@ namespace Game.Tests.PlayMode
             Assert.That(runner.Id, Is.Not.EqualTo(waiter.Id));
         }
 
+        [UnityTest]
+        public IEnumerator RemovedPlayer_StopsMovingAndTheirIdIsNotReused()
+        {
+            Box(new Vector3(0f, -0.5f, 0f), new Vector3(200f, 1f, 200f));
+            var host = new GameObject("Simulation");
+            created.Add(host);
+            PlayerSimulation simulation = host.AddComponent<PlayerSimulation>();
+            var forward = new Scripted(new PlayerCommand { Move = Vector2.up });
+            SimulatedPlayer leaver = simulation.AddPlayer(forward, Origin + Vector3.up);
+            SimulatedPlayer stayer = simulation.AddPlayer(forward, Origin + new Vector3(5f, 1f, 0f));
+
+            Assert.That(simulation.RemovePlayer(leaver), Is.True);
+            SimulatedPlayer joiner = simulation.AddPlayer(forward, Origin + new Vector3(10f, 1f, 0f));
+            for (int i = 0; i < 25; i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+
+            Assert.That(leaver.Current.Position, Is.EqualTo(leaver.SpawnPoint));
+            Assert.That(stayer.Current.Position.z - Origin.z, Is.GreaterThan(1f));
+            Assert.That(joiner.Id, Is.Not.EqualTo(stayer.Id).And.Not.EqualTo(leaver.Id));
+        }
+
         private PlayerState Run(PlayerState state, in PlayerCommand command, int steps)
         {
             if (world == null)
