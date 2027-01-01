@@ -1,0 +1,14 @@
+{
+  "name": "Game.Autoplay",
+  "rootNamespace": "Game.Autoplay",
+  "references": ["Game.Core", "Game.Gameplay", "Game.Presentation", "Unity.InputSystem"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_EDITOR || GAME_AUTOPLAY"],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

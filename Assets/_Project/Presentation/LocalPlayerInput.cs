@@ -33,6 +33,8 @@ namespace Game.Presentation
         private SimulatedPlayer player;
         private Transform view;
 
+        public float MouseDegreesPerPixel => mouseDegreesPerPixel;
+
         /// <summary>Heading of the view in degrees.</summary>
         public float Yaw { get; private set; }
 

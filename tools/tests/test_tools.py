@@ -14,7 +14,7 @@ from unittest import mock
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
 
-from devlib import build, common, docs, hooks, policy, session, skills, unity, verify  # noqa: E402
+from devlib import build, common, docs, hooks, playtest, policy, session, skills, unity, verify  # noqa: E402
 
 GUID_A, GUID_B = "a" * 32, "b" * 32
 DOC = "---\ntitle: T\nsummary: S\ntags: [x]\nstatus: {status}\nupdated: 2026-01-01\npaths: [{paths}]\n---\n\nText\n"
@@ -107,6 +107,26 @@ class VerifyTests(unittest.TestCase):
         self.assertFalse(self.run_with(failed, 2))
         self.assertFalse(self.run_with(empty, 0), "an empty suite must not pass")
         self.assertFalse(self.run_with("", 1), "a compile error leaves no report and must fail")
+
+
+class PlaytestTests(unittest.TestCase):
+    CHECK = {"route": "gap", "name": "time", "value": 4.0, "min": 3.0, "max": 10.0, "unit": "s", "passed": True}
+
+    def test_all_targets_met(self):
+        ok, lines = playtest.judge({"checks": [self.CHECK], "errors": []})
+        self.assertTrue(ok)
+        self.assertEqual(lines, ["PASS  gap: time 4.0 s (target 3 to 10)"])
+
+    def test_failures(self):
+        missed = {**self.CHECK, "value": 12.0, "passed": False}
+        for report in ({"checks": [self.CHECK, missed]}, {"checks": [self.CHECK], "errors": ["NullReference"]},
+                       {"checks": [], "errors": []}, {}):
+            self.assertFalse(playtest.judge(report)[0], report)
+
+    def test_changed_files_never_reuse_a_folder(self):
+        sha = "0123456789abcdef"
+        self.assertEqual(playtest.version_folder(sha, False), "0123456")
+        self.assertEqual(playtest.version_folder(sha, True, now="20270101-120000"), "0123456-changed-20270101-120000")
 
 
 class ContractTests(unittest.TestCase):
