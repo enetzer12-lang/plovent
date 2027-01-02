@@ -89,7 +89,7 @@ namespace Game.Presentation
             crown.localRotation = Quaternion.Euler(0f, spin, 0f);
             for (int i = 0; i < Fins; i++)
             {
-                fins[i].localRotation = Quaternion.Euler(0f, i * 360f / Fins, 0f) * Quaternion.Euler(35f + flap + 8f * Mathf.Sin(clock * 1.8f - i), 0f, 0f);
+                fins[i].localRotation = Quaternion.Euler(0f, i * 360f / Fins, 0f) * Quaternion.Euler(-32f + flap + 8f * Mathf.Sin(clock * 1.8f - i), 0f, 0f);
             }
 
             for (int i = 0; i < 3; i++)
@@ -111,7 +111,7 @@ namespace Game.Presentation
         {
             var bell = new FacetMesh();
             bell.Loft(new[] { Vector3.up * 2f, Vector3.up * 1.6f, Vector3.up * 0.4f, Vector3.down * 1.1f, Vector3.down * 1.7f },
-                new[] { Vector2.one * 0.3f, Vector2.one * 1.1f, Vector2.one * 1.95f, Vector2.one * 2.1f, Vector2.one * 1.2f }, 12);
+                new[] { Vector2.one * 0.2f, Vector2.one * 0.6f, Vector2.one * 1.5f, Vector2.one * 2f, Vector2.one * 1.2f }, 12);
             Bell = shared.Keep(bell, "Gloamdrift bell");
 
             // Slate rings like the roof of a bell tower.
@@ -119,7 +119,7 @@ namespace Game.Presentation
             for (int i = 0; i < 3; i++)
             {
                 float y = 1.9f - i * 0.95f;
-                float top = new[] { 0.5f, 1.35f, 1.95f }[i];
+                float top = new[] { 0.45f, 1.05f, 1.65f }[i];
                 tiers.Tube(new Vector3(0f, y, 0f), new Vector3(0f, y - 0.85f, 0f), top, top + 0.75f, 12);
             }
 

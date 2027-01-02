@@ -61,10 +61,23 @@ namespace Game.Sandbox.Borgo.Tests
                 {
                     Vector3 position = Vector3.MoveTowards(from, to, along);
                     Assert.That(Fits(position, heading), Is.True, $"Path {link.x}-{link.y} is blocked at {position}");
+                    foreach (CreatureKind kind in System.Enum.GetValues(typeof(CreatureKind)))
+                    {
+                        Assert.That(Fits(kind, position, heading), Is.True, $"Path {link.x}-{link.y} is blocked for a {kind} at {position}");
+                    }
+
                     Assert.That(Physics.Raycast(position + Vector3.up * 2f, Vector3.down, out RaycastHit ground, 4f), Is.True);
                     Assert.That(ground.point.y, Is.EqualTo(position.y).Within(0.15f), $"Path {link.x}-{link.y} leaves the ground");
                 }
             }
+        }
+
+        /// <summary>Every solid part and every weak point needs room, or nobody could strike it.</summary>
+        private static bool Fits(CreatureKind kind, Vector3 position, Quaternion heading)
+        {
+            CreatureBody body = CreatureBody.Of(kind);
+            return body.Limbs.All(limb => !Physics.CheckCapsule(position + heading * limb.From, position + heading * limb.To, limb.Radius + 0.1f))
+                && body.Embers.All(ember => !Physics.CheckSphere(position + heading * ember, CreatureShape.EmberRadius));
         }
 
         private static bool Fits(Vector3 position, Quaternion heading)

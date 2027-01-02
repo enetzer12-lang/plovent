@@ -8,9 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 - A main menu when the game starts. Free Roam opens the city. Multiplayer asks for the address and password of a server, and says why if it cannot connect. The Esc menu leads back to it.
 - Players can fight each other online. A strike takes 20 to 50 health, depending on your speed, and throws the other player away. A dart takes 6. After a knockout you have 2 seconds of peace.
+- Three new kinds of creatures, two of each. The Kilnhorn charges down the street and only opens its core afterwards. The Wickstrider falls when both its knees burst. The Gloamdrift floats above the streets and lights its lanterns again if you are too slow.
 
 ### Changed
 
+- The city has eight creatures instead of five, and only two of them are lanternbacks.
 - If you joined from the main menu and the connection ends, you return there instead of continuing alone.
 
 ## [0.4.0] - 2027-01-01

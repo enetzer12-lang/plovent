@@ -174,9 +174,18 @@ namespace Game.Presentation
 
                 bool powers = Powers(state, i);
                 float pulse = 1f + 0.18f * Mathf.Sin(Time.time * (windingUp ? 22f : 3f) + i) + (powers ? 0.45f : 0f);
+                Color color = windingUp || powers ? Angry : Calm;
+                float strength = Mathf.Lerp(1.6f, 3.2f, health);
+                if (state.Alive && state.IsShut(i))
+                {
+                    // Behind armour it only smoulders, so that an open one stands out.
+                    pulse *= 0.8f;
+                    color *= 0.45f;
+                    strength = 0.5f;
+                }
+
                 embers[i].transform.localScale = Vector3.one * (pulse * Mathf.Lerp(0.75f, 1f, health) + 0.35f * flash[i]);
-                Color color = Color.Lerp(windingUp || powers ? Angry : Calm, Color.white, flash[i]);
-                float strength = Mathf.Lerp(1.6f, 3.2f, health) * (state.IsShut(i) ? 0.35f : 1f);
+                color = Color.Lerp(color, Color.white, flash[i]);
                 Glow(embers[i], color, strength + 5f * flash[i]);
             }
         }

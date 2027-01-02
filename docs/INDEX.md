@@ -31,6 +31,7 @@
 ## Knowledge
 
 - [How the courier is animated](knowledge/courier-animation.md) (current, 2027-01-01): The courier's poses are calculated from the movement, without clips. Where to tune them, how to film them, and traps. `animation courier visuals tuning gotchas`
+- [The kinds of creatures](knowledge/creature-kinds.md) (current, 2027-01-01): How the Kilnhorn, the Wickstrider and the Gloamdrift fight and die, where to tune them, and how to add another kind. `creatures combat ai tuning design`
 - [How creatures and combat work](knowledge/creatures-and-combat.md) (current, 2027-01-01): The lanternback's parts, the rules of a fight, how the herd and fights between players work online, where to tune them, and traps found while building them. `creatures combat pvp ai networking tuning gotchas`
 - [How grapple movement works](knowledge/grapple-movement.md) (current, 2027-01-01): The movement prototype's parts, where to tune it, and traps found while building it. `movement grapple physics tuning gotchas`
 - [Tooling gotchas](knowledge/tooling-gotchas.md) (current, 2026-12-31): Surprising behaviour of Git LFS, Smart Merge, Unity and the agents that the scripts work around. `tooling git lfs agents gotchas`

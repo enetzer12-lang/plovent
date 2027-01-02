@@ -171,7 +171,7 @@ namespace Game.Presentation
             for (int i = 0; i < 3; i++)
             {
                 float z = -0.95f + i * 0.95f;
-                shutter.Loft(new[] { new Vector3(0.05f, -0.05f, z), new Vector3(-0.3f, 0.8f, z), new Vector3(-0.98f, 1.2f, z) },
+                shutter.Loft(new[] { new Vector3(0.1f, -0.15f, z), new Vector3(-0.12f, 0.85f, z), new Vector3(-0.98f, 1.5f, z) },
                     new[] { new Vector2(0.52f, 0.1f), new Vector2(0.56f, 0.13f), new Vector2(0.5f, 0.07f) }, 6);
             }
 
