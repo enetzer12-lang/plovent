@@ -9,6 +9,15 @@ namespace Game.Networking
     {
         PlayerState State { get; }
 
+        /// <summary>Network id. <see cref="MatchState"/> names players by it.</summary>
+        int Id { get; }
+
+        /// <summary>1 to 8. What others call this player until players have names.</summary>
+        int Number { get; }
+
+        /// <summary>In the current match, or in the last one while its result shows.</summary>
+        int Points { get; }
+
         /// <summary>True for the player this process controls.</summary>
         bool IsOwn { get; }
 

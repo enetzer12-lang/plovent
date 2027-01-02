@@ -39,6 +39,7 @@ namespace Game.Networking
 
         [SerializeField] private GameObject playerPrefab;
         [SerializeField] private NetworkedCreature creaturePrefab;
+        [SerializeField] private NetworkedMatch matchPrefab;
 
         private readonly SessionRoster roster = new();
         private readonly Dictionary<ulong, GameObject> spawned = new();
@@ -69,6 +70,9 @@ namespace Game.Networking
         /// <summary>The creatures of this session. Empty in a scene without any.</summary>
         public OnlineHerd Herd { get; private set; }
 
+        /// <summary>The match of this session. Empty in a scene without an arena.</summary>
+        public OnlineMatch Match { get; private set; }
+
         internal IReadOnlyList<NetworkedPlayer> OnlinePlayers => players;
 
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
@@ -89,12 +93,15 @@ namespace Game.Networking
 
         /// <param name="creatures">The scene's herd, or null if it has none.</param>
         /// <param name="source">Commands of the local player. A server has none.</param>
-        public static NetworkSession Create(PlayerSimulation simulation, CreatureSimulation creatures, ICommandSource source)
+        /// <param name="arena">The scene's rules for matches, or null if it has none.</param>
+        public static NetworkSession Create(PlayerSimulation simulation, CreatureSimulation creatures, ICommandSource source,
+            MatchArena arena)
         {
             NetworkSession session = Instantiate(Resources.Load<NetworkSession>("NetworkSession"));
             session.Simulation = simulation;
             session.Source = source;
             session.Herd = new OnlineHerd(simulation, creatures);
+            session.Match = new OnlineMatch(arena, creatures);
             return session;
         }
 
@@ -128,6 +135,8 @@ namespace Game.Networking
             {
                 Instantiate(creaturePrefab).SetNumber(i);
             }
+
+            Instantiate(matchPrefab);
 
             return true;
         }
@@ -184,6 +193,7 @@ namespace Game.Networking
             Netcode.Shutdown();
             players.Clear();
             Herd.Clear();
+            Match.Clear();
         }
 
         internal void Add(NetworkedPlayer player) => players.Add(player);
@@ -240,6 +250,7 @@ namespace Game.Networking
             ClientServerBootstrap.AutoConnectPort = 0;
             Netcode.RegisterPrefab(playerPrefab);
             Netcode.RegisterPrefab(creaturePrefab.gameObject);
+            Netcode.RegisterPrefab(matchPrefab.gameObject);
             Netcode.OnConnectionEvent += OnConnection;
         }
 
@@ -372,7 +383,7 @@ namespace Game.Networking
                 Vector3 position = spawnCentre + SpawnOffset(slot);
                 GameObject player = Instantiate(playerPrefab, position, Quaternion.identity);
                 player.GetComponent<GhostObject>().OwnerNetworkId = connection.NetworkId;
-                player.GetComponent<NetworkedPlayer>().Spawn(position);
+                player.GetComponent<NetworkedPlayer>().Spawn(position, slot);
                 spawned[id] = player;
                 Debug.Log($"[Server] player {id} joined in slot {slot}, {roster.Count} of {SessionRoster.MaxPlayers}");
             }

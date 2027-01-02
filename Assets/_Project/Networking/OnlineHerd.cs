@@ -320,8 +320,13 @@ namespace Game.Networking
         {
             if (self.IsServer)
             {
+                bool lived = creatures.Creatures[creature].Current.Alive;
                 creatures.Damage(creature, ember, damage);
                 strikers[creature] = self.NetworkId;
+                if (lived && !creatures.Creatures[creature].Current.Alive)
+                {
+                    NetworkSession.Active.Match.CreatureKilled(self, creature);
+                }
             }
 
             Note(self, new CombatEvent(CombatEventKind.EmberHit, state.ToWorld(CreatureShape.Embers[ember]),
