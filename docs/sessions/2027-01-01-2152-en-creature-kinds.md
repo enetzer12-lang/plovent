@@ -19,7 +19,7 @@ Three new kinds of creatures from the lanternbacks' world, each killed in its ow
 
 - Three new kinds of creatures, two of each, and two lanternbacks instead of five: [how they fight and die](../knowledge/creature-kinds.md).
 - `CreatureBody` holds the measurements of every kind, and each kind has its own view. Colliders, rules, HUD and network read them from there.
-- In online matches, the mark over the marked creature sits above its highest part. `-quick-match` weakens every kind by the same share.
+- The HUD shows the name of a creature above its health bars, which `en` asked for. In online matches, the mark sits beside the name of the marked creature while you face it, and above its highest part otherwise. The bars stay below the score. `-quick-match` weakens every kind by the same share.
 - Autoplay has the routes `kilnhorn`, `wickstrider` and `gloamdrift`. The test `CreaturePortraits.Shoot` takes pictures of every kind.
 
 ## Evidence
@@ -37,7 +37,8 @@ Three new kinds of creatures from the lanternbacks' world, each killed in its ow
 
 - `patrol`, `reckless` and `controls` passed too. There are no numbers from before this change for comparison.
 - **Online,** development builds on one PC, fighting bots, 100 ms of added delay, 5 ms jitter and 2% loss. Two runs of 75 s with six bots killed 6 and 7 of the 8 creatures, among them one and two Wickstriders. Creatures were at most 18 mm apart between server and clients. Clients guessed 10 and 23 of about 20,000 steps of the herd. They were corrected in 33 and 43 of about 150,000 steps. No exceptions.
-- **Not tested:** people, the internet, the real server, more than six players, a whole match with the new kinds, the mark above each kind, `-quick-match` after its change, and a gamepad.
+- Looked at pictures of the name above all four kinds, and in a quick match with two bots.
+- **Not tested:** people, the internet, the real server, more than six players, a whole match with the new kinds, the mark in a real match while facing the marked creature (only its drawing was checked), and a gamepad.
 
 ## Decisions
 
