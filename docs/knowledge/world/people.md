@@ -2,7 +2,7 @@
 title: People, trades and gear
 summary: The four groups that fight over the road, the story's characters with what each one wants and loses, and where weapons and tools come from.
 tags: [world, lore, characters, story, design]
-status: draft
+status: current
 updated: 2027-01-01
 paths: [Assets/_Project/Story/]
 ---
@@ -31,7 +31,7 @@ Part of [the world](overview.md). Spoilers for the story.
 **The Chandlery** (traders). It buys embers, breaks them into livecoal in Cinabra, and lights the cities. It pays for hospitals and schools. It decides who gets warm.
 *Want:* that no street goes dark this winter. *Look:* white aprons, soot, ledgers, and clean hands at the top.
 
-**The Snuffers** (hunters for hire). They kill cressets for a fee, with winches, hooks, lances and mauls. Many of them lost somebody to a cresset. They are brave, and badly paid.
+**The Snuffers** (hunters for hire). They kill cressets for a fee, with winches, hooks, lances, mauls and guns. Many of them lost somebody to a cresset. They are brave, and badly paid.
 *Want:* the next contract, and never to be that helpless again. *Look:* grey oilcloth, and a small brass cap on a chain for every kill.
 
 **The Wayfolk** (followers). A few hundred people who walk beside the herds, unarmed, and keep the way bells between the cities. They know the old songs and bell signals, and which colour means what. The cities think that they are mad or that they steal.
@@ -40,8 +40,6 @@ Part of [the world](overview.md). Spoilers for the story.
 **No group is the good one.** The Post profits, the Chandlery saves people, the Snuffers protect people, and the Wayfolk would let a city freeze.
 
 ## The characters
-
-Names and details are proposals.
 
 | Who | Wants | Is wrong about | Ends |
 |---|---|---|---|
@@ -71,6 +69,16 @@ Everything that became a weapon was somebody's tool.
 | Heavy bolt | The Snuffers' anchor for winch ropes, without the rope |
 | Scatter launcher | Made for birds in the vineyards |
 | Thick coat, deep pouch, quick reel, keen edge | What couriers from different cities swear by: wool from Centarchi, leather from Forra, springs from Cinabra, steel from Borgo |
+
+### Firearms
+
+No weapon in the game is a firearm yet. These rules are for the first one:
+
+- **Where they come from:** quarrymen in Forra blasted rock with black powder long before somebody put a ball in front of it. The bell founders of Cinabra cast the barrels.
+- **Who has them:** Snuffers, the guards of the Chandlery, hunters in the villages, and every courier who wants one.
+- **Why they have not beaten the cressets:** a ball chips slate and hurts an ember, as a dart does. It does not break one open like a fast blade. So guns help in a fight, and the strike still decides it.
+- **Why couriers were slow to take them up:** they carry livecoal on their wrists, and powder next to livecoal is a bad idea. The others call a courier with a gun brave or stupid, depending on how the week went.
+- **Look:** brass, dark wood and visible clockwork. Pistols, long guns, scatterguns and guns with several barrels fit, and so does a clockwork lock that feeds one shot after another. Nothing may look modern or mass-produced.
 
 ## Everyday life
 

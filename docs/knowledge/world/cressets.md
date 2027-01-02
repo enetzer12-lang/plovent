@@ -2,7 +2,7 @@
 title: The cressets
 summary: What the giant creatures are, why they walk, attack and die the way they do, and how to invent another kind that belongs to them.
 tags: [world, lore, creatures, design]
-status: draft
+status: current
 updated: 2027-01-01
 paths: [Assets/_Project/Prototypes/Creatures/]
 ---

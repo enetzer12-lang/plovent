@@ -2,14 +2,14 @@
 title: The world in one page
 summary: Start here before inventing or naming anything. What is true in the game's universe, what never happens in it, and the questions every new idea has to answer.
 tags: [world, lore, story, design]
-status: draft
+status: current
 updated: 2027-01-01
 paths: [Assets/_Project/Story/]
 ---
 
 # The world in one page
 
-**Draft.** `en` chose the tone, the scope and the creatures. An agent invented the rest, and `en` has not confirmed it yet: [decision 0010](../../decisions/0010-universe.md).
+Why the world is like this, and who decided it: [decision 0010](../../decisions/0010-universe.md).
 
 | Read | For |
 |---|---|
@@ -45,7 +45,8 @@ The player is a **courier**, who crosses the roofs on a line from the wrist, pow
 - **Cressets have no master.** Nobody built them, commands them or talks with them. People can only show them a way, with bells and lights.
 - **Cressets never eat.** They attack whoever comes near because people have been cutting them open for seventy years.
 - **Taken fire runs out, given fire does not.** An ember that somebody bursts leaves **livecoal**, which burns for a winter. An ember that a cresset lays down by itself stays whole, and burns until it is broken or laid on the Cairn. Hardly anyone alive has seen one.
-- **Technology is that of a rich city before steam:** clockwork, springs, cranes, glass, bronze and bells. Livecoal adds strong, clean heat. There is no gunpowder and no electricity. Whatever shoots uses a spring or hot air.
+- **Technology is that of a rich city before steam:** clockwork, springs, cranes, glass, bronze, bells and black powder. Livecoal adds strong, clean heat. There is no electricity.
+- **Firearms exist.** They are made by hand, and have not replaced the blade: [firearms](people.md#firearms).
 
 ## What stays out
 

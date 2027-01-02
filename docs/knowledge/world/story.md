@@ -2,7 +2,7 @@
 title: The story
 summary: The plot of the story mode in five cities, with every twist and the ending, what the player does in each one, and when multiplayer takes place.
 tags: [world, story, multiplayer, design]
-status: draft
+status: current
 updated: 2027-01-01
 paths: [Assets/_Project/Story/]
 ---

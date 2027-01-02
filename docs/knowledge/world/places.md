@@ -2,7 +2,7 @@
 title: The Corso and its cities
 summary: The road from the burning mountain to the Lull, its five cities with their look and traversal, what Borgo's existing landmarks mean, and the rules of the Lull.
 tags: [world, lore, places, level, design]
-status: draft
+status: current
 updated: 2027-01-01
 paths: [Assets/_Project/Prototypes/Borgo/BorgoDistricts.cs]
 ---
@@ -54,6 +54,7 @@ The map exists. These landmarks are already in it, and this is what they mean:
 **A city on both walls of a ravine, above a hole full of light.** Houses hang on beams, and rope bridges cross from side to side. The Corso runs along the bottom. There, a great gate blocks the ravine and holds back the river as well.
 
 - **Fire:** whole herds are stuck below the city. The people of Forra lower hooks and weights from winches and "fish" for embers. They call the place the Pit. At night it shines blue up to the highest house.
+- **Trade:** quarrymen, who blasted the terraces out of the rock. Black powder comes from here, and so did the first guns.
 - **To play:** up and down instead of along. Wickstriders look in at the windows. Falling into the Pit is possible, and so is getting out again.
 - **Detail:** children here are not afraid of cressets. They have never seen one that could reach them.
 
