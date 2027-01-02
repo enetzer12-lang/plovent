@@ -61,7 +61,8 @@ namespace Game.Sandbox.Borgo
         private float knees;             // how far a hard landing keeps the knees bent
         private float heavy;             // 0 to 1: how hard that landing was
         private DartAim dartAim;
-        private CourierBlades blades;
+        private ICourierWeapon weapon;
+        private MeleeWeapon carried;
         private static readonly CreatureTuning DefaultCombat = new();
         private bool pointing;           // an arm points where a dart went
         private bool started, wasGrounded;
@@ -72,7 +73,7 @@ namespace Game.Sandbox.Borgo
             right.sign = 1;
         }
 
-        private void OnDestroy() => blades?.Dispose();
+        private void OnDestroy() => weapon?.Dispose();
 
         public void Pose(SimulatedPlayer player, MovementTuning tuning, IWorldQuery world, float drawBlend, float dt)
         {
@@ -92,12 +93,18 @@ namespace Game.Sandbox.Borgo
             }
 
             clock += dt;
-            blades ??= new CourierBlades(hips, GetComponent<SkinnedMeshRenderer>().sharedMaterial);
+            if (weapon == null || carried != state.Loadout.Melee)
+            {
+                weapon?.Dispose();
+                carried = state.Loadout.Melee;
+                weapon = CourierWeapon.Create(carried, hips, chest, GetComponent<SkinnedMeshRenderer>().sharedMaterial);
+            }
+
             CreatureTuning combat = session != null && session.Simulation.Creatures != null
-                ? session.Simulation.Creatures.Tuning : DefaultCombat;
+                ? session.Simulation.Creatures.TuningOf(state) : DefaultCombat;
             // The timer counts down on fixed steps. Advance within the step for a smooth draw.
             float remaining = Mathf.Max(0f, state.StrikeTimer - drawBlend * Time.fixedDeltaTime);
-            float cutTurn = blades.Step(remaining, combat);
+            float cutTurn = weapon.Step(remaining, combat);
             Vector3 velocity = Vector3.Lerp(player.Previous.Velocity, state.Velocity, drawBlend);
             Vector3 flat = Vector3.ProjectOnPlane(velocity, Vector3.up);
             float speed = flat.magnitude;
@@ -593,10 +600,10 @@ namespace Game.Sandbox.Borgo
                 lower = upper * Quaternion.Slerp(bentBy, heldBend, grip);
             }
 
-            blades.Arm(side.sign, side.shoulder, facing, UpperArm, Forearm, ref upper, ref lower);
+            weapon.Arm(side.sign, side.shoulder, facing, UpperArm, Forearm, ref upper, ref lower);
             side.shoulder.rotation = facing * upper;
             side.elbow.rotation = facing * lower;
-            blades.Place(side.sign, side.elbow.TransformPoint(0, -Forearm - 0.045f, 0), facing);
+            weapon.Place(side.sign, side.elbow.TransformPoint(0, -Forearm - 0.045f, 0), facing);
         }
 
         /// <summary>The scarf hangs, and the wind of the movement lifts it.</summary>

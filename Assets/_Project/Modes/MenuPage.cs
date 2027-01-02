@@ -14,6 +14,7 @@ namespace Game.Modes
         private static readonly Color Paper = new Color32(248, 240, 218, 255);
         private static readonly Color Gold = new Color32(237, 210, 158, 255);
         private static readonly Color Rule = new Color32(211, 214, 195, 44);
+        private static readonly Color Chosen = new(0.93f, 0.82f, 0.62f, 0.24f);
         private static readonly Color Hover = new(1f, 0.87f, 0.64f, 0.26f);
 
         private GUIStyle text;
@@ -58,6 +59,25 @@ namespace Game.Modes
 
         /// <summary>A large choice, over the whole width.</summary>
         public bool Entry(float y, string caption) => Button(new Rect(0f, y, Width, 92f), caption, entry);
+
+        /// <summary>One of several things to choose from.</summary>
+        /// <param name="about">Becomes the hovered text while the mouse is over it.</param>
+        /// <returns>True when it was clicked.</returns>
+        public bool Choice(Rect area, string caption, bool chosen, string about, ref string hovered)
+        {
+            if (area.Contains(Event.current.mousePosition))
+            {
+                hovered = about;
+            }
+
+            if (chosen)
+            {
+                Tint(area, Chosen);
+                Tint(new Rect(area.x, area.yMax - 4f, area.width, 4f), Gold);
+            }
+
+            return Button(area, caption, key);
+        }
 
         public string Field(Rect area, string value) => GUI.TextField(area, value, 100, field);
 

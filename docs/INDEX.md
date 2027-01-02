@@ -27,6 +27,7 @@
 - [0006: Merge on passing checks](decisions/0006-merge-on-checks.md) (accepted, 2026-12-31): Pull requests merge without human approval when two checks pass. `github workflow`
 - [0007: Public repository](decisions/0007-public-repository.md) (accepted, 2027-01-01): The repository is public for now, because GitHub then enforces the merge rules for free. `github workflow privacy`
 - [0008: Server updates](decisions/0008-server-updates.md) (accepted, 2027-01-01): The multiplayer server installs each release by itself, from the same commit as the game. `networking multiplayer release server`
+- [0009: Loadouts](decisions/0009-loadouts.md) (accepted, 2027-01-01): Players choose two weapons, two perks, a gadget and their looks. Everything is open from the start, and every perk has a cost. `architecture combat multiplayer design`
 - [0010: One universe for the whole game](decisions/0010-universe.md) (accepted, 2027-01-01): New creatures, places, people and missions come from one described world. Its tone, scope and premise, and why they were chosen. `world story design`
 
 ## Knowledge
@@ -34,7 +35,9 @@
 - [How the courier is animated](knowledge/courier-animation.md) (current, 2027-01-01): The courier's poses are calculated from the movement, without clips. Where to tune them, how to film them, and traps. `animation courier visuals tuning gotchas`
 - [The kinds of creatures](knowledge/creature-kinds.md) (current, 2027-01-01): How the Kilnhorn, the Wickstrider and the Gloamdrift fight and die, where to tune them, and how to add another kind. `creatures combat ai tuning design`
 - [How creatures and combat work](knowledge/creatures-and-combat.md) (current, 2027-01-01): The lanternback's parts, the rules of a fight, how the herd and fights between players work online, where to tune them, and traps found while building them. `creatures combat pvp ai networking tuning gotchas`
+- [Plan for gadgets, looks and names](knowledge/gadgets-and-looks-plan.md) (draft, 2027-01-01): What en already chose for the second and third part of loadouts, what is still open, and where each part touches the code. Read it before building either one. `plan combat multiplayer loadouts design`
 - [How grapple movement works](knowledge/grapple-movement.md) (current, 2027-01-01): The movement prototype's parts, where to tune it, and traps found while building it. `movement grapple physics tuning gotchas`
+- [How loadouts work](knowledge/loadouts.md) (current, 2027-01-01): The weapons and perks players choose from, how a choice reaches the fight, where to tune it, and how to add one. `combat multiplayer tuning loadouts gotchas`
 - [How online matches work](knowledge/online-matches.md) (current, 2027-01-01): The rules of a match, its objectives and points, which parts run where, how to test one quickly, and traps found while building it. `multiplayer networking match objectives tuning gotchas`
 - [Tooling gotchas](knowledge/tooling-gotchas.md) (current, 2026-12-31): Surprising behaviour of Git LFS, Smart Merge, Unity and the agents that the scripts work around. `tooling git lfs agents gotchas`
 - [How the Unity project is set up](knowledge/unity-project-setup.md) (current, 2027-01-01): Non-obvious facts about the URP template, packages, the Bootstrap scene and the main menu. `unity urp packages gotchas`
@@ -49,6 +52,7 @@
 - [Session 2027-01-01 22:18 en side-dash](sessions/2027-01-01-2218-en-side-dash.md) (done, 2027-01-01): A short booster dash to the left (Q) and right (E) that shifts the player sideways a few metres and keeps their momentum `session`
 - [Session 2027-01-01 22:12 en universe](sessions/2027-01-01-2212-en-universe.md) (done, 2027-01-01): Define the game's universe and story as a shared reference that new features are checked against `session`
 - [Session 2027-01-01 21:52 en creature-kinds](sessions/2027-01-01-2152-en-creature-kinds.md) (done, 2027-01-01): Three new kinds of creatures from the lanternbacks' world, each killed in its own way and with its own attacks, two of each kind in the city `session`
+- [Session 2027-01-01 21:02 en loadouts](sessions/2027-01-01-2102-en-loadouts.md) (done, 2027-01-01): Players choose two weapons and two perks: the shared rules first, then the menu and the network once #21 and #22 are merged `session`
 - [Session 2027-01-01 20:52 en online-objectives](sessions/2027-01-01-2052-en-online-objectives.md) (done, 2027-01-01): Online, players earn points from objectives in the world, creatures and knockouts, and the best score wins the match `session`
 - [Session 2027-01-01 20:47 en pvp](sessions/2027-01-01-2047-en-pvp.md) (done, 2027-01-01): Online, players can damage and knock out one another with strikes and darts, decided by the server `session`
 - [Session 2027-01-01 20:41 en main-menu](sessions/2027-01-01-2041-en-main-menu.md) (done, 2027-01-01): The game opens in a main menu: Free Roam loads the map, and Multiplayer asks for the server connection details `session`

@@ -73,5 +73,7 @@ namespace Game.Core
         public float SteerReelAcceleration = 250f;
         [Tooltip("How much of the speed lost to a line that lets out is given back, per second.")]
         public float SteerMomentumKept = 150f;
+
+        public MovementTuning Copy() => (MovementTuning)MemberwiseClone();
     }
 }

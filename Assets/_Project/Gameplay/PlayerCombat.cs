@@ -94,12 +94,14 @@ namespace Game.Gameplay
         /// A dart only takes health. It neither stops the player nor protects them from the next hit, as the
         /// hits of creatures do. Otherwise a weak dart would be a shield against a strike.
         /// </summary>
+        /// <param name="damage">Of the attacker's dart.</param>
+        /// <param name="tuning">The victim's own, because their loadout decides their health.</param>
         /// <returns>True if this knocked them out.</returns>
-        public static bool Sting(ref PlayerState player, CreatureTuning tuning)
+        public static bool Sting(ref PlayerState player, float damage, CreatureTuning tuning)
         {
             // A little less than the protected time, because rounding could otherwise protect them after all.
             const float margin = 0.01f;
-            player.Damage += tuning.DartDamage;
+            player.Damage += damage;
             player.RecoverTimer = Mathf.Max(player.RecoverTimer, tuning.RecoverDelay - tuning.MercyTime - margin);
             return player.Damage >= tuning.PlayerHealth;
         }

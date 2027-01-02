@@ -44,6 +44,12 @@ namespace Game.Gameplay
             return true;
         }
 
+        /// <summary>How many darts count as used after a strike that hits has given some back.</summary>
+        public static int Refill(int used, CreatureTuning tuning)
+        {
+            return Mathf.Max(0, used - Mathf.CeilToInt(tuning.Darts * tuning.DartRefill));
+        }
+
         /// <summary>Finds the first weak point on a straight line, if one is closer than the given distance.</summary>
         public static bool TryFindEmberAhead(in CreatureState creature, Vector3 from, Vector3 direction, ref float distance, out int ember)
         {

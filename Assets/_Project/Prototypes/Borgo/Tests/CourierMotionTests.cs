@@ -75,6 +75,35 @@ namespace Game.Sandbox.Borgo.Tests
         }
 
         [UnityTest]
+        public IEnumerator ALongWeaponIsSwungWithBothHandsAndGoesBack([Values(MeleeWeapon.Lance, MeleeWeapon.Maul)] MeleeWeapon kind)
+        {
+            yield return stage.Begin(CourierStage.Square, (t, _) => new PlayerCommand
+                { Strike = t > 0.1f, HasLoadout = true, Loadout = new Loadout { Melee = kind } });
+            for (int frame = 0; frame < 3; frame++) yield return null;
+            Transform weapon = Find("Long weapon");
+            Assert.That(weapon, Is.Not.Null, "The courier does not carry it");
+            Assert.That(Find("Twin blades"), Is.Null, "The blades are still there");
+
+            Vector3 stowed = weapon.localPosition;
+            Transform left = stage.Bone("left cable guide"), right = stage.Bone("right cable guide");
+            float furthest = 0, closest = float.MaxValue;
+            for (int frame = 0; frame < 90; frame++)
+            {
+                yield return null;
+                furthest = Mathf.Max(furthest, Vector3.Distance(weapon.localPosition, stowed));
+                float fromHaft = Mathf.Max(FromHaft(left.position), FromHaft(right.position));
+                closest = Mathf.Min(closest, fromHaft);
+            }
+
+            Assert.That(furthest, Is.GreaterThan(0.4f), "It stays on the back");
+            Assert.That(closest, Is.LessThan(0.2f), "The hands never hold it");
+            Assert.That(Vector3.Distance(weapon.localPosition, stowed), Is.LessThan(0.001f), "It never goes back");
+
+            float FromHaft(Vector3 hand) => Vector3.Cross(hand - weapon.position, weapon.forward).magnitude;
+            Transform Find(string part) => System.Array.Find(stage.View.GetComponentsInChildren<Transform>(), found => found.name == part);
+        }
+
+        [UnityTest]
         public IEnumerator PlantedFeetStandStillInARun()
         {
             yield return stage.Begin(CourierStage.Square, (_, _) => new PlayerCommand { Move = Vector2.right });

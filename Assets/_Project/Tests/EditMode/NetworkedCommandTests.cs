@@ -51,6 +51,7 @@ namespace Game.Tests.EditMode
             : type == typeof(float) ? 12.5f
             : type == typeof(Vector2) ? new Vector2(0.25f, -0.5f)
             : type == typeof(Vector3) ? new Vector3(0.25f, -0.5f, 2f)
+            : type == typeof(Loadout) ? new Loadout { Melee = MeleeWeapon.Maul, Ranged = RangedWeapon.Scatter, Perks = Perks.KeenEdge }
             : throw new NotSupportedException($"Add an example value for {type}.");
     }
 }

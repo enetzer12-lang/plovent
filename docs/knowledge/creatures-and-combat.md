@@ -11,7 +11,9 @@ paths: [Assets/_Project/Core/, Assets/_Project/Gameplay/, Assets/_Project/Networ
 
 **Try it:** open `Assets/_Project/Prototypes/Borgo/Borgo.unity` and press Play, or run `python tools/dev.py playtest --scene Assets/_Project/Prototypes/Borgo/Borgo.unity --play`. `F` strikes, or the west button on a gamepad. The left mouse button fires a dart, or the left trigger.
 
-**Reading the HUD.** [Player health](../screenshots/borgo-hud.png) stays at the bottom left during play, including at full health, with one tick per dart below it. The bars above the active creature show its name and its weak points. For a lanternback these are throat, back and tail, from left to right. A destroyed ember leaves an empty slot, and a grey bar is behind armour. The HUD prioritizes a grappled creature, then one near your aim. Edge chevrons warn of off-screen wind-ups.
+The numbers below are for the twin blades and the darts. Players can [choose other weapons and perks](loadouts.md).
+
+**Reading the HUD.** [Player health](../screenshots/borgo-hud.png) stays at the bottom left during play, including at full health, with one tick per shot below it. The bars above the active creature show its name and its weak points. For a lanternback these are throat, back and tail, from left to right. A destroyed ember leaves an empty slot, and a grey bar is behind armour. The HUD prioritizes a grappled creature, then one near your aim. Edge chevrons warn of off-screen wind-ups.
 
 The herd has four kinds, two creatures of each. This page explains the lanternback and everything they share. The others die and attack in different ways: [the kinds of creatures](creature-kinds.md).
 
@@ -38,8 +40,10 @@ Every hit cuts both lines and replaces the player's velocity. Nothing can hit th
 | `CreatureContact` | What one step of the herd does to one player, and the other way round. Single player and the network share it |
 | `CreatureSimulation` | Steps the herd after `PlayerSimulation`, moves colliders and lines, reports `CombatEvent`s |
 | `PlayerCombat` | Pure rules: what one player does to another |
+| `LoadoutRules` | Turns a player's loadout into their own numbers |
 | `CreatureBody` | Body measurements of every kind, shared by colliders, rules and visuals. `CreatureShape` has those of the lanternback |
 | `HerdView`, `CreatureView` and one view per kind, `CombatHud` | Read the state and draw |
+| `WeaponMarks` | Shows [what weapons really hit](loadouts.md#seeing-what-a-weapon-hits) |
 
 - **Creatures only walk on a graph of streets,** stored as points and links on the same object. They cannot reach players away from it, but their bolts reach roofs. After changing the city, run `BorgoCreatureTests`: it checks that a body fits everywhere on the graph.
 - **A line on a creature moves with it.** `CreatureSimulation` notices that a new anchor lies on a body, and carries it along every step. Players standing on the back are carried too.

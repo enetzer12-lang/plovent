@@ -19,6 +19,8 @@ namespace Game.Networking
         public bool Fire;
         public Vector3 FireAim;
         public bool Respawn;
+        public Loadout Loadout;
+        public bool HasLoadout;
 
         public static NetworkedCommand From(in PlayerCommand command) => new()
         {
@@ -34,6 +36,8 @@ namespace Game.Networking
             Fire = command.Fire,
             FireAim = command.FireAim,
             Respawn = command.Respawn,
+            Loadout = command.Loadout,
+            HasLoadout = command.HasLoadout,
         };
 
         public readonly PlayerCommand ToCommand() => new()
@@ -50,6 +54,8 @@ namespace Game.Networking
             Fire = Fire,
             FireAim = FireAim,
             Respawn = Respawn,
+            Loadout = Loadout,
+            HasLoadout = HasLoadout,
         };
 
         /// <summary>Keeps button presses from an earlier reading for the same tick, so that no tap is lost.</summary>
@@ -65,6 +71,8 @@ namespace Game.Networking
             merged.Fire |= earlier.Fire;
             merged.FireAim = Fire ? FireAim : earlier.FireAim;
             merged.Respawn |= earlier.Respawn;
+            merged.Loadout = HasLoadout ? Loadout : earlier.Loadout;
+            merged.HasLoadout |= earlier.HasLoadout;
             return merged;
         }
     }

@@ -19,6 +19,7 @@ namespace Game.Modes
         {
             Home,
             Multiplayer,
+            Loadout,
             Loading,
         }
 
@@ -28,6 +29,7 @@ namespace Game.Modes
 
         private readonly MenuPage panel = new();
         private ConnectionForm connection;
+        private LoadoutForm loadout;
         private Bootstrapper bootstrapper;
         private OnlineMode online;
         private Texture2D backdrop;
@@ -95,6 +97,7 @@ namespace Game.Modes
         private void Awake()
         {
             connection = new ConnectionForm();
+            loadout = new LoadoutForm();
             backdrop = Resources.Load<Texture2D>("MenuBackdrop");
             Current = firstPage;
             message = firstMessage;
@@ -148,6 +151,10 @@ namespace Game.Modes
                 case Page.Multiplayer:
                     DrawMultiplayer(back);
                     break;
+                case Page.Loadout:
+                    loadout.Draw(panel);
+                    DrawBack(back);
+                    break;
                 case Page.Loading:
                     DrawLoading(back);
                     break;
@@ -159,6 +166,7 @@ namespace Game.Modes
         private string Title => Current switch
         {
             Page.Multiplayer => "Multiplayer",
+            Page.Loadout => "Loadout",
             Page.Loading => joining ? "Connecting..." : "Loading...",
             _ => Application.productName,
         };
@@ -175,7 +183,12 @@ namespace Game.Modes
                 Current = Page.Multiplayer;
             }
 
-            if (panel.Entry(414f, "Quit"))
+            if (panel.Entry(414f, "Loadout"))
+            {
+                Current = Page.Loadout;
+            }
+
+            if (panel.Entry(526f, "Quit"))
             {
                 Application.Quit();
             }
@@ -189,6 +202,11 @@ namespace Game.Modes
             }
 
             panel.Text(new Rect(0f, 550f, MenuPage.Width, 222f), message);
+            DrawBack(back);
+        }
+
+        private void DrawBack(bool back)
+        {
             if (panel.Button(new Rect(0f, 806f, 315f, 66f), "Esc   Back") || back)
             {
                 GUI.FocusControl(null);

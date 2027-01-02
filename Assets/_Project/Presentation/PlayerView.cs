@@ -49,7 +49,7 @@ namespace Game.Presentation
             transform.position = player.DrawnPosition(PlayerSimulation.DrawBlend) + centre - transform.rotation * centre;
             if (pose != null)
             {
-                MovementTuning tuning = simulation != null ? simulation.Tuning : defaultTuning ??= new MovementTuning();
+                MovementTuning tuning = simulation != null ? simulation.TuningOf(state) : defaultTuning ??= new MovementTuning();
                 pose.Pose(player, tuning, simulation != null ? simulation.World : null, PlayerSimulation.DrawBlend, Time.deltaTime);
             }
 

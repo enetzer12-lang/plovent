@@ -94,8 +94,10 @@ namespace Game.Autoplay
         private float screenRight;
 
         /// <summary>Starts a route: releases everything and places the player.</summary>
-        public IEnumerator Begin(string name, Vector3 position)
+        /// <param name="loadout">Not what somebody chose on this computer, so that results can be compared.</param>
+        public IEnumerator Begin(string name, Vector3 position, Loadout loadout = default)
         {
+            input.Loadout = loadout;
             route = name;
             report.routes.Add(name);
             Forward = Jump = Line = StrafeLeft = StrafeRight = Strike = Fire = false;

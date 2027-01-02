@@ -45,6 +45,9 @@ namespace Game.Presentation
 
         public float MouseDegreesPerPixel => mouseDegreesPerPixel;
 
+        /// <summary>What the player chose in the menu. It applies the next time they start afresh.</summary>
+        public Loadout Loadout { get; set; }
+
         /// <summary>Heading of the view in degrees.</summary>
         public float Yaw { get; private set; }
 
@@ -116,6 +119,8 @@ namespace Game.Presentation
                 Strike = strikeTapped || strike.IsPressed(),
                 Fire = fires,
                 FireAim = fires ? Aim(true) : default,
+                Loadout = Loadout,
+                HasLoadout = true,
             };
             jumpTapped = rightTapped = respawnTapped = strikeTapped = fireTapped = false;
             dashLeftTapped = dashRightTapped = false;
