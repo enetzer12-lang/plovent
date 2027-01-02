@@ -38,6 +38,7 @@
 
 ## Sessions (newest first)
 
+- [Session 2027-01-01 21:52 en creature-kinds](sessions/2027-01-01-2152-en-creature-kinds.md) (in-progress, 2027-01-01): Three new kinds of creatures from the lanternbacks' world, each killed in its own way and with its own attacks, two of each kind in the city `session`
 - [Session 2027-01-01 20:47 en pvp](sessions/2027-01-01-2047-en-pvp.md) (done, 2027-01-01): Online, players can damage and knock out one another with strikes and darts, decided by the server `session`
 - [Session 2027-01-01 20:41 en main-menu](sessions/2027-01-01-2041-en-main-menu.md) (done, 2027-01-01): The game opens in a main menu: Free Roam loads the map, and Multiplayer asks for the server connection details `session`
 - [Session 2027-01-01 18:38 en release-0-4-0](sessions/2027-01-01-1838-en-release-0-4-0.md) (done, 2027-01-01): Publish version 0.4.0 with the new HUD and Esc menu `session`
