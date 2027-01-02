@@ -68,6 +68,7 @@ namespace Game.Modes
             session = ownSession;
             originalTuning = JsonUtility.ToJson(session.Simulation.Tuning);
             creatures = FindAnyObjectByType<CreatureSimulation>();
+            var arena = FindAnyObjectByType<MatchArena>();
             connection = new ConnectionForm();
 
             ICommandSource source = session.Input;
@@ -81,14 +82,26 @@ namespace Game.Modes
             if (HasArgument("-bot"))
             {
                 InvokeRepeating(nameof(Report), 5f, 5f);
-                source = Argument("-bot") == "fight"
-                    ? new FightingBot(() => session.Player.Current, creatures)
-                    : Argument("-bot") == "duel"
-                    ? new DuelingBot(() => session.Player, session.Simulation, creatures.Tuning)
-                    : new WanderingBot(() => session.Player.Current);
+                source = Argument("-bot") switch
+                {
+                    "fight" => new FightingBot(() => session.Player.Current, creatures),
+                    "duel" => new DuelingBot(() => session.Player, session.Simulation, creatures.Tuning),
+                    "hold" => new HoldingBot(() => session.Player.Current, arena),
+                    _ => new WanderingBot(() => session.Player.Current),
+                };
+            }
+
+            if (arena && HasArgument("-quick-match"))
+            {
+                arena.HurryForTests();
+                for (int i = 0; i < creatures.HerdSize * CreatureShape.Embers.Length; i++)
+                {
+                    // Bots rarely finish a healthy creature in such a short match.
+                    creatures.Damage(i / CreatureShape.Embers.Length, i % CreatureShape.Embers.Length, creatures.Tuning.EmberHealth * 0.8f);
+                }
             }
 #endif
-            network = NetworkSession.Create(session.Simulation, creatures, source);
+            network = NetworkSession.Create(session.Simulation, creatures, source, arena);
             // The Editor defines UNITY_SERVER too, after someone built the server in it.
 #if UNITY_SERVER && !UNITY_EDITOR
             Serve();

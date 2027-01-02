@@ -88,4 +88,4 @@ A swing that reaches both a weak point and a player hits the weak point, so that
 
 **Test it:** like above, with `-bot duel`. The server logs each hit as `[Duel]`, and each client what its player saw. Use a UDP proxy for a slow connection: our builds ignore Netcode's `--loadNetworkSimulatorJsonFile`.
 
-**Not built yet:** sound, other kinds of creatures, and names, scores or teams for players.
+**Not built yet:** sound, other kinds of creatures, and names or teams for players.
