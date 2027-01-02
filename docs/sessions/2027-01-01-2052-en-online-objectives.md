@@ -25,7 +25,14 @@ _Fill in at wrapup._
 
 ## Decisions
 
-_Fill in at wrapup._
+Chosen by `en` on 2027-01-01, before any code:
+
+- A match ends at a target score or a time limit, whichever comes first.
+- Objectives: a lit tower to hold, and a marked creature worth more than the others. They take turns, one at a time.
+- The tower only pays while exactly one player is on it.
+- Points for a creature go to whoever lands the last hit, and a dart counts.
+- A knockout is worth about a third of an objective.
+- Players type a name. The field belongs on the connection page of the main menu (#21). Knockouts come from #22.
 
 ## Failed approaches
 
