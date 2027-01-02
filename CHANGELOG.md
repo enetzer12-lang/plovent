@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 - A main menu when the game starts. Free Roam opens the city. Multiplayer asks for the address and password of a server, and says why if it cannot connect. The Esc menu leads back to it.
 - Players can fight each other online. A strike takes 20 to 50 health, depending on your speed, and throws the other player away. A dart takes 6. After a knockout you have 2 seconds of peace.
+- Loadouts, in the main menu and the Esc menu. Choose what you strike with (twin blades, lance or maul), what you shoot with (darts, heavy bolt or scatter) and up to two perks. Every perk also costs you something. A new choice applies when you respawn.
 
 ### Changed
 

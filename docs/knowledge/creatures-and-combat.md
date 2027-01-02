@@ -11,7 +11,9 @@ paths: [Assets/_Project/Core/, Assets/_Project/Gameplay/, Assets/_Project/Networ
 
 **Try it:** open `Assets/_Project/Prototypes/Borgo/Borgo.unity` and press Play, or run `python tools/dev.py playtest --scene Assets/_Project/Prototypes/Borgo/Borgo.unity --play`. `F` strikes, or the west button on a gamepad. The left mouse button fires a dart, or the left trigger.
 
-**Reading the HUD.** [Player health](../screenshots/borgo-hud.png) stays at the bottom left during play, including at full health, with one tick per dart below it. Three bars above the active lanternback show its throat, back and tail health from left to right. A destroyed ember leaves an empty slot. The HUD prioritizes a grappled creature, then one near your aim. Edge chevrons warn of off-screen wind-ups.
+The numbers below are for the twin blades and the darts. Players can [choose other weapons and perks](loadouts.md).
+
+**Reading the HUD.** [Player health](../screenshots/borgo-hud.png) stays at the bottom left during play, including at full health, with one tick per shot below it. Three bars above the active lanternback show its throat, back and tail health from left to right. A destroyed ember leaves an empty slot. The HUD prioritizes a grappled creature, then one near your aim. Edge chevrons warn of off-screen wind-ups.
 
 **The fight.** A lanternback carries three embers, and bursting all three kills it. A strike does 25 to 100 damage, depending on flying speed, and an ember has 100 health. Every attack has a wind-up in which the embers turn red, and a pause after it. That pause, and the 2.2 s after an ember bursts, are the openings. After the last creature dies, a new herd arrives.
 
@@ -36,6 +38,7 @@ Every hit cuts both lines and replaces the player's velocity. Nothing can hit th
 | `CreatureContact` | What one step of the herd does to one player, and the other way round. Single player and the network share it |
 | `CreatureSimulation` | Steps the herd after `PlayerSimulation`, moves colliders and lines, reports `CombatEvent`s |
 | `PlayerCombat` | Pure rules: what one player does to another |
+| `LoadoutRules` | Turns a player's loadout into their own numbers |
 | `CreatureShape` | Body measurements shared by colliders, rules and visuals |
 | `HerdView`, `CreatureView`, `CombatHud` | Read the state and draw |
 

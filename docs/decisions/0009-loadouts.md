@@ -31,5 +31,6 @@ paths: [Assets/_Project/Core/Loadout.cs, Assets/_Project/Core/LoadoutTuning.cs, 
 
 - A new weapon or perk with only other numbers needs no change to the combat rules.
 - When two players meet, the attacker's numbers decide the damage and the victim's decide the health. Passing one tuning for both is a bug.
-- A server must call `Loadout.Allowed` on every loadout it receives, because a client can send anything.
+- The choice is part of every command. That costs a few bytes, and a server needs no extra message or storage for it.
+- A client can send anything, so `LoadoutRules.Arm` reduces every loadout to what the rules allow.
 - Earning things later needs player accounts and storage on the server, and a new decision.

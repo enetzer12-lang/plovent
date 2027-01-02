@@ -17,7 +17,9 @@ There are no animation clips. `CourierMotion` reads the simulated player every f
 | `IBodyPose` | What `PlayerView` calls. A body without one, such as the greybox capsule, leans as a whole instead |
 | `CourierMotion` | Mixes the poses and writes the joints |
 | `CourierBlades` | Moves the hands from the belt through a two-blade cut and back, and trails each tip |
-| `BladeMeshes` | Builds the 62 cm steel blades, wrapped hilts and leather sheaths in the courier's material |
+| `CourierLongWeapon` | Carries a lance or a maul on the back, and swings it with both hands |
+| `CourierWeapon` | Picks one of the two for the player's loadout. `StrikePose` is the timing they share |
+| `BladeMeshes` | Builds every weapon in the courier's material |
 | `Stride` | Path of one foot in a walk or run |
 | `Limb` | Bends an arm or leg so that its end reaches a point |
 | `Spring` | Carries weight from one pose to the next |
@@ -40,5 +42,11 @@ There are no animation clips. `CourierMotion` reads the simulated player every f
 Press F to draw and slash once. [Two views of the cut](../screenshots/twin-blades.jpg). Set `COURIER_TAKES=strike` and `COURIER_SMOOTH=1` for a closer look. The blades follow the courier's facing. The right hand sweeps above the left. The arm pose briefly takes priority over aiming and grappling, while line tension and dart simulation continue.
 
 `CourierBlades.Step` reads the remaining strike time and the active window. The hands reach, draw and cut during the first 0.25 s, then return by 0.45 s. The steel is hidden inside each sheath at rest. The short trails are separate from the wide arc in `HerdView`. The meshes have no colliders. Combat still measures hits from the player's chest.
+
+## Lance and maul
+
+[The lance thrusts and the maul comes down over the head](../screenshots/long-weapons.jpg). `Middle` and `Turn` in `CourierLongWeapon` describe where the weapon is, seen from the hips. The arms reach for it, and the weapon is then placed between the real hands, so it never leaves them when an arm is too short. A slow weapon takes longer to return, not to hit. Film them with `COURIER_TAKES=strike-lance,strike-maul`.
+
+The launchers look the same. Only the thickness and number of the streaks differ.
 
 Future poses include being hit, hands on ledges, and feet that turn on the spot.
