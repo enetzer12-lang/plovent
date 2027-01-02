@@ -34,11 +34,12 @@
 - [How creatures and combat work](knowledge/creatures-and-combat.md) (current, 2027-01-01): The lanternback's parts, the rules of a fight, how the herd and fights between players work online, where to tune them, and traps found while building them. `creatures combat pvp ai networking tuning gotchas`
 - [How grapple movement works](knowledge/grapple-movement.md) (current, 2027-01-01): The movement prototype's parts, where to tune it, and traps found while building it. `movement grapple physics tuning gotchas`
 - [Tooling gotchas](knowledge/tooling-gotchas.md) (current, 2026-12-31): Surprising behaviour of Git LFS, Smart Merge, Unity and the agents that the scripts work around. `tooling git lfs agents gotchas`
-- [How the Unity project is set up](knowledge/unity-project-setup.md) (current, 2027-01-01): Non-obvious facts about the URP template, packages and the Bootstrap scene. `unity urp packages gotchas`
+- [How the Unity project is set up](knowledge/unity-project-setup.md) (current, 2027-01-01): Non-obvious facts about the URP template, packages, the Bootstrap scene and the main menu. `unity urp packages gotchas`
 
 ## Sessions (newest first)
 
 - [Session 2027-01-01 20:47 en pvp](sessions/2027-01-01-2047-en-pvp.md) (done, 2027-01-01): Online, players can damage and knock out one another with strikes and darts, decided by the server `session`
+- [Session 2027-01-01 20:41 en main-menu](sessions/2027-01-01-2041-en-main-menu.md) (done, 2027-01-01): The game opens in a main menu: Free Roam loads the map, and Multiplayer asks for the server connection details `session`
 - [Session 2027-01-01 18:38 en release-0-4-0](sessions/2027-01-01-1838-en-release-0-4-0.md) (done, 2027-01-01): Publish version 0.4.0 with the new HUD and Esc menu `session`
 - [Session 2027-01-01 18:22 en release-0-3-0](sessions/2027-01-01-1822-en-release-0-3-0.md) (done, 2027-01-01): Publish version 0.3.0 with creatures, darts and online play `session`
 - [Session 2027-01-01 17:49 en twin-blades](sessions/2027-01-01-1749-en-twin-blades.md) (done, 2027-01-01): The courier draws two 62 cm blades on F and returns them to the belt after one slash. `session`

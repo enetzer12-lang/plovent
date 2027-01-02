@@ -18,13 +18,14 @@ namespace Game.Modes
     /// </summary>
     public sealed class OnlineMode : MonoBehaviour
     {
-        private const string AddressKey = "online.address";
-        private const string PasswordKey = "online.password";
         private const int BatchFrameRate = 60;
 
         private readonly Dictionary<IOnlinePlayer, (SimulatedPlayer Player, PlayerView View)> others = new();
         private readonly Dictionary<IOnlinePlayer, (PlayerState Previous, PlayerState Current, float At)> steps = new();
         private readonly List<IOnlinePlayer> gone = new();
+        private readonly MenuPage page = new();
+
+        private static (string Address, string Password)? joinNext;
 
         private PrototypeSession session;
         private NetworkSession network;
@@ -32,13 +33,23 @@ namespace Game.Modes
         private CreatureSimulation creatures;
         private string originalTuning;
         private bool online;
-        private string address;
-        private string password;
-        private GUIStyle text;
+        private bool fromMenu;
+        private bool showOnline;
+        private ConnectionForm connection;
+
+        /// <summary>True while the local player is on a server.</summary>
+        internal bool IsPlaying => online;
+
+        /// <summary>
+        /// The next scene joins this server before its player appears. When that session ends, for whatever
+        /// reason, the main menu opens again.
+        /// </summary>
+        internal static void JoinNext(string address, string password) => joinNext = (address, password);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Install()
         {
+            joinNext = null;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
@@ -57,8 +68,7 @@ namespace Game.Modes
             session = ownSession;
             originalTuning = JsonUtility.ToJson(session.Simulation.Tuning);
             creatures = FindAnyObjectByType<CreatureSimulation>();
-            address = PlayerPrefs.GetString(AddressKey, "");
-            password = PlayerPrefs.GetString(PasswordKey, "");
+            connection = new ConnectionForm();
 
             ICommandSource source = session.Input;
             if (Application.isBatchMode)
@@ -91,6 +101,15 @@ namespace Game.Modes
             {
                 network.Join(server, Version, PasswordFromFile() ?? "");
             }
+            else if (joinNext is { } chosen)
+            {
+                // Otherwise the player would already run around alone behind the menu.
+                fromMenu = true;
+                session.enabled = false;
+                network.Join(chosen.Address, Version, chosen.Password);
+            }
+
+            joinNext = null;
 #endif
         }
 
@@ -291,7 +310,18 @@ namespace Game.Modes
 
         private void Update()
         {
-            bool menu = session.MenuOpen;
+            if (fromMenu && network.Phase == SessionPhase.Offline)
+            {
+                Leave(MainMenu.Page.Multiplayer, network.Message);
+                return;
+            }
+
+            if (fromMenu && !session.enabled && network.Players.Any(player => player.IsOwn))
+            {
+                session.enabled = true;
+            }
+
+            bool menu = session.MenuOpen || !session.enabled;
             if (!menu)
             {
                 showOnline = false;
@@ -312,15 +342,17 @@ namespace Game.Modes
             }
         }
 
-        private const float MenuScale = 0.8f;
-        private static readonly Color Paper = new Color32(248, 240, 218, 255);
-        private static readonly Color Gold = new Color32(237, 210, 158, 255);
-        private static readonly Color Rule = new Color32(211, 214, 195, 44);
-        private GUIStyle heading;
-        private GUIStyle key;
-        private GUIStyle field;
-        private bool showOnline;
-        private Texture2D shade;
+        /// <summary>Ends the session, if there is one, and goes back to the main menu.</summary>
+        internal void Leave(MainMenu.Page next, string reason = "")
+        {
+            fromMenu = false;
+            if (network.Phase != SessionPhase.Offline)
+            {
+                network.End();
+            }
+
+            MainMenu.Open(next, reason);
+        }
 
         private void OnGUI()
         {
@@ -341,23 +373,7 @@ namespace Game.Modes
                 return;
             }
 
-            text ??= Style(28, Paper, TextAnchor.MiddleLeft);
-            heading ??= Style(68, Paper, TextAnchor.MiddleLeft);
-            key ??= Style(24, Gold, TextAnchor.MiddleCenter);
-            field ??= new GUIStyle(GUI.skin.textField) { fontSize = 26, alignment = TextAnchor.MiddleLeft };
-            shade ??= MakeShade();
-            Matrix4x4 saved = GUI.matrix;
-            float scale = MenuScale * Mathf.Min(Screen.height / 1080f, Screen.width / 860f);
-            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-            float width = Screen.width / scale;
-            float height = Screen.height / scale;
-            float left = Mathf.Min(width * 0.06f, 116f);
-            float top = (height - 890f) * 0.5f;
-            GUI.DrawTexture(new Rect(0f, 0f, Mathf.Max(width, 1680f / MenuScale), height), shade);
-            GUI.BeginGroup(new Rect(left, top, 640f, 900f));
-            GUI.Label(new Rect(0f, 0f, 160f, 36f), creatures ? "B O R G O" : "G R A P P L E", key);
-            Tint(new Rect(175f, 17f, 465f, 2f), Rule);
-            GUI.Label(new Rect(0f, 44f, 640f, 100f), showOnline ? "Play online" : "Controls", heading);
+            page.Begin(creatures ? "B O R G O" : "G R A P P L E", showOnline ? "Play online" : "Controls");
             if (showOnline)
             {
                 DrawConnection();
@@ -367,131 +383,69 @@ namespace Game.Modes
                 DrawControls();
             }
 
-            if (ActionButton(new Rect(0f, 806f, 315f, 66f), "Esc   Return to game"))
+            if (page.Button(new Rect(0f, 806f, 315f, 66f), "Esc   Return to game"))
             {
                 session.Resume();
             }
 
-            if (ActionButton(new Rect(335f, 806f, 305f, 66f), showOnline ? "Controls" : "Play online"))
+            if (page.Button(new Rect(335f, 806f, 305f, 66f), showOnline ? "Controls" : "Play online"))
             {
                 GUI.FocusControl(null);
                 showOnline = !showOnline;
             }
 
-            GUI.EndGroup();
-            GUI.matrix = saved;
+            if (MainMenu.Exists && page.Button(new Rect(0f, 892f, MenuPage.Width, 66f), "Main menu"))
+            {
+                Leave(MainMenu.Page.Home);
+            }
+
+            page.End();
         }
 
         private void DrawControls()
         {
-            Binding(0, "Run and steer", "W A S D");
-            Binding(1, "Look", "Mouse");
-            Binding(2, "Hold a grapple line", "Right click");
-            Binding(3, "Jump / hold to reel in", "Space");
-            Binding(4, "Restart", "R");
-            Binding(5, "Toggle fullscreen", "F11");
+            page.Binding(0, "Run and steer", "W A S D");
+            page.Binding(1, "Look", "Mouse");
+            page.Binding(2, "Hold a grapple line", "Right click");
+            page.Binding(3, "Jump / hold to reel in", "Space");
+            page.Binding(4, "Restart", "R");
+            page.Binding(5, "Toggle fullscreen", "F11");
             if (creatures)
             {
-                Binding(6, "Strike an ember", "F");
-                Binding(7, "Shoot a dart", "Left click");
+                page.Binding(6, "Strike an ember", "F");
+                page.Binding(7, "Shoot a dart", "Left click");
             }
 
             if (online)
             {
-                GUI.Label(new Rect(0f, 748f, 640f, 52f),
-                    $"{network.Players.Count} of {SessionRoster.MaxPlayers} players     Ping {network.Ping:0} ms", text);
+                page.Text(new Rect(0f, 748f, MenuPage.Width, 52f),
+                    $"{network.Players.Count} of {SessionRoster.MaxPlayers} players     Ping {network.Ping:0} ms");
             }
-        }
-
-        private void Binding(int row, string action, string binding)
-        {
-            float y = 166f + row * 72f;
-            GUI.Label(new Rect(0f, y, 444f, 72f), action, text);
-            float width = Mathf.Max(62f, key.CalcSize(new GUIContent(binding)).x + 32f);
-            var cap = new Rect(640f - width, y + 14f, width, 44f);
-            Tint(cap, new Color(1f, 0.9f, 0.71f, 0.12f));
-            GUI.Label(cap, binding, key);
-            Tint(new Rect(0f, y + 71f, 640f, 1.5f), Rule);
         }
 
         private void DrawConnection()
         {
             if (network.Phase == SessionPhase.Offline)
             {
-                GUI.Label(new Rect(0f, 170f, 640f, 48f), "Server address", text);
-                address = GUI.TextField(new Rect(0f, 225f, 640f, 60f), address, 100, field);
-                GUI.Label(new Rect(0f, 312f, 640f, 48f), "Password", text);
-                password = GUI.PasswordField(new Rect(0f, 367f, 640f, 60f), password, '*', 100, field);
-                GUI.enabled = !string.IsNullOrWhiteSpace(address);
-                if (ActionButton(new Rect(0f, 470f, 640f, 68f), "Join"))
+                if (connection.Draw(page))
                 {
-                    PlayerPrefs.SetString(AddressKey, address.Trim());
-                    PlayerPrefs.SetString(PasswordKey, password.Trim());
-                    network.Join(address, Version, password.Trim());
+                    network.Join(connection.Address, Version, connection.Password);
                 }
-
-                GUI.enabled = true;
             }
             else
             {
                 bool connecting = network.Phase == SessionPhase.Connecting;
-                GUI.Label(new Rect(0f, 170f, 640f, 64f), connecting ? "Connecting..." : "Connected", text);
-                if (ActionButton(new Rect(0f, 270f, 640f, 68f), connecting ? "Cancel" : "Leave"))
+                page.Text(new Rect(0f, 170f, MenuPage.Width, 64f), connecting ? "Connecting..." : "Connected");
+                if (page.Button(new Rect(0f, 270f, MenuPage.Width, 68f), connecting ? "Cancel" : "Leave"))
                 {
                     network.End();
                 }
             }
 
-            GUI.Label(new Rect(0f, 550f, 640f, 222f), network.Message, text);
+            page.Text(new Rect(0f, 550f, MenuPage.Width, 222f), network.Message);
         }
 
-        private bool ActionButton(Rect area, string caption)
-        {
-            bool hovered = GUI.enabled && area.Contains(Event.current.mousePosition);
-            Tint(area, hovered ? new Color(1f, 0.87f, 0.64f, 0.26f) : Rule);
-            return GUI.Button(area, caption, key);
-        }
-
-        private static GUIStyle Style(int size, Color color, TextAnchor align)
-        {
-            var style = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = size, alignment = align, wordWrap = true, padding = new RectOffset(),
-            };
-            style.normal.textColor = color;
-            style.hover.textColor = Paper;
-            style.active.textColor = Color.white;
-            return style;
-        }
-
-        private static void Tint(Rect area, Color color)
-        {
-            Color saved = GUI.color;
-            GUI.color = color;
-            GUI.DrawTexture(area, Texture2D.whiteTexture);
-            GUI.color = saved;
-        }
-
-        private static Texture2D MakeShade()
-        {
-            var texture = new Texture2D(128, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-            for (int x = 0; x < texture.width; x++)
-            {
-                float opacity = Mathf.SmoothStep(0.96f, 0.16f, (x / 127f / MenuScale - 0.44f) / 0.35f);
-                texture.SetPixel(x, 0, new Color(0.04f, 0.11f, 0.13f, opacity));
-            }
-
-            texture.Apply(false, true);
-            return texture;
-        }
-
-        private void OnDestroy()
-        {
-            if (shade != null)
-            {
-                Destroy(shade);
-            }
-        }
+        private void OnDestroy() => page.Dispose();
 
         /// <summary>The password comes from a file, because other programs can see command lines.</summary>
         /// <returns>Null without the argument, and an empty text if the file is missing or empty.</returns>
@@ -514,7 +468,7 @@ namespace Game.Modes
             }
         }
 
-        private static bool HasArgument(string name) => Array.IndexOf(Environment.GetCommandLineArgs(), name) >= 0;
+        internal static bool HasArgument(string name) => Array.IndexOf(Environment.GetCommandLineArgs(), name) >= 0;
 
         private static string Argument(string name)
         {
