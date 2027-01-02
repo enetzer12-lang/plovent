@@ -94,10 +94,14 @@ namespace Game.Modes
             if (arena && HasArgument("-quick-match"))
             {
                 arena.HurryForTests();
-                for (int i = 0; i < creatures.HerdSize * CreatureShape.Embers.Length; i++)
+                for (int i = 0; i < creatures.Creatures.Count; i++)
                 {
                     // Bots rarely finish a healthy creature in such a short match.
-                    creatures.Damage(i / CreatureShape.Embers.Length, i % CreatureShape.Embers.Length, creatures.Tuning.EmberHealth * 0.8f);
+                    CreatureState creature = creatures.Creatures[i].Current;
+                    for (int ember = 0; ember < creature.Body.Embers.Count; ember++)
+                    {
+                        creatures.Damage(i, ember, creature.Embers[ember] * 0.8f);
+                    }
                 }
             }
 #endif

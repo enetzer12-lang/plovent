@@ -54,6 +54,30 @@ namespace Game.Gameplay
             return best;
         }
 
+        /// <summary>The point with the longest way to all of the given ones, for spreading creatures out.</summary>
+        public int Furthest(IReadOnlyList<int> others)
+        {
+            Prepare();
+            int best = 0;
+            float longest = float.NegativeInfinity;
+            for (int i = 0; i < points.Length; i++)
+            {
+                float nearest = float.PositiveInfinity;
+                foreach (int other in others)
+                {
+                    nearest = Mathf.Min(nearest, distances[i, other]);
+                }
+
+                if (nearest > longest)
+                {
+                    longest = nearest;
+                    best = i;
+                }
+            }
+
+            return best;
+        }
+
         /// <summary>The neighbour that starts the shortest way to a goal.</summary>
         public int StepTowards(int from, int goal)
         {

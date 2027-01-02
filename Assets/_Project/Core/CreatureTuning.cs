@@ -118,5 +118,51 @@ namespace Game.Core
         [Header("Herd")]
         [Tooltip("A new herd arrives this long after the last creature died.")]
         public float HerdReturnDelay = 15f;
+
+        // The numbers above describe the lanternback, and everything that all kinds share.
+        public KilnhornTuning Kilnhorn = new();
+        public WickstriderTuning Wickstrider = new();
+        public GloamdriftTuning Gloamdrift = new();
+
+        public CreatureGait GaitOf(CreatureKind kind)
+        {
+            return kind switch
+            {
+                CreatureKind.Kilnhorn => Kilnhorn.Gait,
+                CreatureKind.Wickstrider => Wickstrider.Gait,
+                CreatureKind.Gloamdrift => Gloamdrift.Gait,
+                _ => new CreatureGait
+                {
+                    WalkSpeed = WalkSpeed, HuntSpeed = HuntSpeed, Acceleration = Acceleration, TurnRate = TurnRate, StandOff = StandOff,
+                },
+            };
+        }
+
+        /// <summary>A Wickstrider has none.</summary>
+        public PulseTuning PulseOf(CreatureKind kind)
+        {
+            return kind switch
+            {
+                CreatureKind.Kilnhorn => Kilnhorn.Flare,
+                CreatureKind.Gloamdrift => Gloamdrift.Pulse,
+                _ => new PulseTuning
+                {
+                    Patience = PulsePatience, Windup = PulseWindup, Time = PulseTime, Cooldown = PulseCooldown,
+                    Range = PulseRange, Damage = PulseDamage,
+                },
+            };
+        }
+
+        /// <summary>The full health of each weak point. 0 where a kind has fewer than three.</summary>
+        public Vector3 EmberHealthOf(CreatureKind kind)
+        {
+            return kind switch
+            {
+                CreatureKind.Kilnhorn => new Vector3(Kilnhorn.CoreHealth, 0f, 0f),
+                CreatureKind.Wickstrider => new Vector3(Wickstrider.KneeHealth, Wickstrider.KneeHealth, Wickstrider.CrownHealth),
+                CreatureKind.Gloamdrift => Vector3.one * Gloamdrift.LanternHealth,
+                _ => Vector3.one * EmberHealth,
+            };
+        }
     }
 }

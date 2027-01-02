@@ -69,10 +69,10 @@ namespace Game.Modes
             foreach (SimulatedCreature creature in creatures.Creatures)
             {
                 CreatureState body = creature.Current;
-                for (int i = 0; body.Alive && i < CreatureShape.Embers.Length; i++)
+                for (int i = 0; i < body.Body.Embers.Count; i++)
                 {
-                    Vector3 ember = body.ToWorld(CreatureShape.Embers[i]);
-                    if (body.Embers[i] > 0f && (nearest is not { } best || Vector3.Distance(from, ember) < Vector3.Distance(from, best)))
+                    Vector3 ember = body.ToWorld(body.Body.Embers[i]);
+                    if (body.IsOpen(i) && (nearest is not { } best || Vector3.Distance(from, ember) < Vector3.Distance(from, best)))
                     {
                         nearest = ember;
                     }
