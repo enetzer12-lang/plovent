@@ -4,12 +4,14 @@ using UnityEngine;
 
 namespace Game.Presentation
 {
-    /// <summary>One opponent's embers, warnings from every attacker, and this player's health.</summary>
+    /// <summary>One creature's embers, warnings from every attacker, and the health of this player and of hurt others.</summary>
     [DefaultExecutionOrder(110)]
     public sealed class CombatHud : MonoBehaviour
     {
         [SerializeField] private PrototypeSession session;
         [SerializeField] private CreatureSimulation creatures;
+
+        private const float OthersRange = 60f;
 
         private Camera view;
         private float recentHealth;
@@ -58,6 +60,10 @@ namespace Game.Presentation
                 hitUntil = Time.time + 0.7f;
                 Say("Knocked out");
             }
+            else if (happened.Kind == CombatEventKind.PlayerDefeated)
+            {
+                Say("Opponent knocked out");
+            }
             else if (happened.Kind == CombatEventKind.OutOfDarts)
             {
                 Say("Out of darts. Strike an ember to refill.");
@@ -70,7 +76,9 @@ namespace Game.Presentation
             noticeUntil = Time.time + 1.5f;
         }
 
-        private float Health => 1f - Mathf.Clamp01(session.Player.Current.Damage / creatures.Tuning.PlayerHealth);
+        private float Health => HealthOf(session.Player);
+
+        private float HealthOf(SimulatedPlayer player) => 1f - Mathf.Clamp01(player.Current.Damage / creatures.Tuning.PlayerHealth);
 
         private void LateUpdate()
         {
@@ -146,7 +154,30 @@ namespace Game.Presentation
                 DrawEmbers(Target, size);
             }
 
+            foreach (SimulatedPlayer other in session.Simulation.Players)
+            {
+                if (other != session.Player && other.Current.Damage > 0f)
+                {
+                    DrawOther(other, size);
+                }
+            }
+
             GUI.matrix = saved;
+        }
+
+        /// <summary>A bar above another player who is hurt and in sight.</summary>
+        private void DrawOther(SimulatedPlayer other, Vector2 size)
+        {
+            MovementTuning body = session.Simulation.Tuning;
+            Vector3 head = other.DrawnPosition(PlayerSimulation.DrawBlend) + Vector3.up * body.Height;
+            Vector3 chest = PlayerMotor.Chest(session.Player.Current, body);
+            Vector3 way = head - chest;
+            Vector3 p = view.WorldToViewportPoint(head + Vector3.up * 0.4f);
+            if (p.z > 0f && way.magnitude < OthersRange
+                && !session.Simulation.World.Raycast(chest, way.normalized, way.magnitude, out _))
+            {
+                HudInk.Bar(new Rect(p.x * size.x - 36f, (1f - p.y) * size.y - 8f, 72f, 8f), HealthOf(other), HudInk.Ivory);
+            }
         }
 
         private void DrawEmbers(SimulatedCreature creature, Vector2 size)

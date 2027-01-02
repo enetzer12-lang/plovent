@@ -1,7 +1,7 @@
 ---
 title: How creatures and combat work
-summary: The lanternback's parts, the rules of a fight, how the herd works online, where to tune it, and traps found while building it.
-tags: [creatures, combat, ai, networking, tuning, gotchas]
+summary: The lanternback's parts, the rules of a fight, how the herd and fights between players work online, where to tune them, and traps found while building them.
+tags: [creatures, combat, pvp, ai, networking, tuning, gotchas]
 status: current
 updated: 2027-01-01
 paths: [Assets/_Project/Core/, Assets/_Project/Gameplay/, Assets/_Project/Networking/, Assets/_Project/Presentation/, Assets/_Project/Prototypes/Creatures/]
@@ -35,6 +35,7 @@ Every hit cuts both lines and replaces the player's velocity. Nothing can hit th
 | `CreatureCombat` | Pure rules: who hits whom, and how hard |
 | `CreatureContact` | What one step of the herd does to one player, and the other way round. Single player and the network share it |
 | `CreatureSimulation` | Steps the herd after `PlayerSimulation`, moves colliders and lines, reports `CombatEvent`s |
+| `PlayerCombat` | Pure rules: what one player does to another |
 | `CreatureShape` | Body measurements shared by colliders, rules and visuals |
 | `HerdView`, `CreatureView`, `CombatHud` | Read the state and draw |
 
@@ -65,4 +66,26 @@ One herd lives on the server. Everyone sees it in the same place, and strikes, d
 
 **Test it:** start a development build with `-serve -port 7990`, and others with `-join 127.0.0.1:7990 -bot fight`. `-bot` alone only travels. Every half second, each of them logs a `[Herd]` line for the same step: position, heading, mode, health and herd of every creature, then each player's id, strikes and darts that hit, and hits taken. The lines of the server and the clients must agree. `[Online]` lines count the corrections.
 
-**Not built yet:** sound, and other kinds of creatures.
+## Player against player
+
+Online, every player can hurt every other player, always and everywhere. There are no teams. Single player has nobody to hit.
+
+| | Against a player |
+|---|---|
+| Strike | 20 to 50 damage, depending on the attacker's flying speed, within 3 m. Cuts the lines, throws the victim away from the attacker, and refills the attacker's darts. A wall in between protects |
+| Dart | 6 damage. Does not stop the victim or cut a line |
+| After a strike | Nothing hits the victim again for 0.7 s, except darts |
+| After a knockout by anyone | 2 s of truce at the spawn point: no player can hurt them, and they can hurt nobody |
+
+A swing that reaches both a weak point and a player hits the weak point, so that friends at the same creature get in each other's way less. A hurt player in sight has a health bar above the head.
+
+- **Only the server decides.** `OnlineDuels.Strike` and `Shoot` find the victim, and `Suffer` hurts them in their own step. Nothing else may change a player, or Netcode would replay something different.
+- **The server judges by what the attacker saw.** Clients see the others a little in the past. Every command tells the server how far (`NetworkedPlayer.ViewDelay`), and `PlayerTrail` remembers where everyone was. It looks back 0.5 s at most, so with a worse connection you have to aim ahead.
+- **The attacker's client only shows sparks,** at once. Health, knockouts and refilled darts arrive from the server. So sparks without a change of health mean that the server disagreed, or that the victim was protected.
+- **Being hit is always a correction,** because a victim's client cannot predict it. So `[Online]` lines count many more corrections in a duel.
+- **No message carries a hit.** `OnlineDuels.Show` reads hits and knockouts from the states. A `RecoverTimer` above `RecoverDelay` is the truce.
+- **Anything that aims darts must ask `PlayerCombat.IsAhead` too,** because players have no collider either.
+
+**Test it:** like above, with `-bot duel`. The server logs each hit as `[Duel]`, and each client what its player saw. Use a UDP proxy for a slow connection: our builds ignore Netcode's `--loadNetworkSimulatorJsonFile`.
+
+**Not built yet:** sound, other kinds of creatures, and names, scores or teams for players.

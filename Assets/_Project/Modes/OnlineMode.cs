@@ -73,6 +73,8 @@ namespace Game.Modes
                 InvokeRepeating(nameof(Report), 5f, 5f);
                 source = Argument("-bot") == "fight"
                     ? new FightingBot(() => session.Player.Current, creatures)
+                    : Argument("-bot") == "duel"
+                    ? new DuelingBot(() => session.Player, session.Simulation, creatures.Tuning)
                     : new WanderingBot(() => session.Player.Current);
             }
 #endif
