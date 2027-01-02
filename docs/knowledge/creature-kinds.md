@@ -11,7 +11,7 @@ paths: [Assets/_Project/Core/CreatureBody.cs, Assets/_Project/Core/CreatureKindT
 
 Eight creatures roam Borgo, two of each kind. They share a world: slate armour, bone and glowing embers that keep them alive. Blue embers mean calm, red ones a wind-up, and dim ones sit behind armour. What they do not share is how they die. The rules for the lanternback and for every fight are in [how creatures and combat work](creatures-and-combat.md).
 
-The names are placeholders that an agent chose. `en` approved the three ideas.
+The names are placeholders that an agent chose. The HUD shows the name from `CreatureKind`, so renaming a kind there is enough. `en` approved the three ideas.
 
 ## Kilnhorn
 

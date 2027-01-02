@@ -11,7 +11,7 @@ paths: [Assets/_Project/Core/, Assets/_Project/Gameplay/, Assets/_Project/Networ
 
 **Try it:** open `Assets/_Project/Prototypes/Borgo/Borgo.unity` and press Play, or run `python tools/dev.py playtest --scene Assets/_Project/Prototypes/Borgo/Borgo.unity --play`. `F` strikes, or the west button on a gamepad. The left mouse button fires a dart, or the left trigger.
 
-**Reading the HUD.** [Player health](../screenshots/borgo-hud.png) stays at the bottom left during play, including at full health, with one tick per dart below it. The bars above the active creature show its weak points. For a lanternback these are throat, back and tail, from left to right. A destroyed ember leaves an empty slot, and a grey bar is behind armour. The HUD prioritizes a grappled creature, then one near your aim. Edge chevrons warn of off-screen wind-ups.
+**Reading the HUD.** [Player health](../screenshots/borgo-hud.png) stays at the bottom left during play, including at full health, with one tick per dart below it. The bars above the active creature show its name and its weak points. For a lanternback these are throat, back and tail, from left to right. A destroyed ember leaves an empty slot, and a grey bar is behind armour. The HUD prioritizes a grappled creature, then one near your aim. Edge chevrons warn of off-screen wind-ups.
 
 The herd has four kinds, two creatures of each. This page explains the lanternback and everything they share. The others die and attack in different ways: [the kinds of creatures](creature-kinds.md).
 

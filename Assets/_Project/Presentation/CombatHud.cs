@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Game.Presentation
 {
-    /// <summary>One creature's embers, warnings from every attacker, and the health of this player and of hurt others.</summary>
+    /// <summary>One creature's name and embers, warnings from every attacker, and the health of this player and of hurt others.</summary>
     [DefaultExecutionOrder(110)]
     public sealed class CombatHud : MonoBehaviour
     {
@@ -22,10 +22,17 @@ namespace Game.Presentation
         private float noticeUntil;
         private string noticeText;
         private GUIStyle notice;
+        private GUIStyle title;
         private Texture2D vignette;
 
         public bool ShowingHealth => isActiveAndEnabled && view != null && !session.MenuOpen;
         public SimulatedCreature Target { get; private set; }
+
+        /// <summary>How much of the top of the screen something else covers, at a height of 1080.</summary>
+        public float TopSpace { get; set; }
+
+        /// <summary>A mark beside the name of the target, or null.</summary>
+        public Color? Mark { get; set; }
 
         private void OnEnable()
         {
@@ -203,7 +210,9 @@ namespace Game.Presentation
             }
 
             float x = Mathf.Clamp(anchor.x * size.x, 168f, size.x - 168f);
-            float y = anchor.z <= 0f ? 40f : Mathf.Clamp((1f - anchor.y) * size.y - 24f, 40f, size.y - 145f);
+            float top = TopSpace + 56f;
+            float y = anchor.z <= 0f ? top : Mathf.Clamp((1f - anchor.y) * size.y - 24f, top, size.y - 145f);
+            DrawName(state.Kind, new Vector2(x, y - 26f));
             Vector3 full = creatures.Tuning.EmberHealthOf(state.Kind);
             float middle = (body.Embers.Count - 1) * 0.5f;
             for (int i = 0; i < body.Embers.Count; i++)
@@ -220,6 +229,25 @@ namespace Game.Presentation
                 {
                     HudInk.Bar(slot, Mathf.Clamp01(state.Embers[i] / full[i]), state.IsShut(i) ? Shut : HudInk.Ice);
                 }
+            }
+        }
+
+        private void DrawName(CreatureKind kind, Vector2 centre)
+        {
+            title ??= new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 24, alignment = TextAnchor.MiddleCenter, wordWrap = false, normal = { textColor = HudInk.Ivory },
+            };
+            var words = new GUIContent(kind.ToString());
+            float width = title.CalcSize(words).x + 20f;
+            var area = new Rect(centre.x - width * 0.5f, centre.y - 17f, width, 34f);
+            HudInk.Fill(area, HudInk.Ink);
+            GUI.Label(area, words, title);
+            if (Mark is { } colour)
+            {
+                var beside = new Vector2(area.xMin - 22f, centre.y);
+                HudInk.Diamond(beside, 15f, HudInk.Ink);
+                HudInk.Diamond(beside, 10f, colour);
             }
         }
 

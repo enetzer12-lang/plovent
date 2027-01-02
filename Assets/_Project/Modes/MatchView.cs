@@ -19,6 +19,7 @@ namespace Game.Modes
         private const float BeamWidth = 0.9f;
         private const int RingPoints = 48;
         private const float GainTime = 1.6f;
+        private const float HeadlineHeight = 38f;
 
         // Holding a tower pays in steps of one, which would flicker.
         private const int SmallestShownGain = 50;
@@ -36,6 +37,7 @@ namespace Game.Modes
         private LineRenderer beam;
         private LineRenderer ring;
         private Camera view;
+        private CombatHud combat;
         private IOnlinePlayer own;
         private Vector3? target;
         private int seenPoints;
@@ -46,11 +48,16 @@ namespace Game.Modes
 
         private static MatchState State => NetworkSession.Active.Match.State;
 
+        /// <summary>The notice about a restart of the server is above this.</summary>
+        private static float ScoreTop => NetworkSession.Active.RestartsIn == null ? 16f : 16f + 40f / HudInk.Scale;
+        private static float HeadlineTop => ScoreTop + (State.Phase == MatchPhase.Playing ? 62f : 0f);
+
         private void Awake()
         {
             showScores = new InputAction("Show scores", InputActionType.Button, "<Keyboard>/tab");
             showScores.AddBinding("<Gamepad>/dpad/up");
             light = new MaterialPropertyBlock();
+            combat = FindAnyObjectByType<CombatHud>(FindObjectsInactive.Include);
             beam = Line("Objective beam", 2, BeamWidth);
             ring = Line("Objective ring", RingPoints, 0.25f);
             ring.loop = true;
@@ -88,6 +95,14 @@ namespace Game.Modes
 
             NotePoints();
             target = own == null ? null : FindTarget();
+            if (combat)
+            {
+                // Its name and bars are where the marker would be, so the mark goes beside the name.
+                bool facesMarked = target != null && State.Objective == ObjectiveKind.Creature && combat.Target?.Id == State.Target;
+                combat.Mark = facesMarked ? ObjectiveColour() : null;
+                combat.TopSpace = own == null ? 0f : HeadlineTop + HeadlineHeight;
+            }
+
             beam.enabled = target != null;
             ring.enabled = target != null && State.Objective == ObjectiveKind.Tower;
             if (target is { } place)
@@ -196,17 +211,14 @@ namespace Game.Modes
             Matrix4x4 saved = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
 
-            // The notice about a restart of the server is above this.
-            float top = NetworkSession.Active.RestartsIn == null ? 16f : 16f + 40f / scale;
-            bool playing = State.Phase == MatchPhase.Playing;
-            if (playing)
+            if (State.Phase == MatchPhase.Playing)
             {
-                DrawScore(new Vector2(size.x * 0.5f, top));
-                top += 62f;
+                DrawScore(new Vector2(size.x * 0.5f, ScoreTop));
             }
 
-            Write(new Rect(size.x * 0.5f - 260f, top, 520f, 38f), Headline(), small, HudInk.Ivory);
-            if (target is { } place)
+            Write(new Rect(size.x * 0.5f - 260f, HeadlineTop, 520f, HeadlineHeight), Headline(), small, HudInk.Ivory);
+            bool markedByName = combat && combat.ShowingHealth && combat.Mark != null;
+            if (target is { } place && !markedByName)
             {
                 DrawMarker(place, size);
             }
