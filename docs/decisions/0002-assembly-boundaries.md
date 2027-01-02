@@ -22,7 +22,7 @@ paths: [Assets/_Project/]
 | `Game.Story` | Story mode only | Core, Gameplay |
 | `Game.Networking` | Multiplayer mode only | Core, Gameplay |
 | `Game.Presentation` | Input, cameras, UI, effects, scene entry points | Core, Gameplay |
-| `Game.Modes` | Starts online play from a scene, and the dedicated server | Everything above |
+| `Game.Modes` | The main menu, online play from a scene, and the dedicated server | Everything above |
 | `Game.Autoplay` | Autopilot for playtest builds; left out of all others | Core, Gameplay, Presentation |
 | `Game.Editor` | Build and Editor tools | Core; grows as tools need it |
 | `Game.Tests.*` | Tests | Whatever they test |
