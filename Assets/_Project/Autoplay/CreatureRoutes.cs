@@ -366,8 +366,7 @@ namespace Game.Autoplay
                     yield return driver.Screenshot("standing");
                 }
 
-                int knee = creature.Current.Embers[CreatureBody.LeftKnee] > 0f ? CreatureBody.LeftKnee : CreatureBody.RightKnee;
-                yield return StrikeInPassing(driver, creature, knee);
+                yield return StrikeInPassing(driver, creature, NearestOpen(driver, creature));
                 if (creature.Current.Mode != CreatureMode.Fallen)
                 {
                     continue;
@@ -413,9 +412,7 @@ namespace Game.Autoplay
             {
                 bool started = creature.Current.Relight > 0f;
                 yield return KeepAway(driver, creature, 11f, () => started || IsOpen(creature.Current), 5f);
-                int lantern = Enumerable.Range(0, 3).Where(creature.Current.IsOpen)
-                    .OrderBy(i => Vector3.Distance(creature.Current.ToWorld(creature.Current.Body.Embers[i]), driver.Position))
-                    .FirstOrDefault();
+                int lantern = NearestOpen(driver, creature);
                 yield return StrikeInPassing(driver, creature, lantern);
                 if (!started && creature.Current.Relight > 0f)
                 {
@@ -485,6 +482,13 @@ namespace Game.Autoplay
 
         private SimulatedCreature First(CreatureKind kind) => simulation.Creatures.First(creature => creature.Kind == kind);
 
+        private static int NearestOpen(AutoplayDriver driver, SimulatedCreature creature)
+        {
+            return Enumerable.Range(0, creature.Current.Body.Embers.Count).Where(creature.Current.IsOpen)
+                .OrderBy(i => Vector3.Distance(creature.Current.ToWorld(creature.Current.Body.Embers[i]), driver.Position))
+                .FirstOrDefault();
+        }
+
         private static float Away(AutoplayDriver driver, SimulatedCreature creature)
         {
             return Vector3.ProjectOnPlane(driver.Position - creature.Current.Position, Vector3.up).magnitude;
@@ -527,7 +531,11 @@ namespace Game.Autoplay
 
         private bool IsOpen(in CreatureState creature)
         {
-            return creature.Mode == CreatureMode.Stagger || (creature.Mode == CreatureMode.Walk && creature.AttackCooldown > 0.8f);
+            // After a stab or a sweep, a Wickstrider first has to take its leg or arm back.
+            bool recovers = creature.Mode is CreatureMode.Stab or CreatureMode.Sweep
+                && creature.ModeTime > (creature.Mode == CreatureMode.Stab ? Tuning.Wickstrider.StabWindup : Tuning.Wickstrider.SweepWindup
+                    + Tuning.Wickstrider.SweepDuration);
+            return recovers || creature.Mode == CreatureMode.Stagger || (creature.Mode == CreatureMode.Walk && creature.AttackCooldown > 0.8f);
         }
 
         private static IEnumerator Pass(AutoplayDriver driver, SimulatedCreature creature, int pass)
