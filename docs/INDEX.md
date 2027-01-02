@@ -41,7 +41,7 @@
 
 ## Sessions (newest first)
 
-- [Session 2027-01-01 21:02 en loadouts](sessions/2027-01-01-2102-en-loadouts.md) (in-progress, 2027-01-01): Players choose two weapons and two perks: the shared rules first, then the menu and the network once #21 and #22 are merged `session`
+- [Session 2027-01-01 21:02 en loadouts](sessions/2027-01-01-2102-en-loadouts.md) (done, 2027-01-01): Players choose two weapons and two perks: the shared rules first, then the menu and the network once #21 and #22 are merged `session`
 - [Session 2027-01-01 20:52 en online-objectives](sessions/2027-01-01-2052-en-online-objectives.md) (done, 2027-01-01): Online, players earn points from objectives in the world, creatures and knockouts, and the best score wins the match `session`
 - [Session 2027-01-01 20:47 en pvp](sessions/2027-01-01-2047-en-pvp.md) (done, 2027-01-01): Online, players can damage and knock out one another with strikes and darts, decided by the server `session`
 - [Session 2027-01-01 20:41 en main-menu](sessions/2027-01-01-2041-en-main-menu.md) (done, 2027-01-01): The game opens in a main menu: Free Roam loads the map, and Multiplayer asks for the server connection details `session`
