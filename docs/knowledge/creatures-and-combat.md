@@ -77,7 +77,7 @@ Online, every player can hurt every other player, always and everywhere. There a
 | After a strike | Nothing hits the victim again for 0.7 s, except darts |
 | After a knockout by anyone | 2 s of truce at the spawn point: no player can hurt them, and they can hurt nobody |
 
-A swing that reaches both a weak point and a player hits the weak point, so that friends at the same creature get in each other's way less. A hurt player in sight has a health bar above the head.
+A swing that reaches both a weak point and a player hits the weak point, so that friends at the same creature get in each other's way less. A hurt player in sight has a [health bar above the head](../screenshots/borgo-pvp.png).
 
 - **Only the server decides.** `OnlineDuels.Strike` and `Shoot` find the victim, and `Suffer` hurts them in their own step. Nothing else may change a player, or Netcode would replay something different.
 - **The server judges by what the attacker saw.** Clients see the others a little in the past. Every command tells the server how far (`NetworkedPlayer.ViewDelay`), and `PlayerTrail` remembers where everyone was. It looks back 0.5 s at most, so with a worse connection you have to aim ahead.

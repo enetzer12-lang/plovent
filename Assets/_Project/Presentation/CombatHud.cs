@@ -66,7 +66,7 @@ namespace Game.Presentation
             }
             else if (happened.Kind == CombatEventKind.OutOfDarts)
             {
-                Say("Out of darts. Strike an ember to refill.");
+                Say("Out of darts. Land a strike to refill.");
             }
         }
 
