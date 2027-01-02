@@ -17,11 +17,16 @@ Online, players earn points from objectives in the world, creatures and knockout
 
 ## What changed
 
-_Fill in at wrapup._
+- Online matches with points, a lit tower and a marked creature: [how it works](../knowledge/online-matches.md).
+- New test tools: `-bot hold` goes to the lit tower, `-quick-match` plays a match in 50 s, and `[Match]` log lines let the server and clients be compared.
+- The Borgo scene has a "Match arena" object with the rules and four towers. Saving the scene also wrote current default values of older components into it.
 
 ## Evidence
 
-_Fill in at wrapup._
+- `MatchRulesTests` plays whole matches without a network. `BorgoOnlineTests` found 12 to 22 of 24 tested places to stand on each tower.
+- Online, with development builds on one PC, one server and three clients per run, no added delay or packet loss: all clients logged the same changes as the server, including the winner. Bots had no corrected steps, also when everyone was sent back to the start.
+- One bot alone on a tower that was lit for 20 s got 90 points, and travelling there took about 2 s. Two bots on it got none. A marked creature paid 300 and others 150.
+- Not tested: people, the internet, added delay, a full 10-minute match, more than four players, the real server, and a gamepad.
 
 ## Decisions
 
@@ -36,12 +41,15 @@ Chosen by `en` on 2027-01-01, before any code:
 
 ## Failed approaches
 
-_Fill in at wrapup._
+- The area of a tower first ended half a metre below its floor. Bots that hung on the edge were then outside it, so players would have been too.
+- The first `NetworkedMatch` prefab had its `GhostObject` copied from the creature's, including the creature's identity.
 
 ## Open problems
 
-_Fill in at wrapup._
+- `CourierMotionTests.NoJointJumpsWhenTheMovementChanges` failed once (50.8 degrees, limit 50) while two Unity processes ran, and passed in every run after that, with and without this branch.
+- The points of other players arrive a moment after the change that caused them, because they are drawn a little in the past.
+- This branch and #22 change the same places in `OnlineMode`, `NetworkSession` and `NetworkedPlayer`. #21 changes `OnlineMode`.
 
 ## Next step
 
-_Fill in at wrapup._
+When #22 is merged, merge `main` into this branch and give 100 points for knocking out a player, where the server decides the knockout. When #21 is merged, add a name field to its connection page and show names instead of numbers.

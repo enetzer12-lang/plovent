@@ -9,7 +9,7 @@ paths: [Assets/_Project/Networking/, Assets/_Project/Modes/MatchView.cs]
 
 # How online matches work
 
-With two or more players online, a match runs by itself. The first player to 1500 points wins, or whoever has the most after 10 minutes. Of two players with the same points, the one who had them first wins. The result shows for 15 s, then everyone returns to their spawn point and the next match starts from zero.
+With two or more players online, a match runs by itself. The first player to 1500 points wins, or whoever has the most after 10 minutes. Of two players with the same points, the one who had them first wins. The result shows for 15 s, then everyone returns to their spawn point and the next match starts from zero. [What it looks like](../screenshots/online-match.jpg): a held tower, a contested one, a marked creature, and a result.
 
 | What you do | Points |
 |---|---|
