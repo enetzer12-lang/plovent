@@ -218,6 +218,7 @@ namespace Game.Tests.EditMode
             var tower = new TowerSite { Floor = new Vector3(10f, 20f, 30f), Radius = 5f, Height = 6f };
             Assert.That(tower.Contains(new Vector3(10f, 20f, 30f)), Is.True);
             Assert.That(tower.Contains(new Vector3(14.9f, 25f, 30f)), Is.True);
+            Assert.That(tower.Contains(new Vector3(10f, 17.5f, 26f)), Is.True, "Hanging on the edge counts.");
             Assert.That(tower.Contains(new Vector3(15.1f, 20f, 30f)), Is.False);
             Assert.That(tower.Contains(new Vector3(10f, 0f, 30f)), Is.False);
             Assert.That(tower.Contains(new Vector3(10f, 27f, 30f)), Is.False);

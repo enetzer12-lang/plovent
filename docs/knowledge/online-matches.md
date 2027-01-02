@@ -18,7 +18,7 @@ With two or more players online, a match runs by itself. The first player to 150
 | Land the last hit on any other creature | 150 |
 
 - **The tower and the marked creature take turns:** 60 s each, with 15 s between them. The same tower is never lit twice in a row. While a new herd is on its way there is nothing to mark, so another tower is lit.
-- **With several players on the tower, nobody scores.** Hanging on a line beside it counts as being there.
+- **With several players on the tower, nobody scores.** Hanging on a line beside it, or from the edge of its floor, counts as being there.
 - **Being knocked out costs no points.** Someone who leaves loses theirs, also if they come back.
 - **If only one player is left, the match is called off.** They can roam and fight until someone joins.
 - Hold Tab, or up on the gamepad's directional pad, to see everyone's points.

@@ -17,8 +17,8 @@ namespace Game.Networking
 
         public readonly bool Contains(Vector3 feet)
         {
-            // Floors are not exactly flat, and feet do not rest on them exactly.
-            const float below = 0.5f;
+            // Someone who hangs on the edge of the floor has their feet below it.
+            const float below = 3f;
             Vector3 offset = feet - Floor;
             return offset.y >= -below && offset.y <= Height
                 && offset.x * offset.x + offset.z * offset.z <= Radius * Radius;
