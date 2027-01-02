@@ -107,7 +107,7 @@ namespace Game.Gameplay
             }
 
             player.StrikeSpent = true;
-            player.DartsUsed = 0;
+            player.DartsUsed = CreatureCombat.Refill(player.DartsUsed, tuning);
             damage = CreatureCombat.StrikeDamage(player.Velocity.magnitude, tuning);
             return true;
         }

@@ -27,6 +27,7 @@
 - [0006: Merge on passing checks](decisions/0006-merge-on-checks.md) (accepted, 2026-12-31): Pull requests merge without human approval when two checks pass. `github workflow`
 - [0007: Public repository](decisions/0007-public-repository.md) (accepted, 2026-12-31): The repository is public for now, because GitHub then enforces the merge rules for free. `github workflow privacy`
 - [0008: Server updates](decisions/0008-server-updates.md) (accepted, 2027-01-01): The multiplayer server installs each release by itself, from the same commit as the game. `networking multiplayer release server`
+- [0009: Loadouts](decisions/0009-loadouts.md) (accepted, 2027-01-01): Players choose two weapons, two perks, a gadget and their looks. Everything is open from the start, and every perk has a cost. `architecture combat multiplayer design`
 
 ## Knowledge
 
@@ -38,6 +39,7 @@
 
 ## Sessions (newest first)
 
+- [Session 2027-01-01 21:02 en loadouts](sessions/2027-01-01-2102-en-loadouts.md) (in-progress, 2027-01-01): Players choose two weapons and two perks: the shared rules first, then the menu and the network once #21 and #22 are merged `session`
 - [Session 2027-01-01 18:38 en release-0-4-0](sessions/2027-01-01-1838-en-release-0-4-0.md) (done, 2027-01-01): Publish version 0.4.0 with the new HUD and Esc menu `session`
 - [Session 2027-01-01 18:22 en release-0-3-0](sessions/2027-01-01-1822-en-release-0-3-0.md) (done, 2027-01-01): Publish version 0.3.0 with creatures, darts and online play `session`
 - [Session 2027-01-01 17:49 en twin-blades](sessions/2027-01-01-1749-en-twin-blades.md) (done, 2027-01-01): The courier draws two 62 cm blades on F and returns them to the belt after one slash. `session`

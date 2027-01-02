@@ -100,6 +100,12 @@ namespace Game.Core
         public float DartInterval = 0.15f;
         [Tooltip("Not further than a creature can spit, or it could not answer.")]
         public float DartRange = 60f;
+        [Tooltip("How many darts leave with one press. Each does the damage above.")]
+        public int DartPellets = 1;
+        [Tooltip("Angle between the aim and the outer darts of one press, in degrees.")]
+        public float DartSpread;
+        [Tooltip("Part of all darts that a strike gives back, 0 to 1.")]
+        public float DartRefill = 1f;
 
         [Header("Player health")]
         public float PlayerHealth = 100f;
@@ -109,5 +115,7 @@ namespace Game.Core
         [Header("Herd")]
         [Tooltip("A new herd arrives this long after the last creature died.")]
         public float HerdReturnDelay = 15f;
+
+        public CreatureTuning Copy() => (CreatureTuning)MemberwiseClone();
     }
 }
