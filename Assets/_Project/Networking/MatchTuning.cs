@@ -27,16 +27,5 @@ namespace Game.Networking
         public int MarkedCreaturePoints = 300;
         [Tooltip("For the last hit on any other creature.")]
         public int CreaturePoints = 150;
-
-#if DEVELOPMENT_BUILD || UNITY_EDITOR
-        /// <summary>A whole match with both objectives in about a minute, for tests with many clients.</summary>
-        public void HurryForTests()
-        {
-            MatchSeconds = 50f;
-            FirstStartSeconds = ResultSeconds = 5f;
-            ObjectiveSeconds = 20f;
-            BreakSeconds = 3f;
-        }
-#endif
     }
 }

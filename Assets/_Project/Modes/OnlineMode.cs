@@ -82,7 +82,12 @@ namespace Game.Modes
 
             if (arena && HasArgument("-quick-match"))
             {
-                arena.Tuning.HurryForTests();
+                arena.HurryForTests();
+                for (int i = 0; i < creatures.HerdSize * CreatureShape.Embers.Length; i++)
+                {
+                    // Bots rarely finish a healthy creature in such a short match.
+                    creatures.Damage(i / CreatureShape.Embers.Length, i % CreatureShape.Embers.Length, creatures.Tuning.EmberHealth * 0.8f);
+                }
             }
 #endif
             network = NetworkSession.Create(session.Simulation, creatures, source, arena);

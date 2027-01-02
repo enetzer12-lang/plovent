@@ -292,6 +292,9 @@ namespace Game.Networking
                     return;
                 }
 
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+                Match.Log();
+#endif
                 foreach (RestartNotice notice in Netcode.RPC.Query<RestartNotice>())
                 {
                     restartAt = Time.unscaledTime + notice.Seconds;

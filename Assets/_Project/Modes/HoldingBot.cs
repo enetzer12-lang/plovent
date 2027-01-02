@@ -15,6 +15,9 @@ namespace Game.Modes
         private const float RestSeconds = 0.3f;
         private const float ChestHeight = 1.2f;
 
+        // A line to the floor itself would leave the feet below it.
+        private const float AimHeight = 3f;
+
         private readonly Func<PlayerState> state;
         private readonly MatchArena arena;
         private readonly WanderingBot travel;
@@ -37,7 +40,7 @@ namespace Game.Modes
 
             TowerSite tower = arena.Towers[match.Target];
             Vector3 position = state().Position;
-            Vector3 way = tower.Floor + Vector3.up - (position + Vector3.up * ChestHeight);
+            Vector3 way = tower.Floor + Vector3.up * AimHeight - (position + Vector3.up * ChestHeight);
             travel.Goal = tower.Floor;
             if (way.magnitude > PullRange)
             {

@@ -228,11 +228,11 @@ namespace Game.Modes
         {
             IOnlinePlayer rival = ranking.Find(player => !player.IsOwn);
             bool leads = own.Points > 0 && ranking[0] == own;
-            Write(new Rect(top.x - 290f, top.y, 200f, 54f), $"You  {own.Points}", small, leads ? Gold : HudInk.Ivory);
+            Write(new Rect(top.x - 290f, top.y, 200f, 54f), $"You: {own.Points}", small, leads ? Gold : HudInk.Ivory);
             Write(new Rect(top.x - 80f, top.y, 160f, 54f), Clock(State.Ends), large, HudInk.Ivory);
             if (rival != null)
             {
-                Write(new Rect(top.x + 90f, top.y, 200f, 54f), $"{NameOf(rival)}  {rival.Points}", small,
+                Write(new Rect(top.x + 90f, top.y, 200f, 54f), $"{NameOf(rival)}: {rival.Points}", small,
                     rival.Points > 0 && !leads ? Gold : HudInk.Ivory);
             }
         }

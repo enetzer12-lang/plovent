@@ -34,6 +34,21 @@ namespace Game.Networking
         public MatchTuning Tuning => tuning;
         public IReadOnlyList<TowerSite> Towers => towers;
 
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        /// <summary>
+        /// A whole match with both objectives in about a minute, for tests with many clients. Only the first
+        /// tower is lit, because bots find it.
+        /// </summary>
+        public void HurryForTests()
+        {
+            tuning.MatchSeconds = 50f;
+            tuning.FirstStartSeconds = tuning.ResultSeconds = 5f;
+            tuning.ObjectiveSeconds = 20f;
+            tuning.BreakSeconds = 3f;
+            Array.Resize(ref towers, 1);
+        }
+#endif
+
         private void OnDrawGizmosSelected()
         {
             foreach (TowerSite tower in towers)
