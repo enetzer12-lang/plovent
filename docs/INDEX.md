@@ -33,6 +33,7 @@
 - [How the courier is animated](knowledge/courier-animation.md) (current, 2027-01-01): The courier's poses are calculated from the movement, without clips. Where to tune them, how to film them, and traps. `animation courier visuals tuning gotchas`
 - [How creatures and combat work](knowledge/creatures-and-combat.md) (current, 2027-01-01): The lanternback's parts, the rules of a fight, how the herd works online, where to tune it, and traps found while building it. `creatures combat ai networking tuning gotchas`
 - [How grapple movement works](knowledge/grapple-movement.md) (current, 2027-01-01): The movement prototype's parts, where to tune it, and traps found while building it. `movement grapple physics tuning gotchas`
+- [How online matches work](knowledge/online-matches.md) (current, 2027-01-01): The rules of a match, its objectives and points, which parts run where, how to test one quickly, and traps found while building it. `multiplayer networking match objectives tuning gotchas`
 - [Tooling gotchas](knowledge/tooling-gotchas.md) (current, 2026-12-31): Surprising behaviour of Git LFS, Smart Merge, Unity and the agents that the scripts work around. `tooling git lfs agents gotchas`
 - [How the Unity project is set up](knowledge/unity-project-setup.md) (current, 2027-01-01): Non-obvious facts about the URP template, packages and the Bootstrap scene. `unity urp packages gotchas`
 

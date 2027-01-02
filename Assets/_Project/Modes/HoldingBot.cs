@@ -34,8 +34,8 @@ namespace Game.Modes
             MatchState match = NetworkSession.Active.Match.State;
             if (match.Objective != ObjectiveKind.Tower)
             {
-                travel.Goal = null;
-                return travel.NextCommand();
+                // Every match starts on a roof with a clear view of the first tower.
+                return default;
             }
 
             TowerSite tower = arena.Towers[match.Target];
