@@ -3,7 +3,7 @@ title: 0007: Public repository
 summary: The repository is public for now, because GitHub then enforces the merge rules for free.
 tags: [github, workflow, privacy]
 status: accepted
-updated: 2026-12-31
+updated: 2027-01-01
 paths: [.github/rulesets/]
 ---
 
@@ -17,7 +17,7 @@ paths: [.github/rulesets/]
 - Private with a paid plan: rules are enforced and the work stays private, but it costs money.
 - Private on Free: nothing enforces the rules.
 
-**Choice.** Public, for now. `en` chose this on 2026-12-31. Look at it again before adding story content or art that should stay secret, or anything whose licence forbids publishing it.
+**Choice.** Public, for now. `en` chose this on 2026-12-31, and on 2027-01-01 that the [story](../knowledge/world/story.md) is public too, including its ending. Look at it again before adding art that should stay secret, or anything whose licence forbids publishing it.
 
 **Consequences**
 

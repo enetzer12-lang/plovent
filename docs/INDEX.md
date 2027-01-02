@@ -25,8 +25,9 @@
 - [0004: Separate saves](decisions/0004-separate-saves.md) (accepted, 2026-12-31): Single-player saves and multiplayer persistence never share a format or storage. `architecture saves`
 - [0005: Networking solution](decisions/0005-networking.md) (accepted, 2027-01-01): Unity Netcode with GhostObjects on a dedicated server, chosen after a spike with the grapple movement. `networking multiplayer grapple`
 - [0006: Merge on passing checks](decisions/0006-merge-on-checks.md) (accepted, 2026-12-31): Pull requests merge without human approval when two checks pass. `github workflow`
-- [0007: Public repository](decisions/0007-public-repository.md) (accepted, 2026-12-31): The repository is public for now, because GitHub then enforces the merge rules for free. `github workflow privacy`
+- [0007: Public repository](decisions/0007-public-repository.md) (accepted, 2027-01-01): The repository is public for now, because GitHub then enforces the merge rules for free. `github workflow privacy`
 - [0008: Server updates](decisions/0008-server-updates.md) (accepted, 2027-01-01): The multiplayer server installs each release by itself, from the same commit as the game. `networking multiplayer release server`
+- [0010: One universe for the whole game](decisions/0010-universe.md) (proposed, 2027-01-01): New creatures, places, people and missions come from one described world. Its tone, scope and premise, and what is still open. `world story design`
 
 ## Knowledge
 
@@ -36,6 +37,11 @@
 - [How online matches work](knowledge/online-matches.md) (current, 2027-01-01): The rules of a match, its objectives and points, which parts run where, how to test one quickly, and traps found while building it. `multiplayer networking match objectives tuning gotchas`
 - [Tooling gotchas](knowledge/tooling-gotchas.md) (current, 2026-12-31): Surprising behaviour of Git LFS, Smart Merge, Unity and the agents that the scripts work around. `tooling git lfs agents gotchas`
 - [How the Unity project is set up](knowledge/unity-project-setup.md) (current, 2027-01-01): Non-obvious facts about the URP template, packages, the Bootstrap scene and the main menu. `unity urp packages gotchas`
+- [The cressets](knowledge/world/cressets.md) (draft, 2027-01-01): What the giant creatures are, why they walk, attack and die the way they do, and how to invent another kind that belongs to them. `world lore creatures design`
+- [The world in one page](knowledge/world/overview.md) (draft, 2027-01-01): Start here before inventing or naming anything. What is true in the game's universe, what never happens in it, and the questions every new idea has to answer. `world lore story design`
+- [People, trades and gear](knowledge/world/people.md) (draft, 2027-01-01): The four groups that fight over the road, the story's characters with what each one wants and loses, and where weapons and tools come from. `world lore characters story design`
+- [The Corso and its cities](knowledge/world/places.md) (draft, 2027-01-01): The road from the burning mountain to the Lull, its five cities with their look and traversal, what Borgo's existing landmarks mean, and the rules of the Lull. `world lore places level design`
+- [The story](knowledge/world/story.md) (draft, 2027-01-01): The plot of the story mode in five cities, with every twist and the ending, what the player does in each one, and when multiplayer takes place. `world story multiplayer design`
 
 ## Sessions (newest first)
 
