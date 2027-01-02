@@ -98,6 +98,12 @@ namespace Game.Gameplay
             return Mathf.Clamp01((state.DashTimer - tuning.DashInterval + tuning.DashTime) / tuning.DashTime);
         }
 
+        /// <summary>How far the dash has recharged: 0 just after a press, 1 when it is ready.</summary>
+        public static float DashCharge(in PlayerState state, MovementTuning tuning)
+        {
+            return 1f - Mathf.Clamp01(state.DashTimer / tuning.DashInterval);
+        }
+
         /// <summary>Finds where a line fired now would attach. The crosshair uses the same rule.</summary>
         public static bool TryFindAnchor(in PlayerState state, Vector3 aim, MovementTuning tuning, IWorldQuery world,
             out Vector3 anchor)

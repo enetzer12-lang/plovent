@@ -197,6 +197,7 @@ namespace Game.Autoplay
             yield return driver.Wait(0.5f);
             driver.Line = driver.Jump = false;
             yield return driver.Wait(0.1f);
+            driver.Measure();
             driver.DashRight = true;
             yield return MeasureDash(driver, "flying", 1f, true);
             driver.Check("still in the air", driver.State.Grounded ? 0f : 1f, 1f, 1f, "");
@@ -207,6 +208,8 @@ namespace Game.Autoplay
             float x = driver.Position.x;
             yield return driver.Wait(0.2f);
             driver.Check("second dash at once", Mathf.Abs(driver.Position.x - x), 0f, 0.3f, "m");
+            yield return driver.Wait(0.6f);
+            yield return driver.Screenshot("ready");
         }
 
         private static IEnumerator MeasureDash(AutoplayDriver driver, string where, float side, bool picture = false)
@@ -214,14 +217,20 @@ namespace Game.Autoplay
             float x = driver.Position.x;
             Vector2 before = FlatVelocity(driver);
             yield return driver.Wait(0.08f);
-            driver.Check($"shift after 0.08 s, {where}", (driver.Position.x - x) * side, 1f, 3.2f, "m");
+            driver.Check($"shift after 0.08 s, {where}", (driver.Position.x - x) * side, 1.8f, 5.6f, "m");
             if (picture)
             {
                 yield return driver.Screenshot("burst");
             }
 
             yield return driver.Wait(0.24f);
-            driver.Check($"whole shift, {where}", (driver.Position.x - x) * side, 3.7f, 4.3f, "m");
+            if (picture)
+            {
+                yield return driver.Screenshot("recharging");
+                driver.Check("burst shows on the screen", driver.ScreenSway, 4f, 18f, "%");
+            }
+
+            driver.Check($"whole shift, {where}", (driver.Position.x - x) * side, 6.7f, 7.3f, "m");
             driver.Check($"change of velocity, {where}", (FlatVelocity(driver) - before).magnitude, 0f, 0.1f, "m/s");
         }
 

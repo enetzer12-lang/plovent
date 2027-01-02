@@ -9,7 +9,7 @@ namespace Game.Presentation
     {
         private const float HipHeight = 1f;
         private const float HipWidth = 0.2f;
-        private const float Length = 1.7f;
+        private const float Length = 2.8f;
 
         private static readonly Color Flame = new(3f, 1.1f, 0.3f);
 
@@ -22,7 +22,7 @@ namespace Game.Presentation
             flame.sharedMaterial = material;
             flame.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             flame.positionCount = 5;
-            flame.widthCurve = new AnimationCurve(new Keyframe(0f, 0.15f), new Keyframe(0.25f, 0.34f), new Keyframe(1f, 0f));
+            flame.widthCurve = new AnimationCurve(new Keyframe(0f, 0.2f), new Keyframe(0.25f, 0.5f), new Keyframe(1f, 0f));
             var block = new MaterialPropertyBlock();
             block.SetColor("_BaseColor", Flame);
             flame.SetPropertyBlock(block);

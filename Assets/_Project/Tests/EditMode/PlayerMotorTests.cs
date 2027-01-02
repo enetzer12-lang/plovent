@@ -258,6 +258,8 @@ namespace Game.Tests.EditMode
             early = Run(early, left, whole);
             Assert.That(early.Position.x, Is.EqualTo(-tuning.DashDistance).Within(0.01f), "Too early for another dash.");
 
+            Assert.That(PlayerMotor.DashCharge(Run(Standing(), left, 1), tuning), Is.LessThan(0.05f));
+            Assert.That(PlayerMotor.DashCharge(held, tuning), Is.EqualTo(1f));
             PlayerState again = Run(Run(held, default, 1), left, whole);
             Assert.That(again.Position.x, Is.EqualTo(-2f * tuning.DashDistance).Within(0.01f));
         }

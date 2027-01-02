@@ -13,6 +13,10 @@ namespace Game.Presentation
         [SerializeField] private float followTime = 0.05f;
         [SerializeField, Tooltip("Largest distance the camera may trail above or below the player.")]
         private float maxVerticalLag = 0.4f;
+        [SerializeField, Tooltip("How far the camera stays behind in a dash, so that the burst shows on the screen.")]
+        private float dashLag = 1.2f;
+        [SerializeField, Tooltip("Degrees the view tilts into a dash.")] private float dashTilt = 4f;
+        [SerializeField] private float dashTime = 0.05f;
         [SerializeField] private float bodyRadius = 0.3f;
         [SerializeField] private float slowFieldOfView = 65f;
         [SerializeField] private float fastFieldOfView = 88f;
@@ -26,6 +30,8 @@ namespace Game.Presentation
         private Vector3 followed;
         private Vector3 followVelocity;
         private float fieldOfViewVelocity;
+        private float dash;
+        private float dashVelocity;
 
         public void Bind(PlayerSimulation ownSimulation, SimulatedPlayer ownPlayer, LocalPlayerInput ownInput)
         {
@@ -52,6 +58,11 @@ namespace Game.Presentation
             bool teleported = (target - followed).sqrMagnitude > 30f * 30f;
             followed = teleported ? target : Vector3.SmoothDamp(followed, target, ref followVelocity, followTime);
 
+            PlayerState state = player.Current;
+            Vector3 right = Quaternion.Euler(0f, input.Yaw, 0f) * Vector3.right;
+            dash = Mathf.SmoothDamp(dash, Vector3.Dot(state.DashDirection, right) * PlayerMotor.DashLeft(state, simulation.Tuning),
+                ref dashVelocity, dashTime);
+
             float speed = Mathf.Clamp01(player.Current.Velocity.magnitude / fastSpeed);
             ownCamera.fieldOfView = Mathf.SmoothDamp(ownCamera.fieldOfView,
                 Mathf.Lerp(slowFieldOfView, fastFieldOfView, speed * speed), ref fieldOfViewVelocity, fieldOfViewTime);
@@ -63,10 +74,10 @@ namespace Game.Presentation
             Quaternion rotation = Quaternion.Euler(input.Pitch, input.Yaw, 0f);
 
             // Trail only along the view. Trailing sideways would throw the player across the screen at
-            // every change of direction, and further the faster they fly.
+            // every change of direction, and further the faster they fly. Only a dash may do that, a little.
             Quaternion heading = Quaternion.Euler(0f, input.Yaw, 0f);
             Vector3 lag = Quaternion.Inverse(heading) * (followed - target);
-            lag.x = 0f;
+            lag.x = -dashLag * dash;
             lag.y = Mathf.Clamp(lag.y, -maxVerticalLag, maxVerticalLag);
             Vector3 head = target + heading * lag + Vector3.up * pivotOffset.y;
             Vector3 offset = rotation * new Vector3(pivotOffset.x, 0f, -distance);
@@ -78,7 +89,7 @@ namespace Game.Presentation
                 offset *= hit.Distance / length;
             }
 
-            transform.SetPositionAndRotation(head + offset, rotation);
+            transform.SetPositionAndRotation(head + offset, rotation * Quaternion.Euler(0f, 0f, -dashTilt * dash));
         }
     }
 }
