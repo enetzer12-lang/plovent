@@ -38,7 +38,7 @@
 
 ## Sessions (newest first)
 
-- [Session 2027-01-01 20:41 en main-menu](sessions/2027-01-01-2041-en-main-menu.md) (in-progress, 2027-01-01): The game opens in a main menu: Free Roam loads the map, and Multiplayer asks for the server connection details `session`
+- [Session 2027-01-01 20:41 en main-menu](sessions/2027-01-01-2041-en-main-menu.md) (done, 2027-01-01): The game opens in a main menu: Free Roam loads the map, and Multiplayer asks for the server connection details `session`
 - [Session 2027-01-01 18:38 en release-0-4-0](sessions/2027-01-01-1838-en-release-0-4-0.md) (done, 2027-01-01): Publish version 0.4.0 with the new HUD and Esc menu `session`
 - [Session 2027-01-01 18:22 en release-0-3-0](sessions/2027-01-01-1822-en-release-0-3-0.md) (done, 2027-01-01): Publish version 0.3.0 with creatures, darts and online play `session`
 - [Session 2027-01-01 17:49 en twin-blades](sessions/2027-01-01-1749-en-twin-blades.md) (done, 2027-01-01): The courier draws two 62 cm blades on F and returns them to the belt after one slash. `session`
