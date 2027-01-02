@@ -16,12 +16,23 @@ namespace Game.Networking
         private GhostInput<NetworkedCommand> input;
         private GhostField<PlayerState> state;
         private GhostField<Vector3> spawnPoint;
+        private GhostField<int> number;
+        private GhostField<int> points;
 
         private Connection connection;
         private NetworkedCommand captured;
         private uint capturedTick;
 
         public PlayerState State => state.Value;
+
+        public int Id => NetworkId;
+        public int Number => number.Value;
+
+        public int Points
+        {
+            get => points.Value;
+            internal set => points.Value = value;
+        }
 
         public bool IsOwn => !IsServer && CanWriteState;
 
@@ -70,8 +81,9 @@ namespace Game.Networking
             : transform.position;
 
         /// <summary>Server only: puts a new player into the world.</summary>
-        internal void Spawn(Vector3 position, Connection owner)
+        internal void Spawn(Vector3 position, int slot, Connection owner)
         {
+            number.Value = slot + 1;
             connection = owner;
             spawnPoint.Value = position;
             state.Value = PlayerState.At(position);
@@ -111,12 +123,23 @@ namespace Game.Networking
             uint tick = Netcode.Tick.TickIndexForValidTick;
             uint ticks = (uint)Mathf.Max(1, Mathf.RoundToInt(context.TickedDeltaTime / OnlineHerd.TickTime));
             session.Herd.Prepare(tick, ticks, IsServer);
+            if (IsServer)
+            {
+                session.Match.Step(tick, ticks);
+            }
 
             PlayerState previous = state.Value;
             PlayerState next = previous;
             if (!session.Simulation.Advance(ref next, input.GetForCurrentTick().ToCommand(), spawnPoint.Value, context.TickedDeltaTime))
             {
                 previous = next;
+                Trail.Clear();
+                Blows.Clear();
+            }
+
+            if (session.Match.StartsIn(tick, ticks))
+            {
+                previous = next = session.Herd.Return(spawnPoint.Value);
                 Trail.Clear();
                 Blows.Clear();
             }

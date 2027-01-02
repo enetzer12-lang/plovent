@@ -52,8 +52,8 @@ namespace Game.Presentation
         }
     }
 
-    /// <summary>Drawing primitives shared by the two HUDs. Coordinates are in 1080p units.</summary>
-    internal static class HudInk
+    /// <summary>Drawing primitives shared by the HUDs. Coordinates are in 1080p units.</summary>
+    public static class HudInk
     {
         public static readonly Color Ivory = new Color32(246, 237, 212, 255);
         public static readonly Color Ice = new Color32(179, 232, 235, 255);

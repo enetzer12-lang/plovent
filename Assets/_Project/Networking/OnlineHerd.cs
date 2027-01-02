@@ -178,6 +178,12 @@ namespace Game.Networking
             }
         }
 
+        /// <summary>A player back at their spawn point. Everyone starts there, so nobody can hurt anyone for a moment.</summary>
+        internal PlayerState Return(Vector3 spawnPoint)
+        {
+            return creatures ? PlayerCombat.Return(spawnPoint, creatures.Tuning) : PlayerState.At(spawnPoint);
+        }
+
         /// <summary>Server only: decides all steps up to the given one.</summary>
         private void Decide(uint start, uint until)
         {
@@ -345,8 +351,13 @@ namespace Game.Networking
         {
             if (self.IsServer)
             {
+                bool lived = creatures.Creatures[creature].Current.Alive;
                 creatures.Damage(creature, ember, damage);
                 strikers[creature] = self.NetworkId;
+                if (lived && !creatures.Creatures[creature].Current.Alive)
+                {
+                    NetworkSession.Active.Match.CreatureKilled(self, creature);
+                }
             }
 
             Note(self, new CombatEvent(CombatEventKind.EmberHit, state.ToWorld(state.Body.Embers[ember]),

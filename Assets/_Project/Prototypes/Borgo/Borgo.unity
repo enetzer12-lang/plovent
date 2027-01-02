@@ -644,8 +644,8 @@ MonoBehaviour:
     boot: {fileID: 835801148}
     shoulder: {fileID: 83930140}
     elbow: {fileID: 1094884176}
-  stridesPerSecond: 2.65
-  bounce: 0.052
+  leanAmount: 1
+  landingAmount: 1
 --- !u!137 &421999742
 SkinnedMeshRenderer:
   m_ObjectHideFlags: 0
@@ -1462,6 +1462,92 @@ Transform:
   - {fileID: 1910370852}
   m_Father: {fileID: 244513967}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1813179613
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1813179616}
+  - component: {fileID: 1813179615}
+  - component: {fileID: 1813179614}
+  m_Layer: 0
+  m_Name: Match arena
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1813179614
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1813179613}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 994c00fe931a97f4c93b579c4b6ff9e0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Modes::Game.Modes.MatchView
+  arena: {fileID: 1813179615}
+  session: {fileID: 1293613035}
+  creatures: {fileID: 2147145360}
+  glow: {fileID: 2100000, guid: 505ef19657d003f4f918a1552775fea9, type: 2}
+--- !u!114 &1813179615
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1813179613}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa362c7510d6ba24a912f6bd7a1da1ce, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Networking::Game.Networking.MatchArena
+  tuning:
+    MinPlayers: 2
+    TargetPoints: 1500
+    MatchSeconds: 600
+    FirstStartSeconds: 10
+    ResultSeconds: 15
+    ObjectiveSeconds: 60
+    BreakSeconds: 15
+    TowerPointsPerSecond: 5
+    MarkedCreaturePoints: 300
+    CreaturePoints: 150
+    KnockoutPoints: 100
+  towers:
+  - Floor: {x: 3, y: 22, z: 36}
+    Radius: 5
+    Height: 6
+  - Floor: {x: -80, y: 40, z: 136}
+    Radius: 6
+    Height: 6
+  - Floor: {x: -170, y: 16.5, z: 0}
+    Radius: 6
+    Height: 6
+  - Floor: {x: 6, y: 10, z: -160}
+    Radius: 6
+    Height: 6
+--- !u!4 &1813179616
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1813179613}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1819792441
 GameObject:
   m_ObjectHideFlags: 0
@@ -1884,6 +1970,10 @@ MonoBehaviour:
     SlowStrikeSpeed: 12
     FastStrikeDamage: 100
     FastStrikeSpeed: 28
+    Darts: 12
+    DartDamage: 6
+    DartInterval: 0.15
+    DartRange: 60
     PlayerHealth: 100
     RecoverDelay: 5
     RecoverRate: 12
@@ -2145,3 +2235,4 @@ SceneRoots:
   - {fileID: 1048312686}
   - {fileID: 1293613039}
   - {fileID: 2147145361}
+  - {fileID: 1813179616}
