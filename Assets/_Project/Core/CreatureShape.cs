@@ -3,8 +3,8 @@ using UnityEngine;
 namespace Game.Core
 {
     /// <summary>
-    /// The body of a lanternback, in metres from the ground below its middle; z is forward. Colliders,
-    /// combat and visuals all use these numbers. Players pass between the legs, which have no collider.
+    /// The measurements of a lanternback, in metres from the ground below its middle; z is forward. Players
+    /// pass between the legs, which have no collider. <see cref="CreatureBody"/> has the bodies of every kind.
     /// </summary>
     public static class CreatureShape
     {
@@ -34,13 +34,8 @@ namespace Game.Core
             new(0f, 7.9f, -3.8f),
         };
 
-        /// <summary>Distance from a point to the surface that lines can hold on to. Negative is inside.</summary>
-        public static float DistanceToSurface(Vector3 local)
-        {
-            Vector3 end = Vector3.forward * (BodyHalfLength - BodyRadius);
-            return Mathf.Min(DistanceToSegment(local, BodyCentre - end, BodyCentre + end) - BodyRadius,
-                DistanceToSegment(local, NeckBase, Head) - NeckRadius);
-        }
+        /// <summary>Distance from a point to the surface of a lanternback. Negative is inside.</summary>
+        public static float DistanceToSurface(Vector3 local) => CreatureBody.Of(CreatureKind.Lanternback).DistanceToSurface(local);
 
         public static float DistanceToSegment(Vector3 point, Vector3 from, Vector3 to)
         {

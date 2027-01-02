@@ -26,6 +26,7 @@ namespace Game.Gameplay
     public static class CreatureContact
     {
         private const float Touching = 0.3f;
+        private const float FallWave = 7f;
 
         /// <summary>Remembers which creature a new line holds on to, so that its anchor moves along.</summary>
         public static void HoldOn(ref PlayerState player, in PlayerState previous, IReadOnlyList<CreatureState> herd)
@@ -61,12 +62,40 @@ namespace Game.Gameplay
                     damage = tuning.SnapDamage;
                     return CreatureCombat.SnapHits(creature, player.Position, tuning);
                 case CreatureMode.Pulse:
-                    damage = tuning.PulseDamage;
+                    damage = tuning.PulseOf(creature.Kind).Damage;
                     return CreatureCombat.PulseHits(creature, id, player, tuning);
+                case CreatureMode.Charge:
+                    damage = tuning.Kilnhorn.ChargeDamage;
+                    return CreatureCombat.ChargeHits(creature, player, tuning);
+                case CreatureMode.Stab:
+                    damage = tuning.Wickstrider.StabDamage;
+                    return CreatureCombat.StabHits(creature, player, tuning);
+                case CreatureMode.Sweep:
+                    damage = tuning.Wickstrider.SweepDamage;
+                    return CreatureCombat.SweepHits(creature, player, tuning);
                 default:
                     damage = 0f;
                     return false;
             }
+        }
+
+        /// <summary>What everyone sees and hears when an attack lands, or when a creature comes down.</summary>
+        /// <returns>False if it shows itself, as a charge does.</returns>
+        public static bool TryDescribe(in CreatureState creature, CreatureTuning tuning, out CombatEvent landed)
+        {
+            CreatureBody body = creature.Body;
+            CombatEvent? described = creature.Mode switch
+            {
+                CreatureMode.Spit or CreatureMode.Spiral => new CombatEvent(CombatEventKind.BoltFired, creature.ToWorld(body.Muzzle)),
+                CreatureMode.Stomp => new CombatEvent(CombatEventKind.StompLanded, creature.Position, amount: tuning.StompRange),
+                CreatureMode.Stab => new CombatEvent(CombatEventKind.StabLanded, creature.Target + Vector3.down, amount: tuning.Wickstrider.StabRadius),
+                CreatureMode.Fallen => new CombatEvent(CombatEventKind.CreatureFell, creature.Position, amount: FallWave),
+                CreatureMode.Pulse => new CombatEvent(CombatEventKind.PulseLanded, creature.ToWorld(body.Centre),
+                    amount: body.Reach + tuning.PulseOf(creature.Kind).Range),
+                _ => null,
+            };
+            landed = described ?? default;
+            return described.HasValue;
         }
 
         /// <summary>The velocity of a player who was hit by a bolt.</summary>
@@ -108,6 +137,24 @@ namespace Game.Gameplay
             player.DartsUsed = CreatureCombat.Refill(player.DartsUsed, tuning);
             damage = CreatureCombat.StrikeDamage(player.Velocity.magnitude, tuning);
             return true;
+        }
+
+        /// <summary>Finds a weak point that is within reach, but covered by armour. Asked once, when a strike starts.</summary>
+        public static bool StrikesArmour(in PlayerState player, in PlayerState previous, IReadOnlyList<CreatureState> herd,
+            CreatureTuning tuning, MovementTuning movement, out int creature, out int ember)
+        {
+            creature = ember = -1;
+            bool starts = player.StrikeTimer > previous.StrikeTimer && !player.StrikeSpent;
+            for (int i = 0; starts && creature < 0 && i < herd.Count; i++)
+            {
+                if (CreatureCombat.TryFindEmber(herd[i], PlayerMotor.Chest(previous, movement), PlayerMotor.Chest(player, movement),
+                    tuning, out ember, out _, shut: true))
+                {
+                    creature = i;
+                }
+            }
+
+            return creature >= 0;
         }
 
         /// <summary>
@@ -166,7 +213,7 @@ namespace Game.Gameplay
 
             for (int i = 0; i < herd.Count; i++)
             {
-                if (herd[i].Alive && CreatureShape.DistanceToSurface(herd[i].ToLocal(line.Anchor)) < Touching)
+                if (herd[i].Alive && herd[i].Body.DistanceToSurface(herd[i].ToLocal(line.Anchor)) < Touching)
                 {
                     return i + 1;
                 }

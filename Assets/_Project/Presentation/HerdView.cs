@@ -74,10 +74,7 @@ namespace Game.Presentation
             views.Clear();
             foreach (SimulatedCreature creature in creatures.Creatures)
             {
-                var view = new GameObject("Lanternback").AddComponent<CreatureView>();
-                view.transform.SetParent(transform, false);
-                view.Bind(creature, creatures, meshes);
-                views.Add(creature, view);
+                views.Add(creature, CreatureView.Create(creature, creatures, meshes, transform));
             }
         }
 
@@ -98,11 +95,22 @@ namespace Game.Presentation
                     Scatter(happened.Position, 22, 14f);
                     break;
                 case CombatEventKind.StompLanded:
-                    Wave(happened.Position + Vector3.up * 0.15f, Quaternion.identity, creatures.Tuning.StompRange);
+                case CombatEventKind.CreatureFell:
+                    Wave(happened.Position + Vector3.up * 0.15f, Quaternion.identity, happened.Amount);
+                    break;
+                case CombatEventKind.StabLanded:
+                    Wave(happened.Position + Vector3.up * 0.15f, Quaternion.identity, happened.Amount);
+                    Scatter(happened.Position, 6, 7f);
+                    break;
+                case CombatEventKind.ArmourStruck:
+                    Scatter(happened.Position, 4, 6f);
+                    break;
+                case CombatEventKind.EmbersRelit:
+                    Wave(happened.Position, Quaternion.identity, 4f);
                     break;
                 case CombatEventKind.PulseLanded:
                     // Three rings around the body, so that it reads as a ball from every side.
-                    float radius = CreatureShape.BodyHalfLength + creatures.Tuning.PulseRange;
+                    float radius = happened.Amount;
                     Wave(happened.Position, Quaternion.identity, radius);
                     Wave(happened.Position, Quaternion.Euler(70f, 0f, 0f), radius);
                     Wave(happened.Position, Quaternion.Euler(0f, 0f, 70f), radius);

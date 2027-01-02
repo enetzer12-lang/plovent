@@ -10,10 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 - Players can fight each other online. A strike takes 20 to 50 health, depending on your speed, and throws the other player away. A dart takes 6. After a knockout you have 2 seconds of peace.
 - Loadouts, in the main menu and the Esc menu. Choose what you strike with (twin blades, lance or maul), what you shoot with (darts, heavy bolt or scatter) and up to two perks. Every perk also costs you something. A new choice applies when you respawn.
 - You can see what weapons hit. A strike shows its whole reach while it can hit, and every shot shows its way and where it ended. Blue missed, gold hit.
+- Three new kinds of creatures, two of each. The Kilnhorn charges down the street and only opens its core afterwards. The Wickstrider falls when both its knees burst. The Gloamdrift floats above the streets and lights its lanterns again if you are too slow.
+- The name of a creature above its health bars.
 - Online matches for two or more players. Hold the lit tower, kill creatures, above all the marked one, and knock out other players. The first to 1500 points wins, or whoever has the most after 10 minutes. Tab shows everyone's points.
 
 ### Changed
 
+- The city has eight creatures instead of five, and only two of them are lanternbacks.
 - If you joined from the main menu and the connection ends, you return there instead of continuing alone.
 
 ## [0.4.0] - 2027-01-01

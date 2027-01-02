@@ -8,7 +8,7 @@ namespace Game.Gameplay
     /// Decides what one creature does: wander along the streets, hunt a player who comes close, attack
     /// within reach. It only produces commands, so the same creature can later be driven by a server.
     /// </summary>
-    public sealed class CreatureBrain
+    public sealed partial class CreatureBrain
     {
         private const float Arrived = 1f;
         private const float TurnBackGain = 3f;
@@ -19,6 +19,7 @@ namespace Game.Gameplay
 
         private readonly CreaturePaths paths;
         private readonly CreatureTuning tuning;
+        private readonly CreatureGait gait;
         private readonly System.Random random;
 
         // It is always somewhere on the link between these two points.
@@ -27,10 +28,11 @@ namespace Game.Gameplay
         private float turnBackTimer;
         private float heldTime;
 
-        public CreatureBrain(CreaturePaths paths, CreatureTuning tuning, int start, int seed)
+        public CreatureBrain(CreaturePaths paths, CreatureTuning tuning, CreatureKind kind, int start, int seed)
         {
             this.paths = paths;
             this.tuning = tuning;
+            gait = tuning.GaitOf(kind);
             random = new System.Random(seed);
             from = to = start;
         }
@@ -50,10 +52,17 @@ namespace Game.Gameplay
             bool held = false;
             foreach (SimulatedPlayer player in players)
             {
-                held |= CreatureCombat.HoldsOn(player.Current, self.Id) || CreatureCombat.StandsOn(self.Present, player.Current);
+                held |= CreatureCombat.HoldsOn(player.Current, self.Id) || CreatureCombat.StandsOn(self.Present, player.Current)
+                    || Crowds(self.Present, player.Current);
             }
 
             heldTime = held ? heldTime + deltaTime : 0f;
+
+            if (state.Mode == CreatureMode.Charge)
+            {
+                Vector3 onwards = ChargeOn(state, self, herd, deltaTime);
+                return new CreatureCommand { Move = onwards, Facing = onwards };
+            }
 
             var command = new CreatureCommand();
             float preyDistance = float.PositiveInfinity;
@@ -62,13 +71,13 @@ namespace Game.Gameplay
             {
                 toPrey = Flat(Prey.Current.Position - state.Position);
                 preyDistance = toPrey.magnitude;
-                command.Attack = ChooseAttack(state, self.Present, movement, world, lead, deltaTime);
-                command.Target = state.Mode == CreatureMode.Snap || command.Attack == CreatureAttack.Snap
-                    ? Prey.Current.Position + Vector3.up
-                    : CreatureCombat.AimAhead(state.ToWorld(CreatureShape.Head), Prey.Previous, Prey.Current, tuning, state.Position.y, deltaTime, lead);
+                command.Attack = state.Mode == CreatureMode.Walk && state.AttackCooldown <= 0f
+                    ? ChooseAttack(state, self.Present, toPrey, movement, world, lead, deltaTime)
+                    : CreatureAttack.None;
+                command.Target = ChooseTarget(state, command.Attack, lead, deltaTime);
             }
 
-            bool close = preyDistance <= tuning.StandOff;
+            bool close = preyDistance <= gait.StandOff;
             if (!close && state.Mode == CreatureMode.Walk)
             {
                 command.Move = Walk(state, self, herd);
@@ -77,6 +86,11 @@ namespace Game.Gameplay
             bool facePrey = preyDistance < FacePreyRange || state.Mode == CreatureMode.Spit
                 || (Prey != null && command.Move == Vector3.zero);
             command.Facing = facePrey && preyDistance > 1f ? toPrey : command.Move;
+            if (command.Attack == CreatureAttack.Charge)
+            {
+                command.Facing = chargeWay;
+            }
+
             return command;
         }
 
@@ -104,18 +118,38 @@ namespace Game.Gameplay
         }
 
         /// <param name="present">Where the players see it, which is also where its colliders are.</param>
-        private CreatureAttack ChooseAttack(in CreatureState state, in CreatureState present, MovementTuning movement,
+        private CreatureAttack ChooseAttack(in CreatureState state, in CreatureState present, Vector3 toPrey, MovementTuning movement,
             IWorldQuery world, float lead, float deltaTime)
         {
-            if (state.Mode != CreatureMode.Walk || state.AttackCooldown > 0f)
+            bool reachable = CreatureCombat.CanReach(present, Prey.Current, movement, world);
+            return state.Kind switch
             {
-                return CreatureAttack.None;
+                CreatureKind.Kilnhorn => ChooseForKilnhorn(state, toPrey, reachable),
+                CreatureKind.Wickstrider => ChooseForWickstrider(state, reachable, lead, deltaTime),
+                CreatureKind.Gloamdrift => ChooseForGloamdrift(toPrey, reachable),
+                _ => ChooseForLanternback(state, present, reachable, lead, deltaTime),
+            };
+        }
+
+        private Vector3 ChooseTarget(in CreatureState state, CreatureAttack attack, float lead, float deltaTime)
+        {
+            if (state.Kind == CreatureKind.Wickstrider)
+            {
+                return StabTarget(state, lead, deltaTime);
             }
 
+            // A spiral is so slow that aiming ahead would not help it.
+            bool atPrey = state.Mode == CreatureMode.Snap || attack == CreatureAttack.Snap || state.Kind == CreatureKind.Gloamdrift;
+            return atPrey
+                ? Prey.Current.Position + Vector3.up
+                : CreatureCombat.AimAhead(state.ToWorld(state.Body.Muzzle), Prey.Previous, Prey.Current, tuning, state.Position.y, deltaTime, lead);
+        }
+
+        private CreatureAttack ChooseForLanternback(in CreatureState state, in CreatureState present, bool reachable, float lead, float deltaTime)
+        {
             // It judges where the player will be when the head arrives, not where they are now.
             PlayerState prey = Prey.Current;
             float distance = Flat(prey.Position - state.Position).magnitude;
-            bool reachable = CreatureCombat.CanReach(present, prey, movement, world);
             if (reachable && distance < tuning.SnapNoticeRange && CreatureCombat.SnapHits(state,
                 CreatureCombat.Predict(Prey.Previous, prey, lead + tuning.SnapWindup, deltaTime), tuning))
             {
@@ -179,7 +213,7 @@ namespace Game.Gameplay
                 direction = (paths.Points[to] - state.Position).normalized;
             }
 
-            return direction * (Prey != null ? 1f : tuning.WalkSpeed / tuning.HuntSpeed);
+            return direction * (Prey != null ? 1f : gait.WalkSpeed / gait.HuntSpeed);
         }
 
         private float WayThrough(in CreatureState state, int point, int goal)

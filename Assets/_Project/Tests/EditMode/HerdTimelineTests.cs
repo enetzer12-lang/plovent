@@ -31,7 +31,7 @@ namespace Game.Tests.EditMode
                 command.Attack = i == 60 ? CreatureAttack.Spit : i == 260 ? CreatureAttack.Stomp : CreatureAttack.None;
                 if (i == 400)
                 {
-                    CreatureMotor.Damage(ref state, 1, tuning.EmberHealth);
+                    CreatureMotor.Damage(ref state, 1, tuning.EmberHealth, tuning);
                 }
 
                 state = CreatureMotor.Step(state, command, tuning, DeltaTime);

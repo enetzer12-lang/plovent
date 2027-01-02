@@ -60,7 +60,7 @@ namespace Game.Sandbox.Borgo.Tests
         [UnityTest]
         public IEnumerator AStrikeThatHitsInItsFirstStepTurnsGoldToo()
         {
-            Vector3 Above() => creatures.Creatures[0].Current.ToWorld(CreatureShape.Embers[1]) + Vector3.up * 2f;
+            Vector3 Above() => creatures.Creatures[0].Current.ToWorld(CreatureShape.Embers[CreatureShape.BackEmber]) + Vector3.up * 2f;
             yield return stage.Begin(Above(), (_, _) => new PlayerCommand { Strike = true }, settleFrames: 0);
 
             // As if the strike before this one had hit something.

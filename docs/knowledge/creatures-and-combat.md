@@ -13,7 +13,9 @@ paths: [Assets/_Project/Core/, Assets/_Project/Gameplay/, Assets/_Project/Networ
 
 The numbers below are for the twin blades and the darts. Players can [choose other weapons and perks](loadouts.md).
 
-**Reading the HUD.** [Player health](../screenshots/borgo-hud.png) stays at the bottom left during play, including at full health, with one tick per shot below it. Three bars above the active lanternback show its throat, back and tail health from left to right. A destroyed ember leaves an empty slot. The HUD prioritizes a grappled creature, then one near your aim. Edge chevrons warn of off-screen wind-ups.
+**Reading the HUD.** [Player health](../screenshots/borgo-hud.png) stays at the bottom left during play, including at full health, with one tick per shot below it. The bars above the active creature show its name and its weak points. For a lanternback these are throat, back and tail, from left to right. A destroyed ember leaves an empty slot, and a grey bar is behind armour. The HUD prioritizes a grappled creature, then one near your aim. Edge chevrons warn of off-screen wind-ups.
+
+The herd has four kinds, two creatures of each. This page explains the lanternback and everything they share. The others die and attack in different ways: [the kinds of creatures](creature-kinds.md).
 
 **The fight.** A lanternback carries three embers, and bursting all three kills it. A strike does 25 to 100 damage, depending on flying speed, and an ember has 100 health. Every attack has a wind-up in which the embers turn red, and a pause after it. That pause, and the 2.2 s after an ember bursts, are the openings. After the last creature dies, a new herd arrives.
 
@@ -39,8 +41,8 @@ Every hit cuts both lines and replaces the player's velocity. Nothing can hit th
 | `CreatureSimulation` | Steps the herd after `PlayerSimulation`, moves colliders and lines, reports `CombatEvent`s |
 | `PlayerCombat` | Pure rules: what one player does to another |
 | `LoadoutRules` | Turns a player's loadout into their own numbers |
-| `CreatureShape` | Body measurements shared by colliders, rules and visuals |
-| `HerdView`, `CreatureView`, `CombatHud` | Read the state and draw |
+| `CreatureBody` | Body measurements of every kind, shared by colliders, rules and visuals. `CreatureShape` has those of the lanternback |
+| `HerdView`, `CreatureView` and one view per kind, `CombatHud` | Read the state and draw |
 | `WeaponMarks` | Shows [what weapons really hit](loadouts.md#seeing-what-a-weapon-hits) |
 
 - **Creatures only walk on a graph of streets,** stored as points and links on the same object. They cannot reach players away from it, but their bolts reach roofs. After changing the city, run `BorgoCreatureTests`: it checks that a body fits everywhere on the graph.
@@ -57,7 +59,7 @@ Every hit cuts both lines and replaces the player's velocity. Nothing can hit th
 
 ## Online
 
-One herd lives on the server. Everyone sees it in the same place, and strikes, darts, damage and kills count for all players. There are always five creatures, and the herd waits while nobody is online. A player's own herd waits too while they are online, and keeps its injuries.
+One herd lives on the server. Everyone sees it in the same place, and strikes, darts, damage and kills count for all players. There are always eight creatures, and the herd waits while nobody is online. A player's own herd waits too while they are online, and keeps its injuries.
 
 - **The server decides every step 0.2 s early** (`OnlineHerd.LeadTicks`) and sends it ahead. A client predicts its own player a little into the future, so without this it would not know yet where the creatures are. The price: online, creatures react 0.2 s later than in single player, and an ember that bursts stops its creature 0.2 s later.
 - **That covers a ping of about 100 ms.** Above it, clients continue each creature's walk as a guess, and get more corrections.
@@ -92,4 +94,4 @@ A swing that reaches both a weak point and a player hits the weak point, so that
 
 **Test it:** like above, with `-bot duel`. The server logs each hit as `[Duel]`, and each client what its player saw. Use a UDP proxy for a slow connection: our builds ignore Netcode's `--loadNetworkSimulatorJsonFile`.
 
-**Not built yet:** sound, other kinds of creatures, and names or teams for players.
+**Not built yet:** sound, and names or teams for players.
