@@ -89,7 +89,7 @@ python tools/dev.py setup --developer lm
    python tools/dev.py doctor
    ```
 4. Fix every `FAIL` that `doctor` reports. Each one says how.
-5. In Unity Hub, add the `plovent` folder and open it. The first import takes several minutes. Load `Assets/_Project/Scenes/Bootstrap.unity` and press Play. The Console should show `first scene ready`.
+5. In Unity Hub, add the `plovent` folder and open it. The first import takes several minutes. Load `Assets/_Project/Scenes/Bootstrap.unity`, press Play and choose **Free Roam**. The Console should show `first scene ready`.
 
 ## 6. Make your first pull request
 
