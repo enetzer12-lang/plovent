@@ -66,6 +66,8 @@ namespace Game.Autoplay
         public bool Line { get; set; }
         public bool StrafeLeft { get; set; }
         public bool StrafeRight { get; set; }
+        public bool DashLeft { get; set; }
+        public bool DashRight { get; set; }
         public bool Strike { get; set; }
         public bool Fire { get; set; }
 
@@ -99,6 +101,7 @@ namespace Game.Autoplay
             route = name;
             report.routes.Add(name);
             Forward = Jump = Line = StrafeLeft = StrafeRight = Strike = Fire = false;
+            DashLeft = DashRight = false;
             Look(0f, 5f);
             yield return Wait(0.1f);
             simulation.Place(player, position);
@@ -216,6 +219,8 @@ namespace Game.Autoplay
             keys.Set(Key.Space, Jump);
             keys.Set(Key.A, StrafeLeft);
             keys.Set(Key.D, StrafeRight);
+            keys.Set(Key.Q, DashLeft);
+            keys.Set(Key.E, DashRight);
             keys.Set(Key.F, Strike);
             if (tapped != Key.None)
             {

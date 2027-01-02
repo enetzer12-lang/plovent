@@ -48,6 +48,7 @@
 
 ## Sessions (newest first)
 
+- [Session 2027-01-01 22:18 en side-dash](sessions/2027-01-01-2218-en-side-dash.md) (done, 2027-01-01): A short booster dash to the left (Q) and right (E) that shifts the player sideways a few metres and keeps their momentum `session`
 - [Session 2027-01-01 22:12 en universe](sessions/2027-01-01-2212-en-universe.md) (done, 2027-01-01): Define the game's universe and story as a shared reference that new features are checked against `session`
 - [Session 2027-01-01 21:52 en creature-kinds](sessions/2027-01-01-2152-en-creature-kinds.md) (done, 2027-01-01): Three new kinds of creatures from the lanternbacks' world, each killed in its own way and with its own attacks, two of each kind in the city `session`
 - [Session 2027-01-01 21:02 en loadouts](sessions/2027-01-01-2102-en-loadouts.md) (done, 2027-01-01): Players choose two weapons and two perks: the shared rules first, then the menu and the network once #21 and #22 are merged `session`

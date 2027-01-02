@@ -20,6 +20,8 @@ namespace Game.Presentation
         private InputAction move;
         private InputAction look;
         private InputAction jump;
+        private InputAction dashLeft;
+        private InputAction dashRight;
         private InputAction grappleRight;
         private InputAction respawn;
         private InputAction strike;
@@ -27,6 +29,8 @@ namespace Game.Presentation
 
         // A tap can start and end between two simulation steps, so remember it until the next one.
         private bool jumpTapped;
+        private bool dashLeftTapped;
+        private bool dashRightTapped;
         private bool rightTapped;
         private bool respawnTapped;
         private bool strikeTapped;
@@ -108,6 +112,8 @@ namespace Game.Presentation
                 Yaw = Yaw,
                 Aim = Aim(),
                 Jump = jumpTapped || jump.IsPressed(),
+                DashLeft = dashLeftTapped || dashLeft.IsPressed(),
+                DashRight = dashRightTapped || dashRight.IsPressed(),
                 GrappleRight = rightTapped || grappleRight.IsPressed(),
                 Respawn = respawnTapped,
                 Strike = strikeTapped || strike.IsPressed(),
@@ -117,6 +123,7 @@ namespace Game.Presentation
                 HasLoadout = true,
             };
             jumpTapped = rightTapped = respawnTapped = strikeTapped = fireTapped = false;
+            dashLeftTapped = dashRightTapped = false;
             return command;
         }
 
@@ -155,6 +162,8 @@ namespace Game.Presentation
             move = map.FindAction("Move", throwIfNotFound: true);
             look = map.FindAction("Look", throwIfNotFound: true);
             jump = map.FindAction("Jump", throwIfNotFound: true);
+            dashLeft = map.FindAction("DashLeft", throwIfNotFound: true);
+            dashRight = map.FindAction("DashRight", throwIfNotFound: true);
             grappleRight = map.FindAction("GrappleRight", throwIfNotFound: true);
             respawn = map.FindAction("Respawn", throwIfNotFound: true);
             strike = map.FindAction("Attack", throwIfNotFound: true);
@@ -164,6 +173,8 @@ namespace Game.Presentation
         private void Update()
         {
             jumpTapped |= jump.WasPressedThisFrame();
+            dashLeftTapped |= dashLeft.WasPressedThisFrame();
+            dashRightTapped |= dashRight.WasPressedThisFrame();
             rightTapped |= grappleRight.WasPressedThisFrame();
             respawnTapped |= respawn.WasPressedThisFrame();
             strikeTapped |= strike.WasPressedThisFrame();

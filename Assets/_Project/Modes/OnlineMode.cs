@@ -473,6 +473,8 @@ namespace Game.Modes
                 page.Binding(7, "Shoot", "Left click");
             }
 
+            page.Binding(creatures ? 8 : 6, "Dash left / right", "Q / E");
+
             if (online)
             {
                 page.Text(new Rect(0f, 748f, MenuPage.Width, 52f),

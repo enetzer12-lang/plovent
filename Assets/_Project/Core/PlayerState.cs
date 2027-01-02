@@ -37,6 +37,12 @@ namespace Game.Core
         /// <summary>Time left in which an early jump press still triggers on landing.</summary>
         public float JumpBufferTimer;
 
+        /// <summary>Time left until the next dash can start. The dash itself is the first part of it.</summary>
+        public float DashTimer;
+
+        /// <summary>World direction of the last dash. Horizontal, length 1.</summary>
+        public Vector3 DashDirection;
+
         /// <summary>World direction the player asked to move in during the last step. Length 0 to 1.</summary>
         public Vector3 MoveInput;
 
@@ -75,6 +81,8 @@ namespace Game.Core
 
         // Last step's buttons, to detect presses.
         public bool JumpHeld;
+        public bool DashLeftHeld;
+        public bool DashRightHeld;
         public bool GrappleLeftHeld;
         public bool GrappleRightHeld;
         public bool StrikeHeld;

@@ -20,6 +20,10 @@ namespace Game.Core
         /// <summary>Jumps on the ground. In the air, reels in every attached line.</summary>
         public bool Jump;
 
+        /// <summary>A short burst to the side of <see cref="Yaw"/>, one per press.</summary>
+        public bool DashLeft;
+        public bool DashRight;
+
         public bool GrappleLeft;
         public bool GrappleRight;
 

@@ -222,6 +222,78 @@ namespace Game.Tests.EditMode
             Assert.That(FlatSpeed(state), Is.LessThan(10f));
         }
 
+        [TestCase(0f, 30f, false)]
+        [TestCase(90f, 50f, false)]
+        [TestCase(0f, 12f, true)]
+        public void Dash_ShiftsToTheSideOfTheViewAndKeepsTheMomentum(float yaw, float speed, bool ground)
+        {
+            Vector3 ahead = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+            PlayerState start = ground ? Standing() : Falling(new Vector3(0f, 20f, 0f), Vector3.up * 5f);
+            start.Velocity += ahead * speed;
+            foreach (int side in new[] { -1, 1 })
+            {
+                var command = new PlayerCommand { Yaw = yaw, Move = Vector2.up };
+                PlayerState plain = Run(start, command, 15);
+                command.DashLeft = side < 0;
+                command.DashRight = side > 0;
+                PlayerState dashed = Run(start, command, 15);
+
+                Vector3 shift = Quaternion.Euler(0f, -yaw, 0f) * (dashed.Position - plain.Position);
+                Assert.That(shift.x, Is.EqualTo(side * tuning.DashDistance).Within(0.01f));
+                Assert.That(new Vector2(shift.y, shift.z).magnitude, Is.LessThan(0.01f));
+                Assert.That(Vector3.Distance(dashed.Velocity, plain.Velocity), Is.LessThan(0.01f));
+                Assert.That(dashed.Grounded, Is.EqualTo(ground));
+            }
+        }
+
+        [Test]
+        public void HoldingDash_DashesOnce_AndTheNextPressHasToWait()
+        {
+            var left = new PlayerCommand { DashLeft = true };
+            int whole = Mathf.CeilToInt(tuning.DashInterval / DeltaTime) + 1;
+            PlayerState held = Run(Standing(), left, whole * 2);
+            Assert.That(held.Position.x, Is.EqualTo(-tuning.DashDistance).Within(0.01f), "Holding must not dash again.");
+
+            PlayerState early = Run(Run(Standing(), left, whole / 2), default, 1);
+            early = Run(early, left, whole);
+            Assert.That(early.Position.x, Is.EqualTo(-tuning.DashDistance).Within(0.01f), "Too early for another dash.");
+
+            Assert.That(PlayerMotor.DashCharge(Run(Standing(), left, 1), tuning), Is.LessThan(0.05f));
+            Assert.That(PlayerMotor.DashCharge(held, tuning), Is.EqualTo(1f));
+            PlayerState again = Run(Run(held, default, 1), left, whole);
+            Assert.That(again.Position.x, Is.EqualTo(-2f * tuning.DashDistance).Within(0.01f));
+        }
+
+        [Test]
+        public void DashAwayFromAnAnchor_LetsLineOutAndKeepsTheSpeed()
+        {
+            PlayerState state = Falling(new Vector3(0f, 15f, 0f), Vector3.forward * CornerSpeed);
+            state.Right = new GrappleLine { Attached = true, Anchor = new Vector3(20f, 23f, 25f), Length = 100f };
+            state.GrappleRightHeld = true;
+            var hold = new PlayerCommand { GrappleRight = true };
+            PlayerState plain = Run(state, hold, 15);
+            hold.DashLeft = true;
+            PlayerState dashed = Run(state, hold, 15);
+
+            Assert.That(dashed.Right.Attached, Is.True);
+            Assert.That(plain.Position.x - dashed.Position.x, Is.GreaterThan(tuning.DashDistance * 0.7f));
+            Assert.That(dashed.Velocity.magnitude, Is.EqualTo(plain.Velocity.magnitude).Within(1.5f));
+        }
+
+        [Test]
+        public void ADash_EndsInTheSamePlace_WhenAServerCombinesSteps()
+        {
+            PlayerState start = Falling(new Vector3(0f, 20f, 0f), Vector3.zero);
+            var right = new PlayerCommand { DashRight = true };
+            PlayerState combined = start;
+            for (int i = 0; i < 5; i++)
+            {
+                combined = PlayerMotor.Step(combined, right, tuning, world, DeltaTime * 2f);
+            }
+
+            Assert.That(combined.Position.x, Is.EqualTo(Run(start, right, 10).Position.x).Within(0.001f));
+        }
+
         [Test]
         public void TheSameCommands_GiveExactlyTheSameResult()
         {
@@ -352,6 +424,8 @@ namespace Game.Tests.EditMode
                 Jump = random.Next(2) == 0,
                 GrappleLeft = random.Next(2) == 0,
                 GrappleRight = random.Next(2) == 0,
+                DashLeft = random.Next(4) == 0,
+                DashRight = random.Next(4) == 0,
             };
         }
     }

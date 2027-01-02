@@ -141,7 +141,8 @@ namespace Game.Sandbox.Borgo
             airLean = Vector3.Lerp(airLean, LineLean(state, position + Vector3.up * tuning.ChestHeight, heading, airLean), hang);
             airLean = Vector3.Lerp(airLean, heading * -14f, brace);
             wallPhase = Mathf.Repeat(wallPhase + Mathf.Clamp(velocity.y / 1.7f, -2.6f, 2.6f) * dt, 1f);
-            lean.Step(Vector3.Lerp(groundLean, airLean, air) * leanAmount, Mathf.Lerp(3.2f, 2.1f, air), 0.78f, dt);
+            Vector3 burst = state.DashDirection * (45f * PlayerMotor.DashLeft(state, tuning));
+            lean.Step((Vector3.Lerp(groundLean, airLean, air) + burst) * leanAmount, Mathf.Lerp(3.2f, 2.1f, air), 0.78f, dt);
             Vector3 bodyLean = toBody * lean.Value;
 
             // --- Hips and spine ---
