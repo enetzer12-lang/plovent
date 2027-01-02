@@ -99,6 +99,28 @@ namespace Game.Networking
             }
         }
 
+        /// <summary>Server only: a player knocked out another one.</summary>
+        internal void KnockedOut(int by)
+        {
+            if (Exists)
+            {
+                rules.KnockedOut(by);
+                Publish();
+            }
+        }
+
+        /// <summary>Client only: everyone was sent back to their spawn point less than a second ago.</summary>
+        internal bool HasJustStarted
+        {
+            get
+            {
+                NetworkTick now = Netcode.Time.ServerTick;
+                return State.Phase != MatchPhase.Waiting && now.IsValid
+                    && now.TickIndexForValidTick >= State.Starts
+                    && now.TickIndexForValidTick - State.Starts < TicksPerSecond;
+            }
+        }
+
         /// <summary>
         /// Whether a match starts in this step, so that everyone goes back to their spawn point. Clients know
         /// it long before, so they predict it and nobody gets corrected.

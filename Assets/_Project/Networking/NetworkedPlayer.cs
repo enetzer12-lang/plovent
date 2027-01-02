@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Game.Core;
 using Game.Gameplay;
 using Unity.Netcode;
@@ -18,6 +19,7 @@ namespace Game.Networking
         private GhostField<int> number;
         private GhostField<int> points;
 
+        private Connection connection;
         private NetworkedCommand captured;
         private uint capturedTick;
 
@@ -45,6 +47,25 @@ namespace Game.Networking
         /// <summary>Client only: how many darts this player had used when last drawn, or -1 before that.</summary>
         internal int DartsSeen { get; set; } = -1;
 
+        /// <summary>Client only: the lost health and the truce after a knockout when last shown.</summary>
+        internal float DamageSeen { get; set; }
+        internal bool FreshSeen { get; set; }
+
+        /// <summary>Server only: where this player was in the last steps.</summary>
+        internal PlayerTrail Trail { get; } = new();
+
+        /// <summary>Server only: hits by other players that this one has not felt yet.</summary>
+        internal List<Blow> Blows { get; } = new();
+
+        /// <summary>
+        /// Server only: how many steps in the past this player sees the others. That is what their client
+        /// reports and one more, because others are drawn a frame after Netcode moved them, and the next
+        /// command is aimed at that picture. In tests with bots, no error was then larger than a dart's radius.
+        /// </summary>
+        internal uint ViewDelay => connection.IsValid()
+            ? connection.World.EntityManager.GetComponentData<NetworkSnapshotAck>(connection.ConnectionEntity).RemoteInterpolationDelay + 1
+            : 0;
+
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
         /// <summary>Strikes that hit, and attacks that did, for comparing a client with the server.</summary>
         internal int Struck { get; set; }
@@ -60,9 +81,10 @@ namespace Game.Networking
             : transform.position;
 
         /// <summary>Server only: puts a new player into the world.</summary>
-        internal void Spawn(Vector3 position, int slot)
+        internal void Spawn(Vector3 position, int slot, Connection owner)
         {
             number.Value = slot + 1;
+            connection = owner;
             spawnPoint.Value = position;
             state.Value = PlayerState.At(position);
             transform.position = position;
@@ -111,11 +133,15 @@ namespace Game.Networking
             if (!session.Simulation.Advance(ref next, input.GetForCurrentTick().ToCommand(), spawnPoint.Value, context.TickedDeltaTime))
             {
                 previous = next;
+                Trail.Clear();
+                Blows.Clear();
             }
 
             if (session.Match.StartsIn(tick, ticks))
             {
-                previous = next = PlayerState.At(spawnPoint.Value);
+                previous = next = session.Herd.Return(spawnPoint.Value);
+                Trail.Clear();
+                Blows.Clear();
             }
 
             session.Herd.Meet(ref next, previous, this, tick, ticks, context.TickedDeltaTime);
@@ -125,6 +151,7 @@ namespace Game.Networking
             {
                 // The creatures look for players here.
                 session.Simulation.Show(Shown, previous, next, next.Position);
+                Trail.Record(tick, ticks, next);
             }
 
 #if DEVELOPMENT_BUILD || UNITY_EDITOR

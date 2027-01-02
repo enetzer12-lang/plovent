@@ -133,6 +133,21 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void AKnockout_PaysTheAttacker_OnlyDuringAMatch()
+        {
+            Run(1f);
+            rules.KnockedOut(1);
+            Assert.That(rules.PointsOf(1), Is.Zero);
+
+            RunUntil(MatchPhase.Playing);
+            rules.KnockedOut(1);
+            Assert.That(rules.PointsOf(1), Is.EqualTo(tuning.KnockoutPoints));
+
+            rules.KnockedOut(9);
+            Assert.That(rules.PointsOf(9), Is.Zero, "Someone who left gets nothing.");
+        }
+
+        [Test]
         public void WithoutLivingCreatures_AnotherTowerIsLit()
         {
             RunUntil(ObjectiveKind.Tower);

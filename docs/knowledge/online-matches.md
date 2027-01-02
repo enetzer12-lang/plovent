@@ -16,6 +16,7 @@ With two or more players online, a match runs by itself. The first player to 150
 | Be the only one on the lit tower | 5 per second, at most 300 |
 | Land the last hit on the marked creature, with a strike or a dart | 300 |
 | Land the last hit on any other creature | 150 |
+| Knock out another player | 100 |
 
 - **The tower and the marked creature take turns:** 60 s each, with 15 s between them. The same tower is never lit twice in a row. While a new herd is on its way there is nothing to mark, so another tower is lit.
 - **With several players on the tower, nobody scores.** Hanging on a line beside it, or from the edge of its floor, counts as being there.
@@ -34,10 +35,11 @@ With two or more players online, a match runs by itself. The first player to 150
 | `MatchView` | Draws the scores, the beam of light, the marker and the results |
 
 - **The start is announced as a network step, seconds ahead.** Clients predict their own return to the spawn point in that exact step, so nobody gets corrected. Anything else that moves every player at once should work the same way.
+- **The start gives everyone the truce of a knockout,** because they all start in one place. `OnlineDuels.Show` must not take that for a knockout, so it asks `HasJustStarted`.
 - **Times are network steps, not seconds,** so a client needs no clock of its own.
 - **Points for a kill are given where the server damages the creature** (`OnlineHerd.Wound`), because only the server knows whose hit was the last.
 - **Do not copy a `GhostObject` from another prefab with `EditorUtility.CopySerialized`.** It also copies the other prefab's identity.
 
-**Test it:** start a development build with `-serve -port 7991 -quick-match`, and others with `-join 127.0.0.1:7991 -quick-match` and `-bot hold` or `-bot fight`. Such a match takes 50 s, lights only the bell tower, and starts with weak creatures. The server and the clients log a `[Match]` line for every change, and these must agree.
+**Test it:** start a development build with `-serve -port 7991 -quick-match`, and others with `-join 127.0.0.1:7991 -quick-match` and `-bot hold`, `-bot fight` or `-bot duel`. Such a match takes 50 s, lights only the bell tower, and starts with weak creatures. The server and the clients log a `[Match]` line for every change, and these must agree.
 
-**Not built yet:** points for knocking out other players, and names. Until then, players are called by their number.
+**Not built yet:** names. Until then, players are called by their number.

@@ -106,6 +106,15 @@ namespace Game.Core
         public float RecoverDelay = 5f;
         public float RecoverRate = 12f;
 
+        [Header("Player against player: only online")]
+        [Tooltip("Like the damage to a weak point, but a player has to survive one fast strike.")]
+        public float SlowDuelDamage = 20f;
+        public float FastDuelDamage = 50f;
+        [Tooltip("How close to the middle of a body a dart has to pass. Wider than the body, because players are small and fast.")]
+        public float DuelDartRadius = 0.6f;
+        [Tooltip("After a knockout, a player can neither hurt others nor be hurt by them for this long.")]
+        public float SpawnTruce = 2f;
+
         [Header("Herd")]
         [Tooltip("A new herd arrives this long after the last creature died.")]
         public float HerdReturnDelay = 15f;

@@ -386,7 +386,7 @@ namespace Game.Networking
                 Vector3 position = spawnCentre + SpawnOffset(slot);
                 GameObject player = Instantiate(playerPrefab, position, Quaternion.identity);
                 player.GetComponent<GhostObject>().OwnerNetworkId = connection.NetworkId;
-                player.GetComponent<NetworkedPlayer>().Spawn(position, slot);
+                player.GetComponent<NetworkedPlayer>().Spawn(position, slot, connection);
                 spawned[id] = player;
                 Debug.Log($"[Server] player {id} joined in slot {slot}, {roster.Count} of {SessionRoster.MaxPlayers}");
             }

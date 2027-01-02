@@ -1519,6 +1519,7 @@ MonoBehaviour:
     TowerPointsPerSecond: 5
     MarkedCreaturePoints: 300
     CreaturePoints: 150
+    KnockoutPoints: 100
   towers:
   - Floor: {x: 3, y: 22, z: 36}
     Radius: 5

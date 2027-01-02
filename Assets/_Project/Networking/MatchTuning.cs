@@ -27,5 +27,6 @@ namespace Game.Networking
         public int MarkedCreaturePoints = 300;
         [Tooltip("For the last hit on any other creature.")]
         public int CreaturePoints = 150;
+        public int KnockoutPoints = 100;
     }
 }

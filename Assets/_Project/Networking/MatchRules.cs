@@ -98,6 +98,9 @@ namespace Game.Networking
             Award(player, marked ? tuning.MarkedCreaturePoints : tuning.CreaturePoints);
         }
 
+        /// <summary>A player knocked out another one, with a strike or with a dart.</summary>
+        public void KnockedOut(int by) => Award(by, tuning.KnockoutPoints);
+
         private uint In(float seconds) => now + (uint)Math.Round(seconds * ticksPerSecond);
 
         private void Begin()
@@ -127,7 +130,8 @@ namespace Game.Networking
 
         private void Award(int player, int points)
         {
-            if (state.Phase != MatchPhase.Playing || points <= 0)
+            // A hit can land just after the attacker left.
+            if (state.Phase != MatchPhase.Playing || points <= 0 || !world.Players.Contains(player))
             {
                 return;
             }
