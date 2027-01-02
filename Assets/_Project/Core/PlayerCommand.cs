@@ -37,6 +37,15 @@ namespace Game.Core
 
         /// <summary>Returns the player to their spawn point.</summary>
         public bool Respawn;
+
+        /// <summary>
+        /// What the player wants to carry. Repeated in every command, and used only by a player who just
+        /// started afresh: <see cref="PlayerState.Armed"/>.
+        /// </summary>
+        public Loadout Loadout;
+
+        /// <summary>Tells a choice from a missing one: a server steps players before their first command arrives.</summary>
+        public bool HasLoadout;
     }
 
     /// <summary>Supplies one player's commands: a local device, a script, an AI or later the network.</summary>

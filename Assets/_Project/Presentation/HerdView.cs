@@ -251,7 +251,7 @@ namespace Game.Presentation
             streak.sharedMaterial = glow;
             streak.SetPropertyBlock(steel);
             streak.startWidth = 0.02f;
-            streak.endWidth = 0.07f;
+            streak.endWidth = 0.03f * Mathf.Sqrt(creatures.TuningOf(player.Current).DartDamage);
             darts.Add((streak, player, end, Time.time));
         }
 
@@ -293,7 +293,7 @@ namespace Game.Presentation
             }
 
             PlayerState state = player.Current;
-            CreatureTuning tuning = creatures.Tuning;
+            CreatureTuning tuning = creatures.TuningOf(state);
             float part = (tuning.StrikeTime - state.StrikeTimer) / tuning.StrikeActiveTime;
             arc.enabled = state.StrikeTimer > 0f && part < 1f;
             if (!arc.enabled)

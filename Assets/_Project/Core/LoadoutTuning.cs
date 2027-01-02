@@ -14,6 +14,9 @@ namespace Game.Core
         public float SlowSpeed;
         public float FastDamage;
         public float FastSpeed;
+        [Tooltip("Against another player. Even the lightest one has to survive one fast strike.")]
+        public float SlowDuelDamage;
+        public float FastDuelDamage;
     }
 
     /// <summary>The numbers of one weapon for the fire button.</summary>
@@ -43,6 +46,7 @@ namespace Game.Core
         {
             StrikeTime = 0.8f, StrikeActiveTime = 0.25f, Reach = 4.5f,
             SlowDamage = 10f, SlowSpeed = 12f, FastDamage = 120f, FastSpeed = 32f,
+            SlowDuelDamage = 10f, FastDuelDamage = 60f,
         };
 
         [Tooltip("Strong without speed: two hits burst a weak point, just before a pulse throws the player off.")]
@@ -50,6 +54,7 @@ namespace Game.Core
         {
             StrikeTime = 1.1f, StrikeActiveTime = 0.35f, Reach = 2.5f,
             SlowDamage = 55f, SlowSpeed = 12f, FastDamage = 90f, FastSpeed = 28f,
+            SlowDuelDamage = 35f, FastDuelDamage = 50f,
         };
 
         [Tooltip("Few strong shots.")]

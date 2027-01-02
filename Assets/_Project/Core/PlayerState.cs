@@ -64,6 +64,15 @@ namespace Game.Core
         /// <summary>World direction of the last press of the fire button.</summary>
         public Vector3 FireAim;
 
+        /// <summary>What the player fights with until they start afresh.</summary>
+        public Loadout Loadout;
+
+        /// <summary>
+        /// The player has taken a loadout. A fresh state has not, and takes the one in the next command. So a
+        /// new choice applies after every respawn, whatever caused it, and never in the middle of a fight.
+        /// </summary>
+        public bool Armed;
+
         // Last step's buttons, to detect presses.
         public bool JumpHeld;
         public bool GrappleLeftHeld;

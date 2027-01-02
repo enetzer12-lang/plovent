@@ -9,6 +9,8 @@ namespace Game.Sandbox.Borgo
         private static readonly Color Brass = new(0.86f, 0.45f, 0.105f);
         private static readonly Color Leather = new(0.155f, 0.047f, 0.021f);
         private static readonly Color Binding = new(0.059f, 0.018f, 0.011f);
+        private static readonly Color Steel1 = new(0.85f, 0.92f, 1f);
+        private static readonly Color Steel2 = new(0.35f, 0.4f, 0.44f);
         private readonly List<Vector3> vertices = new();
         private readonly List<Color> colours = new();
         private readonly List<int> triangles = new();
@@ -75,6 +77,52 @@ namespace Game.Sandbox.Borgo
             Taper(Brass, bend, tip, new(0.015f, 0.026f), new(0.006f, 0.007f));
             Taper(Brass, tip, tip + Vector3.forward * 0.009f, new(0.006f, 0.007f), Vector2.zero);
             return Finish("Leather scabbard");
+        }
+
+        /// <summary>The origin is the middle between the two hands, and the tip points along +Z.</summary>
+        public Mesh Lance()
+        {
+            Band(Leather, -0.72f, 1f, 0.016f, 0.016f);
+            Taper(Brass, new(0, 0, -0.78f), new(0, 0, -0.72f), Vector2.zero, new(0.02f, 0.02f));
+            Wrap(-0.34f, 12);
+            Wrap(0.13f, 12);
+            Band(Brass, 0.96f, 1.02f, 0.022f, 0.022f);
+            Taper(Steel1, new(0, 0, 1.02f), new(0, 0, 1.1f), new(0.014f, 0.016f), new(0.012f, 0.05f));
+            Taper(Steel2, new(0, 0, 1.1f), new(0, 0, 1.24f), new(0.012f, 0.05f), new(0.008f, 0.03f));
+            Taper(Steel1, new(0, 0, 1.24f), new(0, 0, 1.42f), new(0.008f, 0.03f), Vector2.zero);
+            return Finish("Lance");
+        }
+
+        /// <inheritdoc cref="Lance"/>
+        public Mesh Maul()
+        {
+            Band(Leather, -0.3f, 0.72f, 0.018f, 0.02f);
+            Taper(Brass, new(0, 0, -0.35f), new(0, 0, -0.3f), Vector2.zero, new(0.024f, 0.026f));
+            Wrap(-0.24f, 20);
+            Band(Brass, 0.5f, 0.56f, 0.025f, 0.027f);
+            Taper(Steel2, new(0, 0, 0.72f), new(0, 0, 0.76f), new(0.03f, 0.03f), Vector2.zero);
+            for (int sign = -1; sign <= 1; sign += 2)
+            {
+                // The head lies across the haft, in the plane of the swing.
+                Vector3 At(float y) => new(0, sign * y, 0.64f);
+                var block = new Vector2(0.066f, 0.066f);
+                var face = new Vector2(0.078f, 0.078f);
+                Taper(Steel2, At(0), At(0.1f), block, block, across: true);
+                Taper(Brass, At(0.1f), At(0.125f), face, face, across: true);
+                Taper(Steel1, At(0.125f), At(0.175f), face, block, across: true);
+                Taper(Steel1, At(0.175f), At(0.18f), block, Vector2.zero, across: true);
+            }
+
+            return Finish("Maul");
+        }
+
+        private void Wrap(float from, int turns)
+        {
+            for (int i = 0; i < turns; i++)
+            {
+                float z = from + 0.019f * i;
+                Band(Binding, z, z + 0.008f, 0.02f, 0.022f, slant: 0.006f);
+            }
         }
 
         private void Band(Color colour, float from, float to, float width, float height, float slant = 0)

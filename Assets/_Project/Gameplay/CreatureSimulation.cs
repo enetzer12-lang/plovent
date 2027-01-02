@@ -111,6 +111,8 @@ namespace Game.Gameplay
 
         private readonly List<SimulatedCreature> creatures = new();
         private readonly List<EmberBolt> bolts = new();
+        private readonly Dictionary<Loadout, CreatureTuning> tunings = new();
+        private readonly List<DartShot> shots = new();
 
         /// <summary>The player's own herd, which waits while they are online.</summary>
         private readonly List<SimulatedCreature> waiting = new();
@@ -123,6 +125,7 @@ namespace Game.Gameplay
         /// <summary>Raised during the simulation step. Listeners must not change the simulation.</summary>
         public event Action<CombatEvent> Happened;
 
+        /// <summary>What everyone shares. What depends on a player's loadout comes from <see cref="TuningOf"/>.</summary>
         public CreatureTuning Tuning => tuning;
         public CreaturePaths Paths => paths;
         public IReadOnlyList<SimulatedCreature> Creatures => creatures;
@@ -150,6 +153,22 @@ namespace Game.Gameplay
                 return count;
             }
         }
+
+        /// <summary>The numbers that one player fights by: their weapons, their darts and their health.</summary>
+        public CreatureTuning TuningOf(in PlayerState state)
+        {
+            if (!tunings.TryGetValue(state.Loadout, out CreatureTuning own))
+            {
+                own = LoadoutRules.Fighting(tuning, players.Loadouts, state.Loadout);
+                tunings.Add(state.Loadout, own);
+            }
+
+            return own;
+        }
+
+        internal void RefreshTuning() => tunings.Clear();
+
+        private void OnValidate() => RefreshTuning();
 
         private void Awake()
         {
@@ -195,7 +214,7 @@ namespace Game.Gameplay
             {
                 PlayerState state = player.Current;
                 CreatureContact.HoldOn(ref state, player.Previous, states);
-                CreatureCombat.StepPlayer(ref state, player.Previous.StrikeHeld, tuning, deltaTime);
+                CreatureCombat.StepPlayer(ref state, player.Previous.StrikeHeld, TuningOf(state), deltaTime);
                 player.Current = state;
 
                 // Before the creatures move, because the player aimed at where they still are.
@@ -514,7 +533,7 @@ namespace Game.Gameplay
             }
 
             Vector3 position = state.Position;
-            bool knockedOut = CreatureCombat.Hurt(ref state, velocity, damage, tuning);
+            bool knockedOut = CreatureCombat.Hurt(ref state, velocity, damage, TuningOf(state));
             player.Current = state;
             if (knockedOut)
             {
@@ -528,7 +547,7 @@ namespace Game.Gameplay
         private void Strike(SimulatedPlayer player)
         {
             PlayerState state = player.Current;
-            if (!CreatureContact.TryStrike(ref state, player.Previous, states, tuning, players.Tuning,
+            if (!CreatureContact.TryStrike(ref state, player.Previous, states, TuningOf(state), players.Tuning,
                 out int creature, out int ember, out float damage))
             {
                 return;
@@ -541,33 +560,38 @@ namespace Game.Gameplay
         private void Fire(SimulatedPlayer player, float deltaTime)
         {
             PlayerState state = player.Current;
-            DartShot shot = CreatureContact.Shoot(ref state, player.Previous, states, tuning, players.Tuning, players.World, deltaTime);
+            CreatureTuning own = TuningOf(state);
+            CreatureContact.Shoot(ref state, player.Previous, states, own, players.Tuning, players.World, deltaTime, shots, out bool empty);
             player.Current = state;
-            if (shot.Empty)
+            if (empty)
             {
                 Raise(new CombatEvent(CombatEventKind.OutOfDarts, state.Position, player));
             }
 
-            if (!shot.Fired)
+            foreach (DartShot shot in shots)
             {
-                return;
-            }
-
-            Raise(new CombatEvent(CombatEventKind.DartFired, shot.End, player));
-            if (shot.Creature >= 0)
-            {
-                creatures[shot.Creature].Brain.Notice(player);
-                Wound(player, creatures[shot.Creature], shot.Ember, tuning.DartDamage);
-            }
-            else if (shot.Blocked)
-            {
-                Raise(new CombatEvent(CombatEventKind.DartBlocked, shot.End, player));
+                Raise(new CombatEvent(CombatEventKind.DartFired, shot.End, player));
+                if (shot.Creature >= 0)
+                {
+                    creatures[shot.Creature].Brain.Notice(player);
+                    Wound(player, creatures[shot.Creature], shot.Ember, own.DartDamage);
+                }
+                else if (shot.Blocked)
+                {
+                    Raise(new CombatEvent(CombatEventKind.DartBlocked, shot.End, player));
+                }
             }
         }
 
         private void Wound(SimulatedPlayer player, SimulatedCreature target, int ember, float damage)
         {
             CreatureState hit = target.Current;
+            if (hit.Embers[ember] <= 0f)
+            {
+                // An earlier dart of the same press has already burst it.
+                return;
+            }
+
             bool burst = CreatureMotor.Damage(ref hit, ember, damage);
             target.Current = states[target.Id] = hit;
             Vector3 position = hit.ToWorld(CreatureShape.Embers[ember]);

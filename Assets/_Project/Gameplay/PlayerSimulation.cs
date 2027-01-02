@@ -32,14 +32,18 @@ namespace Game.Gameplay
     public sealed class PlayerSimulation : MonoBehaviour
     {
         [SerializeField] private MovementTuning tuning = new();
+        [SerializeField] private LoadoutTuning loadouts = new();
         [SerializeField, Tooltip("Players who fall below this height return to their spawn point.")]
         private float killHeight = -30f;
 
         private readonly List<SimulatedPlayer> players = new();
+        private readonly Dictionary<Loadout, MovementTuning> tunings = new();
         private IWorldQuery world;
         private int nextId;
 
+        /// <summary>What everyone shares. Call <see cref="RefreshTuning"/> after changing it.</summary>
         public MovementTuning Tuning => tuning;
+        public LoadoutTuning Loadouts => loadouts;
         public IReadOnlyList<SimulatedPlayer> Players => players;
 
         /// <summary>The creatures that share this world, or null while there are none.</summary>
@@ -50,6 +54,30 @@ namespace Game.Gameplay
 
         /// <summary>How far drawing has progressed from the previous step to the current one, 0 to 1.</summary>
         public static float DrawBlend => Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);
+
+        /// <summary>The numbers that one player moves by.</summary>
+        public MovementTuning TuningOf(in PlayerState state)
+        {
+            if (!tunings.TryGetValue(state.Loadout, out MovementTuning own))
+            {
+                own = LoadoutRules.Moving(tuning, loadouts, state.Loadout);
+                tunings.Add(state.Loadout, own);
+            }
+
+            return own;
+        }
+
+        /// <summary>Applies a change of the shared numbers to every loadout.</summary>
+        public void RefreshTuning()
+        {
+            tunings.Clear();
+            if (Creatures != null)
+            {
+                Creatures.RefreshTuning();
+            }
+        }
+
+        private void OnValidate() => RefreshTuning();
 
         public SimulatedPlayer AddPlayer(ICommandSource source, Vector3 spawnPoint)
         {
@@ -85,7 +113,8 @@ namespace Game.Gameplay
         /// <summary>Steps any player by these rules. Returns false if they were put back at their spawn point.</summary>
         public bool Advance(ref PlayerState state, in PlayerCommand command, Vector3 spawnPoint, float deltaTime)
         {
-            PlayerState next = PlayerMotor.Step(state, command, tuning, World, deltaTime);
+            LoadoutRules.Arm(ref state, command);
+            PlayerState next = PlayerMotor.Step(state, command, TuningOf(state), World, deltaTime);
             bool stays = !command.Respawn && next.Position.y >= killHeight;
             state = stays ? next : PlayerState.At(spawnPoint);
             return stays;

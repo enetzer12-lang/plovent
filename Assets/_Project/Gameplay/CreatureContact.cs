@@ -4,17 +4,15 @@ using UnityEngine;
 
 namespace Game.Gameplay
 {
-    /// <summary>What came of a player's fire button in one step.</summary>
+    /// <summary>The way of one dart.</summary>
     public struct DartShot
     {
-        public bool Fired;
-
-        /// <summary>The player tried, but has no darts left.</summary>
-        public bool Empty;
-
         /// <summary>Something solid is in the way. If a creature was hit, it is behind it.</summary>
         public bool Blocked;
         public Vector3 End;
+
+        /// <summary>Length 1. The darts of one press can spread.</summary>
+        public Vector3 Direction;
 
         /// <summary>The creature whose weak point was hit, or -1.</summary>
         public int Creature;
@@ -116,19 +114,33 @@ namespace Game.Gameplay
         /// Steps the player's launcher. Call it after the player has moved and before the creatures do: the
         /// player aimed from where they stood, at where the creatures still are.
         /// </summary>
-        public static DartShot Shoot(ref PlayerState player, in PlayerState previous, IReadOnlyList<CreatureState> herd,
-            CreatureTuning tuning, MovementTuning movement, IWorldQuery world, float deltaTime)
+        /// <param name="tuning">The player's own, with the launcher they carry.</param>
+        /// <param name="shots">Receives one entry for each dart that left the launcher.</param>
+        /// <param name="empty">True if the player tried, but has no darts left.</param>
+        public static void Shoot(ref PlayerState player, in PlayerState previous, IReadOnlyList<CreatureState> herd,
+            CreatureTuning tuning, MovementTuning movement, IWorldQuery world, float deltaTime, List<DartShot> shots, out bool empty)
         {
-            bool fires = CreatureCombat.StepLauncher(ref player, previous.FireHeld, tuning, deltaTime, out bool empty);
-            return fires
-                ? Trace(PlayerMotor.Chest(previous, movement), player.FireAim.normalized, herd, tuning, world)
-                : new DartShot { Empty = empty, Creature = -1, Ember = -1 };
+            shots.Clear();
+            if (CreatureCombat.StepLauncher(ref player, previous.FireHeld, tuning, deltaTime, out empty))
+            {
+                Trace(PlayerMotor.Chest(previous, movement), player.FireAim, herd, tuning, world, shots);
+            }
+        }
+
+        /// <summary>Where all darts of one press end.</summary>
+        public static void Trace(Vector3 from, Vector3 aim, IReadOnlyList<CreatureState> herd, CreatureTuning tuning,
+            IWorldQuery world, List<DartShot> shots)
+        {
+            for (int i = 0; i < tuning.DartPellets; i++)
+            {
+                shots.Add(Trace(from, LoadoutRules.PelletDirection(aim, i, tuning), herd, tuning, world));
+            }
         }
 
         /// <summary>Where a dart ends. It flies so fast that it gets there at once.</summary>
         public static DartShot Trace(Vector3 from, Vector3 direction, IReadOnlyList<CreatureState> herd, CreatureTuning tuning, IWorldQuery world)
         {
-            var shot = new DartShot { Fired = true, Creature = -1, Ember = -1 };
+            var shot = new DartShot { Direction = direction, Creature = -1, Ember = -1 };
             float distance = tuning.DartRange;
             shot.Blocked = world.Raycast(from, direction, distance, out SurfaceHit wall);
             distance = shot.Blocked ? wall.Distance : distance;

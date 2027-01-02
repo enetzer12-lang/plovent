@@ -88,7 +88,7 @@ namespace Game.Tests.EditMode
             PlayerState victim = PlayerState.At(Vector3.zero);
             victim.Velocity = Vector3.forward * 30f;
             victim.Right.Attached = true;
-            Assert.That(PlayerCombat.Sting(ref victim, tuning), Is.False);
+            Assert.That(PlayerCombat.Sting(ref victim, tuning.DartDamage, tuning), Is.False);
             Assert.That(victim.Damage, Is.EqualTo(tuning.DartDamage));
             Assert.That(victim.Velocity, Is.EqualTo(Vector3.forward * 30f));
             Assert.That(victim.Right.Attached);

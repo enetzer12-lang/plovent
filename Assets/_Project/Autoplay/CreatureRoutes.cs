@@ -33,6 +33,8 @@ namespace Game.Autoplay
             yield return ("stomp", Stomp);
             yield return ("bolts", Bolts);
             yield return ("darts", Darts);
+            yield return ("heavy-bolt", HeavyBolt);
+            yield return ("scatter", Scatter);
             yield return ("charge", Charge);
             yield return ("reckless", Reckless);
             yield return ("hunt", Hunt);
@@ -192,6 +194,45 @@ namespace Game.Autoplay
             driver.Check("damage after that", before - Health(), 54f, 54f, "");
             driver.Check("darts used", driver.State.DartsUsed, 12f, 12f, "");
             driver.Check("hunted by the creature", creature.Brain.Prey != null ? 1f : 0f, 1f, 1f, "");
+        }
+
+        /// <summary>Two shots that a person aims, and a third that the launcher does not have.</summary>
+        private IEnumerator HeavyBolt(AutoplayDriver driver)
+        {
+            SimulatedCreature creature = simulation.Creatures[1];
+            yield return driver.Begin("heavy-bolt", creature.Current.ToWorld(new Vector3(0f, 0.1f, 35f)),
+                new Loadout { Ranged = RangedWeapon.HeavyBolt });
+            yield return Press(driver, creature, 3);
+            driver.Check("damage with both shots", 100f - creature.Current.Embers[CreatureShape.ThroatEmber], 72f, 72f, "");
+            driver.Check("shots used", driver.State.DartsUsed, 2f, 2f, "");
+        }
+
+        /// <summary>From afar, only the middle one of six projectiles hits.</summary>
+        private IEnumerator Scatter(AutoplayDriver driver)
+        {
+            SimulatedCreature creature = simulation.Creatures[2];
+            yield return driver.Begin("scatter", creature.Current.ToWorld(new Vector3(0f, 0.1f, 20f)),
+                new Loadout { Melee = MeleeWeapon.Lance, Ranged = RangedWeapon.Scatter });
+            yield return Press(driver, creature, 1);
+            driver.Check("damage of a shot from afar", 100f - creature.Current.Embers[CreatureShape.ThroatEmber], 3f, 9f, "");
+            driver.Check("shots used", driver.State.DartsUsed, 1f, 1f, "");
+        }
+
+        private static IEnumerator Press(AutoplayDriver driver, SimulatedCreature creature, int times)
+        {
+            Vector3 Throat() => creature.Current.ToWorld(CreatureShape.Embers[CreatureShape.ThroatEmber]);
+            for (int i = 0; i < times; i++)
+            {
+                for (float end = driver.Seconds + 0.95f; driver.Seconds < end;)
+                {
+                    driver.LookAt(Throat());
+                    driver.Fire = driver.Seconds > end - 0.06f;
+                    yield return null;
+                }
+
+                driver.Fire = false;
+                yield return driver.Screenshot($"shot-{i + 1}");
+            }
         }
 
         /// <summary>Close, and coming from the creature that the camera looks at.</summary>

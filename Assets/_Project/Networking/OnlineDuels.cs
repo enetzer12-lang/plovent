@@ -17,7 +17,7 @@ namespace Game.Networking
         private const float ClaimTime = 1f;
 
         private readonly PlayerSimulation players;
-        private readonly CreatureTuning tuning;
+        private readonly CreatureSimulation creatures;
         private readonly OnlineHerd herd;
         private readonly List<NetworkedPlayer> others = new();
         private readonly List<Vector3> places = new();
@@ -27,10 +27,10 @@ namespace Game.Networking
         private NetworkedPlayer claimed;
         private float claimedAt;
 
-        internal OnlineDuels(PlayerSimulation players, CreatureTuning tuning, OnlineHerd herd)
+        internal OnlineDuels(PlayerSimulation players, CreatureSimulation creatures, OnlineHerd herd)
         {
             this.players = players;
-            this.tuning = tuning;
+            this.creatures = creatures;
             this.herd = herd;
         }
 
@@ -45,14 +45,15 @@ namespace Game.Networking
         internal bool Strike(NetworkedPlayer self, ref PlayerState player, in PlayerState previous, uint tick, out Vector3 place)
         {
             place = default;
-            uint swing = (uint)Mathf.CeilToInt(tuning.StrikeTime / OnlineHerd.TickTime);
+            CreatureTuning own = creatures.TuningOf(player);
+            uint swing = (uint)Mathf.CeilToInt(own.StrikeTime / OnlineHerd.TickTime);
             bool alreadyShown = !self.IsServer && strikeClaimed != 0 && tick < strikeClaimed + swing;
-            if (alreadyShown || !CreatureCombat.CanHit(player, tuning) || !Look(self, player, tick))
+            if (alreadyShown || !CreatureCombat.CanHit(player, own) || !Look(self, player, tick))
             {
                 return false;
             }
 
-            int struck = PlayerCombat.FindStruck(player, previous, places, tuning, players.Tuning, players.World);
+            int struck = PlayerCombat.FindStruck(player, previous, places, own, players.Tuning, players.World);
             if (struck < 0)
             {
                 return false;
@@ -62,12 +63,12 @@ namespace Game.Networking
             if (self.IsServer)
             {
                 player.StrikeSpent = true;
-                player.DartsUsed = 0;
+                player.DartsUsed = CreatureCombat.Refill(player.DartsUsed, own);
                 others[struck].Blows.Add(new Blow
                 {
                     Attacker = self.NetworkId,
-                    Damage = PlayerCombat.StrikeDamage(player.Velocity.magnitude, tuning),
-                    Push = PlayerCombat.Push(player.Position, places[struck], tuning),
+                    Damage = PlayerCombat.StrikeDamage(player.Velocity.magnitude, own),
+                    Push = PlayerCombat.Push(player.Position, places[struck], own),
                 });
             }
             else
@@ -89,12 +90,12 @@ namespace Game.Networking
             }
 
             Vector3 from = PlayerMotor.Chest(previous, players.Tuning);
-            Vector3 direction = player.FireAim.normalized;
+            Vector3 direction = shot.Direction;
             float distance = Vector3.Distance(from, shot.End);
             int struck = -1;
             for (int i = 0; i < places.Count; i++)
             {
-                struck = PlayerCombat.IsAhead(from, direction, places[i], tuning, players.Tuning, ref distance) ? i : struck;
+                struck = PlayerCombat.IsAhead(from, direction, places[i], creatures.Tuning, players.Tuning, ref distance) ? i : struck;
             }
 
             if (struck < 0)
@@ -107,7 +108,10 @@ namespace Game.Networking
             shot.Blocked = false;
             if (self.IsServer)
             {
-                others[struck].Blows.Add(new Blow { Attacker = self.NetworkId, IsDart = true });
+                others[struck].Blows.Add(new Blow
+                {
+                    Attacker = self.NetworkId, IsDart = true, Damage = creatures.TuningOf(player).DartDamage,
+                });
             }
             else
             {
@@ -120,22 +124,23 @@ namespace Game.Networking
         /// <summary>Server only: what others did to this player since their last step.</summary>
         internal void Suffer(NetworkedPlayer self, ref PlayerState player, ref PlayerState previous, uint tick)
         {
+            CreatureTuning shared = creatures.Tuning;
             foreach (Blow blow in self.Blows)
             {
-                if (PlayerCombat.IsFresh(player, tuning) || (!blow.IsDart && CreatureCombat.IsSpared(player, tuning)))
+                if (PlayerCombat.IsFresh(player, shared) || (!blow.IsDart && CreatureCombat.IsSpared(player, shared)))
                 {
                     Log($"{tick} {blow.Attacker} hit {self.NetworkId} with a {(blow.IsDart ? "dart" : "strike")}, spared");
                     continue;
                 }
 
                 bool knockedOut = blow.IsDart
-                    ? PlayerCombat.Sting(ref player, tuning)
-                    : CreatureCombat.Hurt(ref player, blow.Push, blow.Damage, tuning);
+                    ? PlayerCombat.Sting(ref player, blow.Damage, creatures.TuningOf(player))
+                    : CreatureCombat.Hurt(ref player, blow.Push, blow.Damage, creatures.TuningOf(player));
                 Log($"{tick} {blow.Attacker} hit {self.NetworkId} with a {(blow.IsDart ? "dart" : "strike")}, "
                     + $"{player.Damage:0} damage{(knockedOut ? ", knocked out" : "")}");
                 if (knockedOut)
                 {
-                    player = previous = PlayerCombat.Return(self.SpawnPoint, tuning);
+                    player = previous = PlayerCombat.Return(self.SpawnPoint, shared);
                     self.Trail.Clear();
                 }
             }
@@ -158,7 +163,7 @@ namespace Game.Networking
             foreach (NetworkedPlayer player in NetworkSession.Active.OnlinePlayers)
             {
                 PlayerState state = player.State;
-                bool fresh = PlayerCombat.IsFresh(state, tuning);
+                bool fresh = PlayerCombat.IsFresh(state, creatures.Tuning);
                 bool knockedOut = fresh && !player.FreshSeen;
                 bool hurt = state.Damage > player.DamageSeen;
                 player.FreshSeen = fresh;
@@ -189,7 +194,7 @@ namespace Game.Networking
         {
             others.Clear();
             places.Clear();
-            if (PlayerCombat.IsFresh(player, tuning) || (!self.IsServer && !Netcode.Time.IsFirstTimeFullyPredictingTick))
+            if (PlayerCombat.IsFresh(player, creatures.Tuning) || (!self.IsServer && !Netcode.Time.IsFirstTimeFullyPredictingTick))
             {
                 return false;
             }
@@ -197,7 +202,7 @@ namespace Game.Networking
             uint seen = self.IsServer ? tick - System.Math.Min(self.ViewDelay, PlayerTrail.Longest) : tick;
             foreach (NetworkedPlayer other in NetworkSession.Active.OnlinePlayers)
             {
-                if (other == self || PlayerCombat.IsFresh(other.State, tuning))
+                if (other == self || PlayerCombat.IsFresh(other.State, creatures.Tuning))
                 {
                     continue;
                 }

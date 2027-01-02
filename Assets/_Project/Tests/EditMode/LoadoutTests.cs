@@ -54,6 +54,45 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void AChoice_AppliesOnlyToAPlayerWhoStartsAfresh()
+        {
+            var lance = new PlayerCommand { HasLoadout = true, Loadout = new Loadout { Melee = MeleeWeapon.Lance } };
+            var maul = new PlayerCommand { HasLoadout = true, Loadout = new Loadout { Melee = MeleeWeapon.Maul, Perks = (Perks)255 } };
+            PlayerState player = PlayerState.At(Vector3.zero);
+            LoadoutRules.Arm(ref player, default);
+            Assert.That(player.Armed, Is.False, "A server steps players before their first command arrives.");
+
+            LoadoutRules.Arm(ref player, lance);
+            LoadoutRules.Arm(ref player, maul);
+            Assert.That(player.Loadout.Melee, Is.EqualTo(MeleeWeapon.Lance), "Not in the middle of a fight.");
+
+            player = PlayerCombat.Return(Vector3.zero, shared);
+            LoadoutRules.Arm(ref player, maul);
+            Assert.That(player.Loadout.Melee, Is.EqualTo(MeleeWeapon.Maul));
+            Assert.That(player.Loadout, Is.EqualTo(player.Loadout.Allowed()), "Commands come from other computers.");
+        }
+
+        [Test]
+        public void EveryPlayer_SurvivesOneFastStrikeOfEveryWeapon([Values] MeleeWeapon weapon)
+        {
+            CreatureTuning attacker = Fighting(new Loadout { Melee = weapon, Perks = Perks.KeenEdge });
+            CreatureTuning victim = Fighting(new Loadout { Perks = Perks.QuickReel });
+            PlayerState player = PlayerState.At(Vector3.zero);
+            Assert.That(CreatureCombat.Hurt(ref player, default, PlayerCombat.StrikeDamage(99f, attacker), victim), Is.False);
+        }
+
+        [Test]
+        public void HealthIsTheVictimsAndDamageTheAttackers()
+        {
+            CreatureTuning bolt = Fighting(new Loadout { Ranged = RangedWeapon.HeavyBolt });
+            PlayerState thin = PlayerState.At(Vector3.zero);
+            PlayerState thick = thin;
+            thin.Damage = thick.Damage = 50f;
+            Assert.That(PlayerCombat.Sting(ref thin, bolt.DartDamage, Fighting(new Loadout { Perks = Perks.QuickReel })), Is.True);
+            Assert.That(PlayerCombat.Sting(ref thick, bolt.DartDamage, Fighting(new Loadout { Perks = Perks.ThickCoat })), Is.False);
+        }
+
+        [Test]
         public void TheLance_ReachesFurtherAndNeedsSpeed()
         {
             CreatureTuning lance = Fighting(new Loadout { Melee = MeleeWeapon.Lance });

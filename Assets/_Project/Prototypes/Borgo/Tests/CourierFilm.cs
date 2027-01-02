@@ -30,6 +30,12 @@ namespace Game.Sandbox.Borgo.Tests
             var clock = new Vector3(3, 19, 36);
             yield return ("idle", square, 2f, (_, _) => default);
             yield return ("strike", square, 0.8f, (t, _) => new PlayerCommand { Strike = t > 0.15f });
+            foreach (MeleeWeapon weapon in new[] { MeleeWeapon.Lance, MeleeWeapon.Maul })
+            {
+                yield return ($"strike-{weapon}".ToLowerInvariant(), square, 1.4f, (t, _) => new PlayerCommand
+                    { Strike = t > 0.15f, HasLoadout = true, Loadout = new Loadout { Melee = weapon } });
+            }
+
             yield return ("run", square, 2f, (t, _) => new PlayerCommand { Move = t is > 0.3f and < 1.4f ? Vector2.right : default });
             yield return ("turn", square, 1.6f, (t, _) => new PlayerCommand
                 { Move = t < 0.5f ? Vector2.right : t < 1f ? Vector2.up : Vector2.left });
@@ -113,8 +119,9 @@ namespace Game.Sandbox.Borgo.Tests
                     Vector3 centre = stage.View.transform.position + Vector3.up * 1.05f;
                     Vector3 behind = Vector3.Cross(side, Vector3.up);
                     // Leave room for the tips when both arms are extended.
-                    float distance = name == "strike" ? 6.2f : 4.8f;
-                    Vector3 profile = name == "strike" ? side * 4.4f + behind * 3.6f : side * 5.2f;
+                    bool strikes = name.StartsWith("strike");
+                    float distance = strikes ? 6.2f : 4.8f;
+                    Vector3 profile = strikes ? side * 4.4f + behind * 3.6f : side * 5.2f;
                     Shoot(camera, target, sheet, 0, centre, profile + Vector3.up * 0.3f);
                     Shoot(camera, target, sheet, Width, centre, -behind * distance - side * 1.6f + Vector3.up * 1.1f);
                     File.WriteAllBytes(Path.Combine(takeFolder, $"{frame / every:000}.jpg"), sheet.EncodeToJPG(88));

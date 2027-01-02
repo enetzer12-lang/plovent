@@ -50,6 +50,7 @@ namespace Game.Networking
         private readonly CreatureState[] after;
         private readonly CreatureState[] posed;
         private readonly int[] strikers;
+        private readonly List<DartShot> shots = new();
         private uint preparedTick;
 
         // Only for showing it on a client.
@@ -64,7 +65,7 @@ namespace Game.Networking
             this.creatures = creatures;
             int size = creatures ? creatures.HerdSize : 0;
             timeline = new HerdTimeline(size, creatures ? creatures.Tuning : null, TickTime);
-            duels = new OnlineDuels(players, creatures ? creatures.Tuning : null, this);
+            duels = new OnlineDuels(players, creatures, this);
             before = new CreatureState[size];
             after = new CreatureState[size];
             posed = new CreatureState[size];
@@ -134,7 +135,7 @@ namespace Game.Networking
             uint start = tick - ticks;
             timeline.CopyTo(before, start);
             CreatureContact.HoldOn(ref player, previous, before);
-            CreatureCombat.StepPlayer(ref player, previous.StrikeHeld, tuning, deltaTime);
+            CreatureCombat.StepPlayer(ref player, previous.StrikeHeld, creatures.TuningOf(player), deltaTime);
             Fire(ref player, previous, self, tick, deltaTime);
             for (uint step = start + 1; step <= tick; step++)
             {
@@ -160,7 +161,7 @@ namespace Game.Networking
             }
 
             // A weak point comes first. Otherwise friends who fight the same creature would only hit each other.
-            if (CreatureContact.TryStrike(ref player, previous, after, tuning, players.Tuning,
+            if (CreatureContact.TryStrike(ref player, previous, after, creatures.TuningOf(player), players.Tuning,
                 out int struck, out int ember, out float power))
             {
                 Wound(self, struck, ember, power, after[struck]);
@@ -290,7 +291,7 @@ namespace Game.Networking
             }
 
             Vector3 position = player.Position;
-            bool knockedOut = CreatureCombat.Hurt(ref player, velocity, damage, creatures.Tuning);
+            bool knockedOut = CreatureCombat.Hurt(ref player, velocity, damage, creatures.TuningOf(player));
             if (knockedOut)
             {
                 player = previous = PlayerCombat.Return(self.SpawnPoint, creatures.Tuning);
@@ -303,17 +304,21 @@ namespace Game.Networking
 
         private void Fire(ref PlayerState player, in PlayerState previous, NetworkedPlayer self, uint tick, float deltaTime)
         {
-            DartShot shot = CreatureContact.Shoot(ref player, previous, before, creatures.Tuning, players.Tuning, players.World, deltaTime);
-            if (shot.Empty)
+            CreatureTuning own = creatures.TuningOf(player);
+            CreatureContact.Shoot(ref player, previous, before, own, players.Tuning, players.World, deltaTime, shots, out bool empty);
+            if (empty)
             {
                 Note(self, new CombatEvent(CombatEventKind.OutOfDarts, player.Position, self.Shown));
             }
 
-            if (!shot.Fired)
+            foreach (DartShot shot in shots)
             {
-                return;
+                Land(shot, player, previous, self, tick, own.DartDamage);
             }
+        }
 
+        private void Land(DartShot shot, in PlayerState player, in PlayerState previous, NetworkedPlayer self, uint tick, float damage)
+        {
             bool hitPlayer = duels.Shoot(self, player, previous, tick, ref shot);
             Note(self, new CombatEvent(CombatEventKind.DartFired, shot.End, self.Shown));
             if (hitPlayer)
@@ -327,7 +332,7 @@ namespace Game.Networking
                     creatures.Notice(shot.Creature, self.Shown);
                 }
 
-                Wound(self, shot.Creature, shot.Ember, creatures.Tuning.DartDamage, before[shot.Creature]);
+                Wound(self, shot.Creature, shot.Ember, damage, before[shot.Creature]);
             }
             else if (shot.Blocked)
             {
@@ -558,12 +563,16 @@ namespace Game.Networking
                 PlayerState state = player.State;
                 if (!player.IsOwn && player.Shown != null && state.DartsUsed > player.DartsSeen && player.DartsSeen >= 0)
                 {
-                    DartShot shot = CreatureContact.Trace(PlayerMotor.Chest(player.Shown.Current, players.Tuning),
-                        state.FireAim.normalized, after, creatures.Tuning, players.World);
-                    noted.Add(new CombatEvent(CombatEventKind.DartFired, shot.End, player.Shown));
-                    if (shot.Blocked && shot.Creature < 0)
+                    shots.Clear();
+                    CreatureContact.Trace(PlayerMotor.Chest(player.Shown.Current, players.Tuning), state.FireAim, after,
+                        creatures.TuningOf(state), players.World, shots);
+                    foreach (DartShot shot in shots)
                     {
-                        noted.Add(new CombatEvent(CombatEventKind.DartBlocked, shot.End, player.Shown));
+                        noted.Add(new CombatEvent(CombatEventKind.DartFired, shot.End, player.Shown));
+                        if (shot.Blocked && shot.Creature < 0)
+                        {
+                            noted.Add(new CombatEvent(CombatEventKind.DartBlocked, shot.End, player.Shown));
+                        }
                     }
                 }
 

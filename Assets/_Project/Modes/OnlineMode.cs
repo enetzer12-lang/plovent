@@ -25,6 +25,14 @@ namespace Game.Modes
         private readonly List<IOnlinePlayer> gone = new();
         private readonly MenuPage page = new();
 
+        /// <summary>What the Esc menu shows.</summary>
+        private enum Tab
+        {
+            Controls,
+            Loadout,
+            Online,
+        }
+
         private static (string Address, string Password)? joinNext;
 
         private PrototypeSession session;
@@ -34,8 +42,9 @@ namespace Game.Modes
         private string originalTuning;
         private bool online;
         private bool fromMenu;
-        private bool showOnline;
+        private Tab tab;
         private ConnectionForm connection;
+        private LoadoutForm loadout;
 
         /// <summary>True while the local player is on a server.</summary>
         internal bool IsPlaying => online;
@@ -69,6 +78,10 @@ namespace Game.Modes
             originalTuning = JsonUtility.ToJson(session.Simulation.Tuning);
             creatures = FindAnyObjectByType<CreatureSimulation>();
             connection = new ConnectionForm();
+            loadout = new LoadoutForm();
+
+            // Tests run in batch mode, and must not depend on what somebody chose on this computer.
+            session.Input.Loadout = Application.isBatchMode ? default : loadout.Loadout;
 
             ICommandSource source = session.Input;
             if (Application.isBatchMode)
@@ -86,6 +99,7 @@ namespace Game.Modes
                     : Argument("-bot") == "duel"
                     ? new DuelingBot(() => session.Player, session.Simulation, creatures.Tuning)
                     : new WanderingBot(() => session.Player.Current);
+                source = new EquippedBot(source, LoadoutForm.Parse(Argument("-loadout") ?? nameof(MeleeWeapon.TwinBlades)));
             }
 #endif
             network = NetworkSession.Create(session.Simulation, creatures, source);
@@ -242,6 +256,7 @@ namespace Game.Modes
             if (online)
             {
                 JsonUtility.FromJsonOverwrite(originalTuning, session.Simulation.Tuning);
+                session.Simulation.RefreshTuning();
             }
             else
             {
@@ -324,7 +339,7 @@ namespace Game.Modes
             bool menu = session.MenuOpen || !session.enabled;
             if (!menu)
             {
-                showOnline = false;
+                tab = Tab.Controls;
             }
 
             // Typing an address must not move the player.
@@ -373,25 +388,43 @@ namespace Game.Modes
                 return;
             }
 
-            page.Begin(creatures ? "B O R G O" : "G R A P P L E", showOnline ? "Play online" : "Controls");
-            if (showOnline)
+            page.Begin(creatures ? "B O R G O" : "G R A P P L E", NameOf(tab));
+            switch (tab)
             {
-                DrawConnection();
-            }
-            else
-            {
-                DrawControls();
+                case Tab.Controls:
+                    DrawControls();
+                    break;
+                case Tab.Loadout:
+                    loadout.Draw(page);
+                    session.Input.Loadout = loadout.Loadout;
+                    break;
+                case Tab.Online:
+                    DrawConnection();
+                    break;
             }
 
-            if (page.Button(new Rect(0f, 806f, 315f, 66f), "Esc   Return to game"))
+            if (page.Button(new Rect(0f, 806f, 208f, 66f), "Esc   Return"))
             {
                 session.Resume();
             }
 
-            if (page.Button(new Rect(335f, 806f, 305f, 66f), showOnline ? "Controls" : "Play online"))
+            // Buttons for the two pages that are not open.
+            Tab open = tab;
+            float x = 216f;
+            foreach (Tab other in new[] { Tab.Controls, Tab.Loadout, Tab.Online })
             {
-                GUI.FocusControl(null);
-                showOnline = !showOnline;
+                if (other == open || (other == Tab.Loadout && !creatures))
+                {
+                    continue;
+                }
+
+                if (page.Button(new Rect(x, 806f, 208f, 66f), NameOf(other)))
+                {
+                    GUI.FocusControl(null);
+                    tab = other;
+                }
+
+                x += 216f;
             }
 
             if (MainMenu.Exists && page.Button(new Rect(0f, 892f, MenuPage.Width, 66f), "Main menu"))
@@ -401,6 +434,13 @@ namespace Game.Modes
 
             page.End();
         }
+
+        private static string NameOf(Tab tab) => tab switch
+        {
+            Tab.Loadout => "Loadout",
+            Tab.Online => "Play online",
+            _ => "Controls",
+        };
 
         private void DrawControls()
         {
@@ -412,8 +452,8 @@ namespace Game.Modes
             page.Binding(5, "Toggle fullscreen", "F11");
             if (creatures)
             {
-                page.Binding(6, "Strike an ember", "F");
-                page.Binding(7, "Shoot a dart", "Left click");
+                page.Binding(6, "Strike", "F");
+                page.Binding(7, "Shoot", "Left click");
             }
 
             if (online)

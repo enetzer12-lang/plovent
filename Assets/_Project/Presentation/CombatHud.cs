@@ -66,7 +66,7 @@ namespace Game.Presentation
             }
             else if (happened.Kind == CombatEventKind.OutOfDarts)
             {
-                Say("Out of darts. Land a strike to refill.");
+                Say("Out of shots. Land a strike to refill.");
             }
         }
 
@@ -78,7 +78,7 @@ namespace Game.Presentation
 
         private float Health => HealthOf(session.Player);
 
-        private float HealthOf(SimulatedPlayer player) => 1f - Mathf.Clamp01(player.Current.Damage / creatures.Tuning.PlayerHealth);
+        private float HealthOf(SimulatedPlayer player) => 1f - Mathf.Clamp01(player.Current.Damage / creatures.TuningOf(player.Current).PlayerHealth);
 
         private void LateUpdate()
         {
@@ -222,11 +222,14 @@ namespace Game.Presentation
         /// <summary>One tick for each dart, under the health bar. Used ones stay as empty slots.</summary>
         private void DrawDarts(Vector2 start)
         {
-            int darts = creatures.Tuning.Darts;
+            int darts = creatures.TuningOf(session.Player.Current).Darts;
+
+            // As wide as the health bar, but a few shots do not need the whole width.
+            float pitch = Mathf.Min(264f / darts, 66f);
             for (int i = 0; i < darts; i++)
             {
                 bool left = i < darts - session.Player.Current.DartsUsed;
-                HudInk.Bar(new Rect(start.x + i * 22f, start.y, 14f, 6f), left ? 1f : 0f, HudInk.Ivory);
+                HudInk.Bar(new Rect(start.x + i * pitch, start.y, pitch - 8f, 6f), left ? 1f : 0f, HudInk.Ivory);
             }
         }
 

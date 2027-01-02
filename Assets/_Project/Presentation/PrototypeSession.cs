@@ -67,8 +67,13 @@ namespace Game.Presentation
             }
 
             MovementTuning tuning = simulation.Tuning;
+            (float, float) before = (tuning.SteerStrength, tuning.MoveResponse);
             tuning.SteerStrength = Adjust(tuning.SteerStrength, 0f, keyboard.leftBracketKey, keyboard.rightBracketKey);
             tuning.MoveResponse = Adjust(tuning.MoveResponse, 0.1f, keyboard.minusKey, keyboard.equalsKey);
+            if (before != (tuning.SteerStrength, tuning.MoveResponse))
+            {
+                simulation.RefreshTuning();
+            }
         }
 
         /// <summary>Changes a scale by 10% for each key press.</summary>

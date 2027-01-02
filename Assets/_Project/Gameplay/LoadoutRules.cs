@@ -9,6 +9,16 @@ namespace Game.Gameplay
     /// </summary>
     public static class LoadoutRules
     {
+        /// <summary>A player who starts afresh takes what their command asks for. Everyone else keeps what they have.</summary>
+        public static void Arm(ref PlayerState state, in PlayerCommand command)
+        {
+            if (!state.Armed && command.HasLoadout)
+            {
+                state.Loadout = command.Loadout.Allowed();
+                state.Armed = true;
+            }
+        }
+
         /// <summary>Makes a new object, so keep it until the loadout or the shared numbers change.</summary>
         /// <param name="shared">Stays as it is. Everything about creatures is the same in the copy.</param>
         public static CreatureTuning Fighting(CreatureTuning shared, LoadoutTuning tuning, in Loadout loadout)
@@ -54,6 +64,7 @@ namespace Game.Gameplay
             {
                 own.FastStrikeSpeed *= tuning.KeenEdgeFastSpeed;
                 own.SlowStrikeDamage *= tuning.KeenEdgeSlowDamage;
+                own.SlowDuelDamage *= tuning.KeenEdgeSlowDamage;
             }
 
             return own;
@@ -94,6 +105,8 @@ namespace Game.Gameplay
             own.SlowStrikeSpeed = weapon.SlowSpeed;
             own.FastStrikeDamage = weapon.FastDamage;
             own.FastStrikeSpeed = weapon.FastSpeed;
+            own.SlowDuelDamage = weapon.SlowDuelDamage;
+            own.FastDuelDamage = weapon.FastDuelDamage;
         }
 
         private static void Equip(CreatureTuning own, in LauncherTuning weapon)
