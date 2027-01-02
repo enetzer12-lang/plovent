@@ -367,7 +367,7 @@ namespace Game.Autoplay
                 }
 
                 int knee = creature.Current.Embers[CreatureBody.LeftKnee] > 0f ? CreatureBody.LeftKnee : CreatureBody.RightKnee;
-                yield return Strike(driver, creature, knee, 0);
+                yield return StrikeInPassing(driver, creature, knee);
                 if (creature.Current.Mode != CreatureMode.Fallen)
                 {
                     continue;
@@ -416,7 +416,7 @@ namespace Game.Autoplay
                 int lantern = Enumerable.Range(0, 3).Where(creature.Current.IsOpen)
                     .OrderBy(i => Vector3.Distance(creature.Current.ToWorld(creature.Current.Body.Embers[i]), driver.Position))
                     .FirstOrDefault();
-                yield return Strike(driver, creature, lantern, 0);
+                yield return StrikeInPassing(driver, creature, lantern);
                 if (!started && creature.Current.Relight > 0f)
                 {
                     driver.LookAt(creature.Current.ToWorld(creature.Current.Body.Embers[lantern]));
@@ -431,6 +431,54 @@ namespace Game.Autoplay
             driver.Check("times it lit up again", relit, 0f, 5f, "");
             driver.Check("hits taken", hits, 0f, 10f, "");
             driver.Check("knock-outs", knockOuts, 0f, 0f, "");
+        }
+
+        /// <summary>
+        /// For weak points high up, with nothing solid behind them: runs to their side of the creature, pulls
+        /// itself towards the body and strikes on the way.
+        /// </summary>
+        private static IEnumerator StrikeInPassing(AutoplayDriver driver, SimulatedCreature creature, int ember)
+        {
+            const float strikeDistance = 3.5f;
+            CreatureBody body = creature.Current.Body;
+            Vector3 outward = Vector3.ProjectOnPlane(body.Embers[ember], Vector3.up).normalized * 9f;
+            float end = driver.Seconds + 2f;
+            while (driver.Seconds < end && creature.Current.Alive)
+            {
+                Vector3 place = creature.Current.ToWorld(outward);
+                driver.LookAt(new Vector3(place.x, driver.Position.y + 1.5f, place.z));
+                driver.Forward = true;
+                if (Vector3.ProjectOnPlane(place - driver.Position, Vector3.up).magnitude < 2f)
+                {
+                    break;
+                }
+
+                yield return null;
+            }
+
+            driver.Forward = false;
+            Vector3 Target() => creature.Current.ToWorld(body.Embers[ember]);
+            float Distance() => Vector3.Distance(driver.Position + Vector3.up * driver.Tuning.ChestHeight, Target());
+            driver.LookAt(creature.Current.ToWorld(body.Centre));
+            yield return driver.Wait(0.12f);
+            driver.Line = true;
+            end = driver.Seconds + 1.5f;
+            while (driver.Seconds < end && creature.Current.Alive && Distance() > strikeDistance)
+            {
+                driver.LookAt(creature.Current.ToWorld(body.Centre));
+                driver.Jump = driver.State.Right.Attached;
+                yield return null;
+            }
+
+            driver.Strike = Distance() <= strikeDistance;
+            yield return driver.Wait(0.06f);
+            if (driver.Strike)
+            {
+                yield return driver.Screenshot($"strike-{ember}");
+            }
+
+            driver.Strike = driver.Line = driver.Jump = false;
+            yield return driver.Until(() => driver.State.Grounded, 1.5f);
         }
 
         private CreatureTuning Tuning => simulation.Tuning;
@@ -449,7 +497,10 @@ namespace Game.Autoplay
             while (driver.Seconds < end && creature.Current.Alive && !until())
             {
                 Vector3 away = Vector3.ProjectOnPlane(driver.Position - creature.Current.Position, Vector3.up);
-                Vector3 place = creature.Current.Position + Quaternion.Euler(0f, 30f, 0f) * away.normalized * distance;
+
+                // Turns back as soon as a stab has stopped aiming.
+                bool committed = creature.Current.Mode == CreatureMode.Stab && creature.Current.ModeTime is > 0.42f and < 0.8f;
+                Vector3 place = creature.Current.Position + Quaternion.Euler(0f, committed ? -40f : 30f, 0f) * away.normalized * distance;
                 driver.LookAt(new Vector3(place.x, driver.Position.y + 1.5f, place.z));
                 driver.Forward = true;
                 yield return null;

@@ -31,7 +31,7 @@ A low, heavy charger with one core on its back, behind two shutters.
 A hooded figure on three stilts, taller than most roofs.
 
 - **Kill it:** burst the embers on both knees, 100 health each. It falls, the hood opens, and the crown with its 200 health can be reached from the ground. After 7 s it stands up with new knees. Damage to the crown stays.
-- **Stab,** 0.8 s, 30 damage: a leg comes down where the player will be, within 15 m. A red ring marks the place. It stops aiming 0.35 s before, so turn late. For players below 10.5 m.
+- **Stab,** 0.8 s, 25 damage: a leg comes down where the player will be, within 15 m. A red ring marks the place. It stops aiming 0.4 s before, so turn late. For players below 10.5 m.
 - **Sweep,** 0.7 s, 25 damage: the long arm swings from its left to its right, 16 m far, between 10.5 and 23 m above the street. Go below it, or behind its back.
 - So low players get stabbed and high players get swept, and the knees are in between.
 

@@ -70,12 +70,12 @@ namespace Game.Core
         [Header("Stab: one leg comes down where the player will be")]
         public float StabWindup = 0.8f;
         [Tooltip("It stops aiming this long before the leg lands, so that a change of direction evades it.")]
-        public float StabLock = 0.35f;
+        public float StabLock = 0.4f;
         public float StabTime = 1.3f;
         public float StabCooldown = 1.1f;
         public float StabRange = 15f;
         public float StabRadius = 3f;
-        public float StabDamage = 30f;
+        public float StabDamage = 25f;
 
         [Header("Sweep: the long arm crosses the roofs. Everyone below it is safe")]
         public float SweepWindup = 0.7f;
