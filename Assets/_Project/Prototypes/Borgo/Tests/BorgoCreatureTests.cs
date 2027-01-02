@@ -91,7 +91,12 @@ namespace Game.Sandbox.Borgo.Tests
         [UnityTest]
         public IEnumerator TheHerdKeepsWalkingAndStaysOnItsPaths()
         {
+            const float slowest = 100f / 90f;
             float[] before = creatures.Creatures.Select(creature => creature.Current.Stride).ToArray();
+
+            // Whoever hunts a player out of reach may stand and wait for them, so that time does not count.
+            var walked = new float[before.Length];
+            var alone = new float[before.Length];
             Time.timeScale = 20f;
             float end = Time.time + 90f;
             while (Time.time < end)
@@ -101,12 +106,26 @@ namespace Game.Sandbox.Borgo.Tests
                 {
                     Assert.That(DistanceToPaths(creature.Current.Position), Is.LessThan(2.5f));
                 }
+
+                for (int i = 0; i < before.Length; i++)
+                {
+                    SimulatedCreature creature = creatures.Creatures[i];
+                    if (creature.Prey == null)
+                    {
+                        walked[i] += creature.Current.Stride - before[i];
+                        alone[i] += Time.fixedDeltaTime;
+                    }
+
+                    before[i] = creature.Current.Stride;
+                }
             }
 
             for (int i = 0; i < before.Length; i++)
             {
-                Assert.That(creatures.Creatures[i].Current.Stride - before[i], Is.GreaterThan(100f), $"Creature {i} got stuck");
+                Assert.That(walked[i], Is.GreaterThanOrEqualTo(alone[i] * slowest), $"Creature {i} got stuck");
             }
+
+            Assert.That(alone.Count(time => time > 60f), Is.GreaterThanOrEqualTo(6), "Too few creatures walked about to tell.");
         }
 
         private float DistanceToPaths(Vector3 position)
