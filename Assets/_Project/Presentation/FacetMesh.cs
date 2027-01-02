@@ -78,6 +78,14 @@ namespace Game.Presentation
             }
         }
 
+        /// <summary>A flat stripe on the ground.</summary>
+        public void Floor(Vector3 from, Vector3 to, float halfWidth)
+        {
+            Vector3 side = Vector3.Cross(Vector3.up, to - from).normalized * halfWidth;
+            BothSides(from - side, to - side, to + side);
+            BothSides(from - side, to + side, from + side);
+        }
+
         public Mesh Finish(string name)
         {
             var indices = new int[vertices.Count];

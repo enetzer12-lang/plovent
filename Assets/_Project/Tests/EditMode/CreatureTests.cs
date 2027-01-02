@@ -58,15 +58,15 @@ namespace Game.Tests.EditMode
         public void BurstingAnEmber_InterruptsAnAttackAndTheLastOneKills()
         {
             CreatureState state = Run(Standing(), new CreatureCommand { Attack = CreatureAttack.Stomp }, 5);
-            Assert.That(CreatureMotor.Damage(ref state, 0, tuning.EmberHealth * 0.5f), Is.False);
+            Assert.That(CreatureMotor.Damage(ref state, 0, tuning.EmberHealth * 0.5f, tuning), Is.False);
             Assert.That(state.Mode, Is.EqualTo(CreatureMode.Stomp));
-            Assert.That(CreatureMotor.Damage(ref state, 0, tuning.EmberHealth * 0.5f), Is.True);
+            Assert.That(CreatureMotor.Damage(ref state, 0, tuning.EmberHealth * 0.5f, tuning), Is.True);
             Assert.That(state.Mode, Is.EqualTo(CreatureMode.Stagger));
-            Assert.That(CreatureMotor.Damage(ref state, 0, tuning.EmberHealth), Is.False, "It has already burst.");
+            Assert.That(CreatureMotor.Damage(ref state, 0, tuning.EmberHealth, tuning), Is.False, "It has already burst.");
 
-            CreatureMotor.Damage(ref state, 1, tuning.EmberHealth);
+            CreatureMotor.Damage(ref state, 1, tuning.EmberHealth, tuning);
             Assert.That(state.Alive, Is.True);
-            CreatureMotor.Damage(ref state, 2, tuning.EmberHealth);
+            CreatureMotor.Damage(ref state, 2, tuning.EmberHealth, tuning);
             Assert.That(state.Alive, Is.False);
 
             state = Run(state, default, Mathf.CeilToInt(tuning.DyingTime / DeltaTime) + 1);
@@ -149,7 +149,7 @@ namespace Game.Tests.EditMode
             Assert.That(CreatureCombat.TryFindEmberAhead(creature, front, Vector3.forward, ref distance, out _), Is.False, "Behind.");
             distance = 30f;
             Assert.That(CreatureCombat.TryFindEmberAhead(creature, front, Vector3.back, ref distance, out _), Is.False, "Too far.");
-            CreatureMotor.Damage(ref creature, CreatureShape.ThroatEmber, tuning.EmberHealth);
+            CreatureMotor.Damage(ref creature, CreatureShape.ThroatEmber, tuning.EmberHealth, tuning);
             distance = tuning.DartRange;
             Assert.That(CreatureCombat.TryFindEmberAhead(creature, front, Vector3.back, ref distance, out _), Is.False, "Already burst.");
         }
@@ -184,7 +184,7 @@ namespace Game.Tests.EditMode
             Assert.That(CreatureCombat.SnapHits(creature, new Vector3(-7f, 7f, 0f), tuning), Is.False);
             Assert.That(CreatureCombat.SnapHits(creature, new Vector3(0f, 7f, -7f), tuning), Is.True);
 
-            CreatureMotor.Damage(ref creature, CreatureShape.TailEmber, tuning.EmberHealth);
+            CreatureMotor.Damage(ref creature, CreatureShape.TailEmber, tuning.EmberHealth, tuning);
             Assert.That(CreatureCombat.SnapHits(creature, new Vector3(0f, 7f, -7f), tuning), Is.False);
             Assert.That(CreatureCombat.SnapHits(creature, new Vector3(0f, 7f, 7f), tuning), Is.True);
         }

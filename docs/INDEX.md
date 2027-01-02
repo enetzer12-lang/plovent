@@ -32,6 +32,7 @@
 ## Knowledge
 
 - [How the courier is animated](knowledge/courier-animation.md) (current, 2027-01-01): The courier's poses are calculated from the movement, without clips. Where to tune them, how to film them, and traps. `animation courier visuals tuning gotchas`
+- [The kinds of creatures](knowledge/creature-kinds.md) (current, 2027-01-01): How the Kilnhorn, the Wickstrider and the Gloamdrift fight and die, where to tune them, and how to add another kind. `creatures combat ai tuning design`
 - [How creatures and combat work](knowledge/creatures-and-combat.md) (current, 2027-01-01): The lanternback's parts, the rules of a fight, how the herd and fights between players work online, where to tune them, and traps found while building them. `creatures combat pvp ai networking tuning gotchas`
 - [How grapple movement works](knowledge/grapple-movement.md) (current, 2027-01-01): The movement prototype's parts, where to tune it, and traps found while building it. `movement grapple physics tuning gotchas`
 - [How online matches work](knowledge/online-matches.md) (current, 2027-01-01): The rules of a match, its objectives and points, which parts run where, how to test one quickly, and traps found while building it. `multiplayer networking match objectives tuning gotchas`
@@ -46,6 +47,7 @@
 ## Sessions (newest first)
 
 - [Session 2027-01-01 22:12 en universe](sessions/2027-01-01-2212-en-universe.md) (in-progress, 2027-01-01): Define the game's universe and story as a shared reference that new features are checked against `session`
+- [Session 2027-01-01 21:52 en creature-kinds](sessions/2027-01-01-2152-en-creature-kinds.md) (done, 2027-01-01): Three new kinds of creatures from the lanternbacks' world, each killed in its own way and with its own attacks, two of each kind in the city `session`
 - [Session 2027-01-01 20:52 en online-objectives](sessions/2027-01-01-2052-en-online-objectives.md) (done, 2027-01-01): Online, players earn points from objectives in the world, creatures and knockouts, and the best score wins the match `session`
 - [Session 2027-01-01 20:47 en pvp](sessions/2027-01-01-2047-en-pvp.md) (done, 2027-01-01): Online, players can damage and knock out one another with strikes and darts, decided by the server `session`
 - [Session 2027-01-01 20:41 en main-menu](sessions/2027-01-01-2041-en-main-menu.md) (done, 2027-01-01): The game opens in a main menu: Free Roam loads the map, and Multiplayer asks for the server connection details `session`

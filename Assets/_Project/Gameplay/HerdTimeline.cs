@@ -183,7 +183,8 @@ namespace Game.Gameplay
             }
 
             CreatureState state = track.States[tick % Kept];
-            if (state.Mode == CreatureMode.Spit && CreatureMotor.Lands(track.States[(tick - 1) % Kept], state, tuning))
+            if (state.Mode is CreatureMode.Spit or CreatureMode.Spiral
+                && CreatureMotor.Lands(track.States[(tick - 1) % Kept], state, tuning))
             {
                 int id = unchecked((int)(tick * (uint)tracks.Length) + creature);
                 shots.Add(new EmberShot(tick, CreatureCombat.Fire(state, id, tuning)));
@@ -192,7 +193,13 @@ namespace Game.Gameplay
 
         private CreatureState Guess(CreatureState state, uint steps)
         {
-            var onwards = new CreatureCommand { Move = state.Velocity / tuning.HuntSpeed, Target = state.Target };
+            var onwards = new CreatureCommand { Move = state.Velocity / tuning.GaitOf(state.Kind).HuntSpeed, Target = state.Target };
+            if (state.Mode == CreatureMode.Charge && state.Velocity == Vector3.zero)
+            {
+                // It still winds up. Without a direction, the charge would end before it began.
+                onwards.Move = state.Rotation * Vector3.forward;
+            }
+
             for (uint i = 0; i < steps && i < LongestGuess; i++)
             {
                 state = CreatureMotor.Step(state, onwards, tuning, deltaTime);
@@ -225,6 +232,7 @@ namespace Game.Gameplay
             state.Yaw = Mathf.Repeat(Mathf.LerpAngle(from.Yaw, to.Yaw, part), 360f);
             state.Stride = Mathf.Lerp(from.Stride, to.Stride, part);
             state.Target = Vector3.Lerp(from.Target, to.Target, part);
+            state.Drop = Mathf.Lerp(from.Drop, to.Drop, part);
             return state;
         }
     }

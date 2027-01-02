@@ -36,6 +36,9 @@ namespace Game.Autoplay
             yield return ("charge", Charge);
             yield return ("reckless", Reckless);
             yield return ("hunt", Hunt);
+            yield return ("kilnhorn", Kilnhorn);
+            yield return ("wickstrider", Wickstrider);
+            yield return ("gloamdrift", Gloamdrift);
             yield return ("controls", Controls);
         }
 
@@ -65,7 +68,7 @@ namespace Game.Autoplay
             List<float> before = simulation.Creatures.Select(creature => creature.Current.Stride).ToList();
             yield return driver.Wait(10f);
             float slowest = simulation.Creatures.Select((creature, i) => creature.Current.Stride - before[i]).Min();
-            driver.Check("creatures", simulation.AliveCount, 5f, 5f, "");
+            driver.Check("creatures", simulation.AliveCount, 8f, 8f, "");
             driver.Check("shortest walk in 10 s", slowest, 15f, 70f, "m");
             SimulatedCreature seen = Nearest(driver);
             driver.LookAt(seen.Current.ToWorld(CreatureShape.BodyCentre));
@@ -288,6 +291,233 @@ namespace Game.Autoplay
             yield return driver.Screenshot("down");
         }
 
+        /// <summary>Baits charges, gets out of the lane and strikes the core while it is open.</summary>
+        private IEnumerator Kilnhorn(AutoplayDriver driver)
+        {
+            SimulatedCreature creature = First(CreatureKind.Kilnhorn);
+            float Health() => creature.Current.Embers[CreatureBody.Core];
+            yield return driver.Begin("kilnhorn", creature.Current.ToWorld(new Vector3(0f, 0.1f, 22f)));
+            hits = knockOuts = 0;
+            int charges = 0;
+            float shutDamage = 0f;
+            while (creature.Current.Alive && driver.Seconds < 75f && knockOuts == 0)
+            {
+                // Stay in its sight and out of its reach until it winds up.
+                float before = Health();
+                yield return KeepAway(driver, creature, 18f, () => creature.Current.Mode == CreatureMode.Charge, 8f);
+                shutDamage += before - Health();
+                if (creature.Current.Mode != CreatureMode.Charge)
+                {
+                    continue;
+                }
+
+                charges++;
+                if (charges == 1)
+                {
+                    yield return driver.Until(() => creature.Current.ModeTime > 0.6f, 1f);
+                    yield return driver.Screenshot("charge");
+                }
+
+                // Out of the lane, to the side where the player already is.
+                Vector3 lane = creature.Current.Rotation * Vector3.forward;
+                Vector3 side = Vector3.Cross(Vector3.up, lane);
+                side *= Vector3.Dot(side, driver.Position - creature.Current.Position) < 0f ? -1f : 1f;
+                driver.LookAt(driver.Position + side * 20f);
+                driver.Forward = true;
+                yield return driver.Until(() => creature.Current.Mode != CreatureMode.Charge, 4f);
+                driver.Forward = false;
+                if (charges == 1)
+                {
+                    driver.LookAt(creature.Current.ToWorld(creature.Current.Body.Embers[CreatureBody.Core]));
+                    yield return driver.Wait(0.25f);
+                    yield return driver.Screenshot("open");
+                }
+
+                while (creature.Current.Mode == CreatureMode.Overheat && creature.Current.ModeTime < 2.4f)
+                {
+                    yield return Strike(driver, creature, CreatureBody.Core, charges);
+                }
+            }
+
+            driver.Check("core health left", Health(), 0f, 0f, "");
+            driver.Check("damage while it was shut", shutDamage, 0f, 0f, "");
+            driver.Check("time to kill", driver.Seconds, 8f, 75f, "s");
+            driver.Check("charges", charges, 2f, 12f, "");
+            driver.Check("hits taken", hits, 0f, 8f, "");
+            driver.Check("knock-outs", knockOuts, 0f, 0f, "");
+        }
+
+        /// <summary>Bursts both knees in passing, and then strikes the crown until it gets up.</summary>
+        private IEnumerator Wickstrider(AutoplayDriver driver)
+        {
+            SimulatedCreature creature = First(CreatureKind.Wickstrider);
+            yield return driver.Begin("wickstrider", creature.Current.ToWorld(new Vector3(0f, 0.1f, 20f)));
+            hits = knockOuts = 0;
+            int falls = 0;
+            bool pictured = false;
+            while (creature.Current.Alive && driver.Seconds < 75f && knockOuts == 0)
+            {
+                yield return KeepAway(driver, creature, 13f, () => IsOpen(creature.Current), 5f);
+                if (!pictured)
+                {
+                    pictured = true;
+                    driver.LookAt(creature.Current.ToWorld(creature.Current.Body.Embers[0]));
+                    yield return driver.Wait(0.1f);
+                    yield return driver.Screenshot("standing");
+                }
+
+                yield return StrikeInPassing(driver, creature, NearestOpen(driver, creature));
+                if (creature.Current.Mode != CreatureMode.Fallen)
+                {
+                    continue;
+                }
+
+                falls++;
+                yield return driver.Until(() => creature.Current.ModeTime > Tuning.Wickstrider.FallTime, 2f);
+                if (falls == 1)
+                {
+                    driver.LookAt(creature.Current.ToWorld(creature.Current.Body.Centre));
+                    yield return driver.Wait(0.2f);
+                    yield return driver.Screenshot("fallen");
+                }
+
+                while (creature.Current.Mode == CreatureMode.Fallen && knockOuts == 0)
+                {
+                    // Each new run at it makes the strike faster.
+                    yield return KeepAway(driver, creature, 9f, () => Away(driver, creature) > 8f, 0.7f);
+                    yield return Strike(driver, creature, CreatureBody.Crown, 0);
+                }
+            }
+
+            driver.Check("crown health left", creature.Current.Embers[CreatureBody.Crown], 0f, 0f, "");
+            driver.Check("time to kill", driver.Seconds, 8f, 75f, "s");
+            driver.Check("falls", falls, 1f, 4f, "");
+            driver.Check("hits taken", hits, 0f, 10f, "");
+            driver.Check("knock-outs", knockOuts, 0f, 0f, "");
+        }
+
+        /// <summary>Strikes the lanterns one after another, as soon as it has fired its spiral.</summary>
+        private IEnumerator Gloamdrift(AutoplayDriver driver)
+        {
+            SimulatedCreature creature = First(CreatureKind.Gloamdrift);
+            yield return driver.Begin("gloamdrift", creature.Current.ToWorld(new Vector3(0f, 0.1f, 18f)));
+            hits = knockOuts = fired = 0;
+            int relit = 0;
+            void CountRelit(CombatEvent happened) => relit += happened.Kind == CombatEventKind.EmbersRelit ? 1 : 0;
+            simulation.Happened += CountRelit;
+            yield return KeepAway(driver, creature, 16f, () => fired > 20, 8f);
+            driver.LookAt(creature.Current.ToWorld(creature.Current.Body.Centre));
+            yield return driver.Screenshot("spiral");
+            while (creature.Current.Alive && driver.Seconds < 75f && knockOuts == 0)
+            {
+                bool started = creature.Current.Relight > 0f;
+                yield return KeepAway(driver, creature, 11f, () => started || IsOpen(creature.Current), 5f);
+                int lantern = NearestOpen(driver, creature);
+                yield return StrikeInPassing(driver, creature, lantern);
+                if (!started && creature.Current.Relight > 0f)
+                {
+                    driver.LookAt(creature.Current.ToWorld(creature.Current.Body.Embers[lantern]));
+                    yield return driver.Wait(0.1f);
+                    yield return driver.Screenshot("first-lantern");
+                }
+            }
+
+            simulation.Happened -= CountRelit;
+            driver.Check("lanterns left", creature.Current.EmbersLeft, 0f, 0f, "");
+            driver.Check("time to kill", driver.Seconds, 5f, 75f, "s");
+            driver.Check("times it lit up again", relit, 0f, 5f, "");
+            driver.Check("hits taken", hits, 0f, 10f, "");
+            driver.Check("knock-outs", knockOuts, 0f, 0f, "");
+        }
+
+        /// <summary>
+        /// For weak points high up, with nothing solid behind them: runs to their side of the creature, pulls
+        /// itself towards the body and strikes on the way.
+        /// </summary>
+        private static IEnumerator StrikeInPassing(AutoplayDriver driver, SimulatedCreature creature, int ember)
+        {
+            const float strikeDistance = 3.5f;
+            CreatureBody body = creature.Current.Body;
+
+            // From here, the straight way to the body leads past the weak point.
+            Vector3 aside = Vector3.ProjectOnPlane(body.Embers[ember], Vector3.up);
+            float chest = driver.Tuning.ChestHeight;
+            float share = (body.Embers[ember].y - chest) / (body.Centre.y - chest);
+            Vector3 outward = aside / (1f - share);
+            float end = driver.Seconds + 2f;
+            while (driver.Seconds < end && creature.Current.Alive)
+            {
+                Vector3 place = creature.Current.ToWorld(outward);
+                driver.LookAt(new Vector3(place.x, driver.Position.y + 1.5f, place.z));
+                driver.Forward = true;
+                if (Vector3.ProjectOnPlane(place - driver.Position, Vector3.up).magnitude < 1f)
+                {
+                    break;
+                }
+
+                yield return null;
+            }
+
+            driver.Forward = false;
+            Vector3 Target() => creature.Current.ToWorld(body.Embers[ember]);
+            float Distance() => Vector3.Distance(driver.Position + Vector3.up * driver.Tuning.ChestHeight, Target());
+            driver.LookAt(creature.Current.ToWorld(body.Centre));
+            yield return driver.Wait(0.12f);
+            driver.Line = true;
+            end = driver.Seconds + 1.5f;
+            while (driver.Seconds < end && creature.Current.Alive && Distance() > strikeDistance)
+            {
+                driver.LookAt(creature.Current.ToWorld(body.Centre));
+                driver.Jump = driver.State.Right.Attached;
+                yield return null;
+            }
+
+            driver.Strike = Distance() <= strikeDistance;
+            yield return driver.Wait(0.06f);
+            if (driver.Strike)
+            {
+                yield return driver.Screenshot($"strike-{ember}");
+            }
+
+            driver.Strike = driver.Line = driver.Jump = false;
+            yield return driver.Until(() => driver.State.Grounded, 1.5f);
+        }
+
+        private CreatureTuning Tuning => simulation.Tuning;
+
+        private SimulatedCreature First(CreatureKind kind) => simulation.Creatures.First(creature => creature.Kind == kind);
+
+        private static int NearestOpen(AutoplayDriver driver, SimulatedCreature creature)
+        {
+            return Enumerable.Range(0, creature.Current.Body.Embers.Count).Where(creature.Current.IsOpen)
+                .OrderBy(i => Vector3.Distance(creature.Current.ToWorld(creature.Current.Body.Embers[i]), driver.Position))
+                .FirstOrDefault();
+        }
+
+        private static float Away(AutoplayDriver driver, SimulatedCreature creature)
+        {
+            return Vector3.ProjectOnPlane(driver.Position - creature.Current.Position, Vector3.up).magnitude;
+        }
+
+        /// <summary>Keeps running around the creature at a distance, which also evades most bolts.</summary>
+        private static IEnumerator KeepAway(AutoplayDriver driver, SimulatedCreature creature, float distance, Func<bool> until, float timeout)
+        {
+            float end = driver.Seconds + timeout;
+            while (driver.Seconds < end && creature.Current.Alive && !until())
+            {
+                Vector3 away = Vector3.ProjectOnPlane(driver.Position - creature.Current.Position, Vector3.up);
+
+                // Turns back as soon as a stab has stopped aiming.
+                bool committed = creature.Current.Mode == CreatureMode.Stab && creature.Current.ModeTime is > 0.42f and < 0.8f;
+                Vector3 place = creature.Current.Position + Quaternion.Euler(0f, committed ? -40f : 30f, 0f) * away.normalized * distance;
+                driver.LookAt(new Vector3(place.x, driver.Position.y + 1.5f, place.z));
+                driver.Forward = true;
+                yield return null;
+            }
+
+            driver.Forward = false;
+        }
+
         /// <summary>Circles out of reach until the creature has just attacked, or reels from a burst ember.</summary>
         private IEnumerator AwaitOpening(AutoplayDriver driver, SimulatedCreature creature)
         {
@@ -306,7 +536,11 @@ namespace Game.Autoplay
 
         private bool IsOpen(in CreatureState creature)
         {
-            return creature.Mode == CreatureMode.Stagger || (creature.Mode == CreatureMode.Walk && creature.AttackCooldown > 0.8f);
+            // After a stab or a sweep, a Wickstrider first has to take its leg or arm back.
+            bool recovers = creature.Mode is CreatureMode.Stab or CreatureMode.Sweep
+                && creature.ModeTime > (creature.Mode == CreatureMode.Stab ? Tuning.Wickstrider.StabWindup : Tuning.Wickstrider.SweepWindup
+                    + Tuning.Wickstrider.SweepDuration);
+            return recovers || creature.Mode == CreatureMode.Stagger || (creature.Mode == CreatureMode.Walk && creature.AttackCooldown > 0.8f);
         }
 
         private static IEnumerator Pass(AutoplayDriver driver, SimulatedCreature creature, int pass)
@@ -336,7 +570,7 @@ namespace Game.Autoplay
         private static IEnumerator Strike(AutoplayDriver driver, SimulatedCreature creature, int ember, int pass)
         {
             const float strikeDistance = 3.6f;
-            Vector3 Target() => creature.Current.ToWorld(CreatureShape.Embers[ember]);
+            Vector3 Target() => creature.Current.ToWorld(creature.Current.Body.Embers[ember]);
             float Distance() => Vector3.Distance(driver.Position + Vector3.up * driver.Tuning.ChestHeight, Target());
             driver.LookAt(Target());
             yield return driver.Wait(0.12f);
