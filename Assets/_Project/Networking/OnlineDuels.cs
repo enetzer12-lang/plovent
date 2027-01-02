@@ -142,6 +142,7 @@ namespace Game.Networking
                 {
                     player = previous = PlayerCombat.Return(self.SpawnPoint, shared);
                     self.Trail.Clear();
+                    NetworkSession.Active.Match.KnockedOut(blow.Attacker);
                 }
             }
 
@@ -164,7 +165,9 @@ namespace Game.Networking
             {
                 PlayerState state = player.State;
                 bool fresh = PlayerCombat.IsFresh(state, creatures.Tuning);
-                bool knockedOut = fresh && !player.FreshSeen;
+
+                // The start of a match gives everyone the same truce as a knockout.
+                bool knockedOut = fresh && !player.FreshSeen && !NetworkSession.Active.Match.HasJustStarted;
                 bool hurt = state.Damage > player.DamageSeen;
                 player.FreshSeen = fresh;
                 player.DamageSeen = state.Damage;

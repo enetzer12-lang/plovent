@@ -35,12 +35,14 @@
 - [How creatures and combat work](knowledge/creatures-and-combat.md) (current, 2027-01-01): The lanternback's parts, the rules of a fight, how the herd and fights between players work online, where to tune them, and traps found while building them. `creatures combat pvp ai networking tuning gotchas`
 - [How grapple movement works](knowledge/grapple-movement.md) (current, 2027-01-01): The movement prototype's parts, where to tune it, and traps found while building it. `movement grapple physics tuning gotchas`
 - [How loadouts work](knowledge/loadouts.md) (current, 2027-01-01): The weapons and perks players choose from, how a choice reaches the fight, where to tune it, and how to add one. `combat multiplayer tuning loadouts gotchas`
+- [How online matches work](knowledge/online-matches.md) (current, 2027-01-01): The rules of a match, its objectives and points, which parts run where, how to test one quickly, and traps found while building it. `multiplayer networking match objectives tuning gotchas`
 - [Tooling gotchas](knowledge/tooling-gotchas.md) (current, 2026-12-31): Surprising behaviour of Git LFS, Smart Merge, Unity and the agents that the scripts work around. `tooling git lfs agents gotchas`
 - [How the Unity project is set up](knowledge/unity-project-setup.md) (current, 2027-01-01): Non-obvious facts about the URP template, packages, the Bootstrap scene and the main menu. `unity urp packages gotchas`
 
 ## Sessions (newest first)
 
 - [Session 2027-01-01 21:02 en loadouts](sessions/2027-01-01-2102-en-loadouts.md) (in-progress, 2027-01-01): Players choose two weapons and two perks: the shared rules first, then the menu and the network once #21 and #22 are merged `session`
+- [Session 2027-01-01 20:52 en online-objectives](sessions/2027-01-01-2052-en-online-objectives.md) (done, 2027-01-01): Online, players earn points from objectives in the world, creatures and knockouts, and the best score wins the match `session`
 - [Session 2027-01-01 20:47 en pvp](sessions/2027-01-01-2047-en-pvp.md) (done, 2027-01-01): Online, players can damage and knock out one another with strikes and darts, decided by the server `session`
 - [Session 2027-01-01 20:41 en main-menu](sessions/2027-01-01-2041-en-main-menu.md) (done, 2027-01-01): The game opens in a main menu: Free Roam loads the map, and Multiplayer asks for the server connection details `session`
 - [Session 2027-01-01 18:38 en release-0-4-0](sessions/2027-01-01-1838-en-release-0-4-0.md) (done, 2027-01-01): Publish version 0.4.0 with the new HUD and Esc menu `session`
