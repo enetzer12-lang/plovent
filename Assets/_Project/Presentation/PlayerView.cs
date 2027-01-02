@@ -22,6 +22,7 @@ namespace Game.Presentation
         private MovementTuning defaultTuning;
         private IBodyPose pose;
         private DartAim dartAim;
+        private DashJet jet;
         private float leftShot;
         private float rightShot;
 
@@ -52,8 +53,22 @@ namespace Game.Presentation
                 pose.Pose(player, tuning, simulation != null ? simulation.World : null, PlayerSimulation.DrawBlend, Time.deltaTime);
             }
 
+            DrawDash(state);
             DrawLine(leftLine, leftHand, state.Left, ref leftShot);
             DrawLine(rightLine, rightHand, state.Right, ref rightShot);
+        }
+
+        private void OnDisable()
+        {
+            jet?.Destroy();
+            jet = null;
+        }
+
+        private void DrawDash(in PlayerState state)
+        {
+            MovementTuning tuning = simulation != null ? simulation.Tuning : defaultTuning ??= new MovementTuning();
+            jet ??= new DashJet(leftLine.sharedMaterial);
+            jet.Draw(player.DrawnPosition(PlayerSimulation.DrawBlend), state, PlayerMotor.DashLeft(state, tuning));
         }
 
         private void Turn(in PlayerState state)

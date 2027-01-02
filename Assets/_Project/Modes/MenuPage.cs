@@ -66,13 +66,14 @@ namespace Game.Modes
         /// <summary>An action on the left and its key on the right.</summary>
         public void Binding(int row, string action, string binding)
         {
-            float y = 166f + row * 72f;
-            GUI.Label(new Rect(0f, y, 444f, 72f), action, text);
+            const float height = 64f;
+            float y = 166f + row * height;
+            GUI.Label(new Rect(0f, y, 444f, height), action, text);
             float width = Mathf.Max(62f, key.CalcSize(new GUIContent(binding)).x + 32f);
-            var cap = new Rect(Width - width, y + 14f, width, 44f);
+            var cap = new Rect(Width - width, y + 10f, width, 44f);
             Tint(cap, new Color(1f, 0.9f, 0.71f, 0.12f));
             GUI.Label(cap, binding, key);
-            Tint(new Rect(0f, y + 71f, Width, 1.5f), Rule);
+            Tint(new Rect(0f, y + height - 1f, Width, 1.5f), Rule);
         }
 
         public void Dispose()

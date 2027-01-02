@@ -12,6 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 - The name of a creature above its health bars.
 - Online matches for two or more players. Hold the lit tower, kill creatures, above all the marked one, and knock out other players. The first to 1500 points wins, or whoever has the most after 10 minutes. Tab shows everyone's points.
 
+- A short booster dash to the side: Q for left and E for right, on the ground, in the air or on a line. It moves you about 7 m and keeps your momentum. The bar under the crosshair shows when the next one is ready, after a second.
+
 ### Changed
 
 - The city has eight creatures instead of five, and only two of them are lanternbacks.

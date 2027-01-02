@@ -13,6 +13,7 @@ namespace Game.Tests.PlayMode
         private InputAction fire;
         private InputAction grapple;
         private Mouse mouse;
+        private Keyboard keyboard;
         private InputSettings.BackgroundBehavior background;
         private InputSettings.EditorInputBehaviorInPlayMode editor;
 
@@ -28,6 +29,7 @@ namespace Game.Tests.PlayMode
             fire = controls.FindAction("Fire", throwIfNotFound: true);
             grapple = controls.FindAction("GrappleRight", throwIfNotFound: true);
             mouse = InputSystem.AddDevice<Mouse>();
+            keyboard = InputSystem.AddDevice<Keyboard>();
             controls.Enable();
         }
 
@@ -35,6 +37,7 @@ namespace Game.Tests.PlayMode
         public void RemoveMouse()
         {
             InputSystem.RemoveDevice(mouse);
+            InputSystem.RemoveDevice(keyboard);
             InputSystem.settings.backgroundBehavior = background;
             InputSystem.settings.editorInputBehaviorInPlayMode = editor;
             controls.Enable();
@@ -47,6 +50,19 @@ namespace Game.Tests.PlayMode
             Assert.That((fire.IsPressed(), grapple.IsPressed()), Is.EqualTo((true, false)));
             yield return Hold(MouseButton.Right);
             Assert.That((fire.IsPressed(), grapple.IsPressed()), Is.EqualTo((false, true)));
+        }
+
+        [UnityTest]
+        public IEnumerator QDashesLeftAndEDashesRight()
+        {
+            InputAction left = controls.FindAction("DashLeft", throwIfNotFound: true);
+            InputAction right = controls.FindAction("DashRight", throwIfNotFound: true);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Q));
+            yield return null;
+            Assert.That((left.IsPressed(), right.IsPressed()), Is.EqualTo((true, false)));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
+            yield return null;
+            Assert.That((left.IsPressed(), right.IsPressed()), Is.EqualTo((false, true)));
         }
 
         /// <summary>The menu switches the controls off, and a left click next to it closes it.</summary>

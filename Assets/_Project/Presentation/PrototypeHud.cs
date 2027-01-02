@@ -3,9 +3,12 @@ using UnityEngine;
 
 namespace Game.Presentation
 {
-    /// <summary>Shows whether a line can attach, and whether one is attached.</summary>
+    /// <summary>Shows whether a line can attach, whether one is attached, and when the next dash is ready.</summary>
     public sealed class PrototypeHud : MonoBehaviour
     {
+        /// <summary>Faint, because it sits next to the aim all the time.</summary>
+        private const float DashOpacity = 0.4f;
+
         private PrototypeSession session;
         private bool canAttach;
 
@@ -39,7 +42,18 @@ namespace Game.Presentation
             HudInk.Diamond(Vector2.zero, canAttach ? 4f : 2.5f, colour);
             DrawSide(-1f, session.Player.Current.AnyLineAttached, colour);
             DrawSide(1f, session.Player.Current.AnyLineAttached, colour);
+            DrawDash(PlayerMotor.DashCharge(session.Player.Current, session.Simulation.Tuning));
             GUI.matrix = saved;
+        }
+
+        /// <summary>Empties with a dash and fills again. Bright means ready.</summary>
+        private static void DrawDash(float charge)
+        {
+            Color colour = charge < 1f ? new Color(1f, 1f, 1f, 0.55f) : HudInk.Ice;
+            Color saved = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, DashOpacity);
+            HudInk.Bar(new Rect(-27f, 26f, 54f, 6f), charge, colour);
+            GUI.color = saved;
         }
 
         private static void DrawSide(float side, bool attached, Color colour)
