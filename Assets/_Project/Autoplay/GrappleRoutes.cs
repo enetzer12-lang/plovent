@@ -186,7 +186,8 @@ namespace Game.Autoplay
         {
             yield return driver.Begin("dash", StreetStart);
             driver.Forward = true;
-            yield return driver.Wait(0.5f);
+            // Early, because a building stands in the way after 9 m.
+            yield return driver.Wait(0.25f);
             driver.DashLeft = true;
             yield return MeasureDash(driver, "running", -1f);
             driver.DashLeft = false;
