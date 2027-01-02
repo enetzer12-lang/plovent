@@ -44,6 +44,7 @@ Use the matching skill instead of improvising. Edit only `.agents/skills/`; `.cl
 
 **Originality**
 - Everything is original. Never use names, designs, logos, story beats or audio from an existing franchise, including in placeholders, commits, branch names and asset names.
+- Before you invent or name anything that players see or read, check it against `docs/knowledge/world/overview.md`. If it does not fit, change the world docs in the same pull request, or drop the idea.
 
 **Git** (reasons: `docs/guides/git.md`)
 - Never commit or push to `main`. Work on `<type>/<developer>/<slug>` and merge through a pull request.
