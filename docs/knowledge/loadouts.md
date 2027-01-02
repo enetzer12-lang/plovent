@@ -9,7 +9,7 @@ paths: [Assets/_Project/Core/Loadout.cs, Assets/_Project/Core/LoadoutTuning.cs, 
 
 # How loadouts work
 
-Players choose a weapon to strike with, one to fire and up to two perks, under [Loadout](../screenshots/loadout-menu.jpg) in the main menu or the Esc menu. It works in Free Roam and online. Why it is like this: [decision 0009](../decisions/0009-loadouts.md).
+Players choose a weapon to strike with, one to fire and up to two perks, under [Loadout](../screenshots/loadout-menu.jpg) in the main menu or the Esc menu. It works in Free Roam and online. Why it is like this: [decision 0009](../decisions/0009-loadouts.md). Gadgets, looks and names are [planned](gadgets-and-looks-plan.md).
 
 | Strike with | Damage to an ember | To a player | Reach | Every |
 |---|---|---|---|---|
@@ -52,7 +52,7 @@ Players choose a weapon to strike with, one to fire and up to two perks, under [
 
 [What it looks like](../screenshots/weapon-marks.jpg). `WeaponMarks` draws it for every player, from the same numbers as the rules. Blue has hit nothing, and gold has.
 
-- **A strike hits in all directions.** Everything within its reach of the chest counts, not only what the blade sweeps over. So a ball with a grid shows the reach, for as long as the strike can hit. The arc on it is only decoration.
+- **A strike hits in all directions.** Everything within its reach of the chest counts, not only what the blade sweeps over. So the faint outline of a ball, with a thin line at chest height, shows the reach for as long as the strike can hit. The arc on it is only decoration. `en` found a clearly visible ball with a grid too much.
 - **A shot leaves its way for 0.4 s and a mark where it ended for 0.8 s,** one for each projectile. A mark in the air is the end of the weapon's range. Both get wider with distance, so that they stay visible.
 - **Only the far side of the ball is drawn.** The lance reaches almost to the camera, and its near side would tint the whole screen.
 - **Do not read the depth texture in Borgo.** The city's own shader does not write to it, so walls and ground are missing there.

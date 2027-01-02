@@ -25,7 +25,7 @@ paths: [Assets/_Project/Core/Loadout.cs, Assets/_Project/Core/LoadoutTuning.cs, 
 
 **How it is built.** `LoadoutRules` copies the shared `CreatureTuning` and `MovementTuning`, and writes a player's weapon and perk numbers into the copies. The combat rules take a tuning as before and know nothing about weapons.
 
-**Delivery.** Three pull requests, each playable: weapons and perks, then gadgets (smoke pot, snare, mending kit, burst charge), then looks and names.
+**Delivery.** Three pull requests, each playable: weapons and perks, then gadgets (smoke pot, snare, mending kit, burst charge), then looks and names. What each gadget does and what is still open: [the plan](../knowledge/gadgets-and-looks-plan.md).
 
 **Consequences**
 

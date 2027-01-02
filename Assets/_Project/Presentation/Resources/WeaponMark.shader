@@ -1,5 +1,5 @@
-// Light that shows where weapons hit, in three kinds. Reach: the far side of a ball with a grid, so that its
-// size is easy to read even from inside. Line: fades towards both sides. End: a white ball with a coloured edge.
+// Light that shows where weapons hit, in three kinds. Reach: the far side of a ball, as a faint
+// outline with a line around its middle. Line: fades towards both sides. End: a white ball with a coloured edge.
 Shader "Game/Weapon Mark"
 {
     Properties
@@ -59,14 +59,6 @@ Shader "Game/Weapon Mark"
                 return o;
             }
 
-            // 1 on a grid line, and about two pixels wide at least.
-            half Grid(float angle, float lines, float width)
-            {
-                float place = angle * lines / TWO_PI;
-                float away = abs(frac(place + 0.5) - 0.5) / lines * TWO_PI;
-                return 1 - smoothstep(width, width * 1.5, away);
-            }
-
             half4 Frag(Pixel i) : SV_Target
             {
                 if (_Kind > 0.5 && _Kind < 1.5)
@@ -83,13 +75,10 @@ Shader "Game/Weapon Mark"
                     return half4(lerp(_Color.rgb, half3(1, 1, 1), smoothstep(0.55, 0.75, facing)), _Color.a);
                 }
 
-                float level = sqrt(saturate(1 - normal.y * normal.y));
-                half grid = Grid(asin(clamp(normal.y, -1, 1)), 12, 0.012);
-
-                // Lines from pole to pole keep their width, and end before they meet.
-                grid = max(grid, Grid(atan2(normal.x, normal.z), 12, 0.012 / max(level, 0.05)) * step(0.3, level));
-                half outline = pow(1 - facing, 3);
-                return half4(_Color.rgb, _Color.a * saturate(0.14 + 0.5 * grid + 0.7 * outline));
+                // One thin line at the height of the chest, and a hint of the outline. More gets in the way.
+                half middle = 1 - smoothstep(0.008, 0.014, abs(normal.y));
+                half outline = pow(1 - facing, 4);
+                return half4(_Color.rgb, _Color.a * saturate(0.015 + 0.4 * middle + 0.3 * outline));
             }
             ENDHLSL
         }
