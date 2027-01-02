@@ -199,11 +199,12 @@ namespace Game.Autoplay
         /// <summary>Two shots that a person aims, and a third that the launcher does not have.</summary>
         private IEnumerator HeavyBolt(AutoplayDriver driver)
         {
-            SimulatedCreature creature = simulation.Creatures[1];
-            yield return driver.Begin("heavy-bolt", creature.Current.ToWorld(new Vector3(0f, 0.1f, 35f)),
+            SimulatedCreature creature = simulation.Creatures[2];
+            float before = creature.Current.Embers[CreatureShape.ThroatEmber];
+            yield return driver.Begin("heavy-bolt", creature.Current.ToWorld(new Vector3(0f, 0.1f, 20f)),
                 new Loadout { Ranged = RangedWeapon.HeavyBolt });
             yield return Press(driver, creature, 3);
-            driver.Check("damage with both shots", 100f - creature.Current.Embers[CreatureShape.ThroatEmber], 72f, 72f, "");
+            driver.Check("damage with both shots", before - creature.Current.Embers[CreatureShape.ThroatEmber], 72f, 72f, "");
             driver.Check("shots used", driver.State.DartsUsed, 2f, 2f, "");
         }
 
@@ -211,10 +212,11 @@ namespace Game.Autoplay
         private IEnumerator Scatter(AutoplayDriver driver)
         {
             SimulatedCreature creature = simulation.Creatures[2];
+            float before = creature.Current.Embers[CreatureShape.ThroatEmber];
             yield return driver.Begin("scatter", creature.Current.ToWorld(new Vector3(0f, 0.1f, 20f)),
                 new Loadout { Melee = MeleeWeapon.Lance, Ranged = RangedWeapon.Scatter });
             yield return Press(driver, creature, 1);
-            driver.Check("damage of a shot from afar", 100f - creature.Current.Embers[CreatureShape.ThroatEmber], 3f, 9f, "");
+            driver.Check("damage of a shot from afar", before - creature.Current.Embers[CreatureShape.ThroatEmber], 3f, 9f, "");
             driver.Check("shots used", driver.State.DartsUsed, 1f, 1f, "");
         }
 
