@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
 
@@ -47,14 +48,15 @@ namespace Game.Gameplay
         public static bool TryFindEmberAhead(in CreatureState creature, Vector3 from, Vector3 direction, ref float distance, out int ember)
         {
             ember = -1;
-            for (int i = 0; creature.Alive && i < CreatureShape.Embers.Length; i++)
+            IReadOnlyList<Vector3> embers = creature.Body.Embers;
+            for (int i = 0; i < embers.Count; i++)
             {
-                if (creature.Embers[i] <= 0f)
+                if (!creature.IsOpen(i))
                 {
                     continue;
                 }
 
-                Vector3 offset = creature.ToWorld(CreatureShape.Embers[i]) - from;
+                Vector3 offset = creature.ToWorld(embers[i]) - from;
                 float along = Vector3.Dot(offset, direction);
                 float depth = CreatureShape.EmberRadius * CreatureShape.EmberRadius - (offset - direction * along).sqrMagnitude;
                 if (depth < 0f || along < 0f)
@@ -88,16 +90,18 @@ namespace Game.Gameplay
         /// Finds the nearest weak point within reach of the way the chest moved in this step. Checking only
         /// where the step ends would let a fast player fly past one.
         /// </summary>
+        /// <param name="shut">Looks for the ones that armour covers instead of the open ones.</param>
         public static bool TryFindEmber(in CreatureState creature, Vector3 from, Vector3 to, CreatureTuning tuning,
-            out int ember, out float distance)
+            out int ember, out float distance, bool shut = false)
         {
             ember = -1;
             distance = tuning.StrikeReach;
-            for (int i = 0; creature.Alive && i < CreatureShape.Embers.Length; i++)
+            IReadOnlyList<Vector3> embers = creature.Body.Embers;
+            for (int i = 0; i < embers.Count; i++)
             {
-                float gap = CreatureShape.DistanceToSegment(creature.ToWorld(CreatureShape.Embers[i]), from, to)
-                    - CreatureShape.EmberRadius;
-                if (creature.Embers[i] > 0f && gap <= distance)
+                float gap = CreatureShape.DistanceToSegment(creature.ToWorld(embers[i]), from, to) - CreatureShape.EmberRadius;
+                bool counts = shut ? creature.Alive && creature.IsShut(i) : creature.IsOpen(i);
+                if (counts && gap <= distance)
                 {
                     ember = i;
                     distance = gap;
@@ -134,7 +138,49 @@ namespace Game.Gameplay
         public static bool PulseHits(in CreatureState creature, int id, in PlayerState player, CreatureTuning tuning)
         {
             return HoldsOn(player, id)
-                || CreatureShape.DistanceToSurface(creature.ToLocal(player.Position + Vector3.up)) <= tuning.PulseRange;
+                || DistanceTo(creature, player) <= tuning.PulseOf(creature.Kind).Range;
+        }
+
+        /// <summary>From a player's middle to the surface of the body.</summary>
+        public static float DistanceTo(in CreatureState creature, in PlayerState player)
+        {
+            return creature.Body.DistanceToSurface(creature.ToLocal(player.Position + Vector3.up));
+        }
+
+        /// <summary>A charge hits everyone in front of it and beside it, except a player who rides on its back.</summary>
+        public static bool ChargeHits(in CreatureState creature, in PlayerState player, CreatureTuning tuning)
+        {
+            return DistanceTo(creature, player) <= tuning.Kilnhorn.ChargeReach && !StandsOn(creature, player);
+        }
+
+        public static bool StabHits(in CreatureState creature, in PlayerState player, CreatureTuning tuning)
+        {
+            return Vector3.Distance(player.Position + Vector3.up, creature.Target) <= tuning.Wickstrider.StabRadius;
+        }
+
+        /// <summary>Where the long arm points during a sweep, in degrees to the right of forward.</summary>
+        public static float SweepAngle(in CreatureState creature, CreatureTuning tuning)
+        {
+            WickstriderTuning strider = tuning.Wickstrider;
+            return Mathf.Lerp(-strider.SweepHalfAngle, strider.SweepHalfAngle,
+                (creature.ModeTime - strider.SweepWindup) / strider.SweepDuration);
+        }
+
+        /// <summary>High enough and close enough for the long arm.</summary>
+        public static bool IsInSweep(in CreatureState creature, Vector3 feet, CreatureTuning tuning)
+        {
+            Vector3 local = creature.ToLocal(feet + Vector3.up);
+            return local.y >= tuning.Wickstrider.SweepLow && local.y <= tuning.Wickstrider.SweepHigh
+                && Flat(local).magnitude <= tuning.Wickstrider.SweepRange;
+        }
+
+        /// <summary>The arm hits a player when it comes past them, and not before.</summary>
+        public static bool SweepHits(in CreatureState creature, in PlayerState player, CreatureTuning tuning)
+        {
+            Vector3 local = Flat(creature.ToLocal(player.Position));
+            Vector3 arm = Quaternion.Euler(0f, SweepAngle(creature, tuning), 0f) * Vector3.forward * tuning.Wickstrider.SweepRange;
+            return IsInSweep(creature, player.Position, tuning)
+                && CreatureShape.DistanceToSegment(local, Vector3.zero, arm) <= tuning.Wickstrider.SweepWidth;
         }
 
         public static bool HoldsOn(in PlayerState player, int id)
@@ -167,10 +213,32 @@ namespace Game.Gameplay
             return point + Vector3.up;
         }
 
+        /// <summary>The newest shot of the current volley.</summary>
         public static EmberBolt Fire(in CreatureState creature, int id, CreatureTuning tuning)
         {
-            Vector3 muzzle = creature.ToWorld(CreatureShape.Head);
-            return new EmberBolt { Id = id, Position = muzzle, Velocity = (creature.Target - muzzle).normalized * tuning.BoltSpeed };
+            Vector3 muzzle = creature.ToWorld(creature.Body.Muzzle);
+            Vector3 way = (creature.Target - muzzle).normalized;
+            if (creature.Mode != CreatureMode.Spiral)
+            {
+                return new EmberBolt
+                {
+                    Id = id, Position = muzzle, Velocity = way * tuning.BoltSpeed, Lifetime = tuning.BoltLifetime, Damage = tuning.BoltDamage,
+                };
+            }
+
+            GloamdriftTuning drift = tuning.Gloamdrift;
+            int shot = CreatureMotor.ShotsFired(creature, tuning) - 1;
+            way = Quaternion.Euler(0f, shot * drift.SpiralStep, 0f) * way;
+
+            // It starts outside the body, which would stop it otherwise.
+            return new EmberBolt
+            {
+                Id = id,
+                Position = muzzle + way * (creature.Body.Reach + tuning.BoltRadius),
+                Velocity = way * drift.SpiralBoltSpeed,
+                Lifetime = drift.SpiralBoltLifetime,
+                Damage = drift.SpiralDamage,
+            };
         }
 
         /// <summary>Checks the whole way that the bolt and the player moved towards each other in this step.</summary>
@@ -184,16 +252,16 @@ namespace Game.Gameplay
         public static bool StandsOn(in CreatureState creature, in PlayerState player)
         {
             return player.Grounded && creature.Alive
-                && CreatureShape.DistanceToSurface(creature.ToLocal(player.Position)) < StandingOnDistance;
+                && creature.Body.DistanceToSurface(creature.ToLocal(player.Position)) < StandingOnDistance;
         }
 
         /// <summary>A building between the two protects the player. The creature's own body does not.</summary>
         public static bool CanReach(in CreatureState creature, in PlayerState player, MovementTuning movement, IWorldQuery world)
         {
             Vector3 chest = PlayerMotor.Chest(player, movement);
-            Vector3 way = creature.ToWorld(CreatureShape.BodyCentre) - chest;
+            Vector3 way = creature.ToWorld(creature.Body.Centre) - chest;
             return !world.Raycast(chest, way.normalized, way.magnitude, out SurfaceHit hit)
-                || CreatureShape.DistanceToSurface(creature.ToLocal(hit.Point)) < StandingOnDistance;
+                || creature.Body.DistanceToSurface(creature.ToLocal(hit.Point)) < StandingOnDistance;
         }
 
         /// <summary>Just after a hit, nothing else can hit the player.</summary>

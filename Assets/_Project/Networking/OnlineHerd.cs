@@ -159,6 +159,13 @@ namespace Game.Networking
                 duels.Suffer(self, ref player, ref previous, tick);
             }
 
+            if (CreatureContact.StrikesArmour(player, previous, after, tuning, players.Tuning, out int armoured, out int covered))
+            {
+                CreatureState shut = after[armoured];
+                Note(self, new CombatEvent(CombatEventKind.ArmourStruck, shut.ToWorld(shut.Body.Embers[covered]), self.Shown,
+                    ember: covered, creature: shut.Kind));
+            }
+
             // A weak point comes first. Otherwise friends who fight the same creature would only hit each other.
             if (CreatureContact.TryStrike(ref player, previous, after, tuning, players.Tuning,
                 out int struck, out int ember, out float power))
@@ -246,7 +253,7 @@ namespace Game.Networking
                 {
                     flight.SpentAt = self.IsServer ? step : flight.SpentAt;
                     Hurt(ref player, ref previous, self, CreatureContact.PushByBolt(player, shot.Bolt.Velocity, creatures.Tuning),
-                        creatures.Tuning.BoltDamage);
+                        shot.Bolt.Damage);
                 }
             }
         }
@@ -255,11 +262,10 @@ namespace Game.Networking
         {
             if (!flights.TryGetValue(shot, out Flight flight))
             {
-                CreatureTuning tuning = creatures.Tuning;
+                float speed = shot.Bolt.Velocity.magnitude;
                 flight = new Flight
                 {
-                    End = creatures.ClearWay(shot.Bolt.Position, shot.Bolt.Velocity.normalized, tuning.BoltSpeed * tuning.BoltLifetime)
-                        / tuning.BoltSpeed,
+                    End = creatures.ClearWay(shot.Bolt.Position, shot.Bolt.Velocity / speed, speed * shot.Bolt.Lifetime) / speed,
                 };
                 flights.Add(shot, flight);
                 Forget(shot.Tick);
@@ -354,7 +360,7 @@ namespace Game.Networking
                 }
             }
 
-            Note(self, new CombatEvent(CombatEventKind.EmberHit, state.ToWorld(CreatureShape.Embers[ember]),
+            Note(self, new CombatEvent(CombatEventKind.EmberHit, state.ToWorld(state.Body.Embers[ember]),
                 self.Shown, damage, ember));
         }
 
@@ -501,6 +507,7 @@ namespace Game.Networking
             CreatureState state = timeline.At(creature, tick);
             state.Position = Vector3.Lerp(from.Position, state.Position, blend);
             state.Yaw = Mathf.LerpAngle(from.Yaw, state.Yaw, blend);
+            state.Drop = Mathf.Lerp(from.Drop, state.Drop, blend);
             return state;
         }
 
@@ -631,18 +638,15 @@ namespace Game.Networking
         {
             if (CreatureMotor.Lands(was, state, creatures.Tuning))
             {
-                switch (state.Mode)
+                if (CreatureContact.TryDescribe(state, creatures.Tuning, out CombatEvent landed))
                 {
-                    case CreatureMode.Stomp:
-                        creatures.Raise(new CombatEvent(CombatEventKind.StompLanded, state.Position));
-                        break;
-                    case CreatureMode.Pulse:
-                        creatures.Raise(new CombatEvent(CombatEventKind.PulseLanded, state.ToWorld(CreatureShape.BodyCentre)));
-                        break;
-                    case CreatureMode.Spit:
-                        creatures.Raise(new CombatEvent(CombatEventKind.BoltFired, state.ToWorld(CreatureShape.Head)));
-                        break;
+                    creatures.Raise(landed);
                 }
+            }
+
+            if (state.EmbersLeft > was.EmbersLeft)
+            {
+                creatures.Raise(new CombatEvent(CombatEventKind.EmbersRelit, state.ToWorld(state.Body.Centre)));
             }
 
             NetworkedPlayer striker = null;
@@ -651,7 +655,7 @@ namespace Game.Networking
                 striker = candidate.NetworkId == strikers[creature] ? candidate : striker;
             }
 
-            for (int i = 0; i < CreatureShape.Embers.Length; i++)
+            for (int i = 0; i < state.Body.Embers.Count; i++)
             {
                 float lost = was.Embers[i] - state.Embers[i];
                 bool burst = state.Embers[i] <= 0f;
@@ -660,7 +664,7 @@ namespace Game.Networking
                 if (lost > 0f && (burst || striker == null || !striker.IsOwn))
                 {
                     creatures.Raise(new CombatEvent(burst ? CombatEventKind.EmberBurst : CombatEventKind.EmberHit,
-                        state.ToWorld(CreatureShape.Embers[i]), striker?.Shown, lost, i));
+                        state.ToWorld(state.Body.Embers[i]), striker?.Shown, lost, i));
                 }
             }
 
