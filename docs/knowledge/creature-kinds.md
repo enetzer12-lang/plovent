@@ -20,7 +20,7 @@ The names are placeholders that an agent chose. `en` approved the three ideas.
 A low, heavy charger with one core on its back, behind two shutters.
 
 - **Kill it:** the core has 220 health and is only open for 3.2 s after a charge. Make it charge, get out of the lane, and strike before the shutters rattle and close. Strikes and darts do nothing while it is shut.
-- **Charge,** 1 s wind-up, 35 damage: it runs along the street at 24 m/s, through everyone in the way, and 12 m past the player. Red lines on the street show the lane. Leave it to the side or upwards. It can charge at players on roofs too, so they can bait it.
+- **Charge,** 1 s wind-up, 35 damage: it runs along the street at 24 m/s, through everyone in the way, and 12 m past the player. Red lines on the street show the lane. Leave it to the side or upwards. It also charges at players on roofs, if it sees them roughly along its street, so they can bait it.
 - **Flare,** 0.6 s, 15 damage: hits everyone within 3.5 m of its body after they stayed there for 1.2 s. It usually follows when the shutters close.
 - A player who stands on its back during a charge is safe, and is in the right place when it opens.
 
@@ -53,6 +53,7 @@ The numbers are in `KilnhornTuning`, `WickstriderTuning` and `GloamdriftTuning`,
 
 - **`CreatureMotor.Damage` ignores armour on purpose.** Online, a strike reaches the server's creature 0.2 s late, when the shutters may have closed. Only `CreatureState.IsOpen` decides what can be hit.
 - **`CreatureState.Drop` lowers the whole body,** including colliders, lines and weak points. `Position` stays on the street.
+- **A Kilnhorn cannot reach players on roofs beside its street.** It walks to the nearest corner and waits there until they move. That is hunting, not a bug.
 - **A charge follows the street,** because the brain picks the next point while it runs. It never turns more than 25 degrees between two points, and stops where the street does.
 - **A spiral has no events online either.** Everyone works out the same bolts from the time spent in the mode and the target, which must not change after the wind-up.
 
@@ -65,4 +66,4 @@ The numbers are in `KilnhornTuning`, `WickstriderTuning` and `GloamdriftTuning`,
 5. Draw it in its own `CreatureView`.
 6. Add a route to `CreatureRoutes` that kills it the intended way.
 
-To look at every kind without playing, run the test `CreaturePortraits.Shoot` by name. It puts pictures into `.dev/portraits/`.
+To look at every kind without playing, run the test `CreaturePortraits.Shoot` by name. It puts pictures into `.dev/portraits/`. Check afterwards that Unity did not change `Ember.mat`: without its emission keyword, no ember glows.
