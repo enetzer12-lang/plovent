@@ -1,11 +1,14 @@
+using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
 
 namespace Game.Presentation
 {
-    /// <summary>The meshes and materials that every lanternback shares.</summary>
+    /// <summary>The materials and meshes that creatures share. Kinds other than the lanternback add their own.</summary>
     public sealed class CreatureMeshes
     {
+        private readonly List<Mesh> kept = new();
+
         public CreatureMeshes(Material hide, Material slate, Material bone, Material glow)
         {
             Hide = hide;
@@ -17,7 +20,7 @@ namespace Game.Presentation
             trunk.Ball(Vector3.zero, new Vector3(1.75f, 1.85f, 3.35f), 9, 12);
             trunk.Ball(new Vector3(0f, -0.5f, 1.9f), new Vector3(1.9f, 1.3f, 1.2f));
             trunk.Ball(new Vector3(0f, -0.4f, -1.9f), new Vector3(1.9f, 1.3f, 1.2f));
-            Trunk = trunk.Finish("Trunk");
+            Trunk = Keep(trunk, "Trunk");
 
             // Overlapping slates, each one flaring over the next like a roof.
             var shell = new FacetMesh();
@@ -29,7 +32,7 @@ namespace Game.Presentation
                     new Vector2(width + 0.4f, width + 0.38f), 82f);
             }
 
-            Shell = shell.Finish("Shell");
+            Shell = Keep(shell, "Shell");
 
             // Ribs that hold the embers.
             var cradles = new FacetMesh();
@@ -48,7 +51,7 @@ namespace Game.Presentation
                 }
             }
 
-            Cradles = cradles.Finish("Cradles");
+            Cradles = Keep(cradles, "Cradles");
 
             Vector3 head = CreatureShape.Head - CreatureShape.NeckBase;
             var neck = new FacetMesh();
@@ -56,7 +59,7 @@ namespace Game.Presentation
                 new[] { Vector2.one * 0.95f, Vector2.one * 0.62f, Vector2.one * 0.48f, Vector2.one * 0.5f }, 9);
             neck.Loft(new[] { head + Vector3.back * 0.5f, head + Vector3.forward * 0.2f, head + new Vector3(0f, -0.25f, 1.1f), head + new Vector3(0f, -0.5f, 1.9f) },
                 new[] { new Vector2(0.4f, 0.4f), new Vector2(0.68f, 0.56f), new Vector2(0.5f, 0.36f), new Vector2(0.14f, 0.12f) }, 8);
-            Neck = neck.Finish("Neck");
+            Neck = Keep(neck, "Neck");
 
             // A fan of swept-back blades instead of horns or ears.
             var crest = new FacetMesh();
@@ -67,23 +70,23 @@ namespace Game.Presentation
                 crest.Tube(root, tip, 0.16f, 0.02f, 4);
             }
 
-            Crest = crest.Finish("Crest");
+            Crest = Keep(crest, "Crest");
 
             var tail = new FacetMesh();
             tail.Loft(new[] { new Vector3(0f, -0.2f, 0.6f), new Vector3(0f, -0.9f, -1.3f), new Vector3(0f, -1.3f, -2.8f), new Vector3(0f, -1.1f, -4f) },
                 new[] { Vector2.one * 0.75f, Vector2.one * 0.42f, Vector2.one * 0.22f, Vector2.one * 0.04f }, 7);
-            Tail = tail.Finish("Tail");
+            Tail = Keep(tail, "Tail");
 
             var upper = new FacetMesh();
             upper.Loft(new[] { Vector3.zero, Vector3.forward * 1.1f, Vector3.forward * 4.4f },
                 new[] { Vector2.one * 0.6f, Vector2.one * 0.66f, Vector2.one * 0.3f }, 7);
             upper.Ball(Vector3.forward * 4.4f, Vector3.one * 0.42f, 4, 7);
-            UpperLeg = upper.Finish("Upper leg");
+            UpperLeg = Keep(upper, "Upper leg");
 
             var lower = new FacetMesh();
             lower.Loft(new[] { Vector3.zero, Vector3.forward * 0.8f, Vector3.forward * 4.4f },
                 new[] { Vector2.one * 0.3f, Vector2.one * 0.38f, Vector2.one * 0.24f }, 6);
-            LowerLeg = lower.Finish("Lower leg");
+            LowerLeg = Keep(lower, "Lower leg");
 
             var foot = new FacetMesh();
             foot.Tube(Vector3.up * 0.3f, Vector3.down * 0.35f, 0.36f, 0.75f, 8);
@@ -93,28 +96,32 @@ namespace Game.Presentation
                 foot.Tube(toe * 0.4f + Vector3.down * 0.05f, toe * 1.25f + Vector3.down * 0.32f, 0.24f, 0.05f, 5);
             }
 
-            Foot = foot.Finish("Foot");
+            Foot = Keep(foot, "Foot");
 
             var ember = new FacetMesh();
             ember.Ball(Vector3.zero, Vector3.one * CreatureShape.EmberRadius, 6, 9);
-            Ember = ember.Finish("Ember");
+            Ember = Keep(ember, "Ember");
 
             var ring = new FacetMesh();
             ring.Ring(0.97f, 1f, 64);
-            WarningRing = ring.Finish("Stomp warning");
+            WarningRing = Keep(ring, "Stomp warning");
 
             var wave = new FacetMesh();
             wave.Ring(0.86f, 1f, 64);
-            ShockWave = wave.Finish("Shock wave");
+            ShockWave = Keep(wave, "Shock wave");
 
             var bolt = new FacetMesh();
             bolt.Ball(Vector3.zero, new Vector3(0.6f, 0.6f, 1.2f), 5, 7);
-            Bolt = bolt.Finish("Bolt");
+            Bolt = Keep(bolt, "Bolt");
 
             var shard = new FacetMesh();
             shard.Loft(new[] { Vector3.back * 0.3f, Vector3.zero, Vector3.forward * 0.5f },
                 new[] { Vector2.one * 0.02f, Vector2.one * 0.16f, Vector2.one * 0.01f }, 4);
-            Shard = shard.Finish("Shard");
+            Shard = Keep(shard, "Shard");
+
+            Kilnhorn = new KilnhornMeshes(this);
+            Wickstrider = new WickstriderMeshes(this);
+            Gloamdrift = new GloamdriftMeshes(this);
         }
 
         public Material Hide { get; }
@@ -137,12 +144,24 @@ namespace Game.Presentation
         public Mesh Bolt { get; }
         public Mesh Shard { get; }
 
+        public KilnhornMeshes Kilnhorn { get; }
+        public WickstriderMeshes Wickstrider { get; }
+        public GloamdriftMeshes Gloamdrift { get; }
+
         public void Destroy()
         {
-            foreach (Mesh mesh in new[] { Trunk, Shell, Cradles, Neck, Crest, Tail, UpperLeg, LowerLeg, Foot, Ember, WarningRing, ShockWave, Bolt, Shard })
+            foreach (Mesh mesh in kept)
             {
                 Object.Destroy(mesh);
             }
+        }
+
+        /// <summary>Finishes a mesh, and destroys it together with all others.</summary>
+        internal Mesh Keep(FacetMesh shape, string name)
+        {
+            Mesh mesh = shape.Finish(name);
+            kept.Add(mesh);
+            return mesh;
         }
     }
 }

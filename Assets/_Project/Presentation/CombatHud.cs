@@ -13,6 +13,9 @@ namespace Game.Presentation
 
         private const float OthersRange = 60f;
 
+        /// <summary>A weak point that armour covers.</summary>
+        private static readonly Color Shut = new(0.42f, 0.46f, 0.5f);
+
         private Camera view;
         private float recentHealth;
         private float hitUntil;
@@ -68,6 +71,12 @@ namespace Game.Presentation
             {
                 Say("Out of darts. Land a strike to refill.");
             }
+            else if (happened.Kind == CombatEventKind.ArmourStruck)
+            {
+                Say(happened.Creature == CreatureKind.Kilnhorn
+                    ? "Its core is shut. Make it charge."
+                    : "Its crown is shut. Burst both knees.");
+            }
         }
 
         private void Say(string words)
@@ -106,7 +115,7 @@ namespace Game.Presentation
                     continue;
                 }
 
-                Vector3 centre = state.ToWorld(CreatureShape.BodyCentre);
+                Vector3 centre = state.ToWorld(state.Body.Centre);
                 Vector3 screen = view.WorldToViewportPoint(centre);
                 if (screen.z <= 0f || screen.x < 0f || screen.x > 1f || screen.y < 0f || screen.y > 1f)
                 {
@@ -183,10 +192,11 @@ namespace Game.Presentation
         private void DrawEmbers(SimulatedCreature creature, Vector2 size)
         {
             float blend = creatures.DrawBlend;
-            Vector3 origin = creature.DrawnPosition(blend);
-            Vector3 head = origin + creature.DrawnRotation(blend) * CreatureShape.Head;
-            Vector3 anchor = view.WorldToViewportPoint(origin + Vector3.up * (CreatureShape.Head.y + 1.5f));
-            Vector3 crown = view.WorldToViewportPoint(head + Vector3.up * 1.5f);
+            Vector3 origin = creature.DrawnPosition(blend) + Vector3.down * creature.DrawnDrop(blend);
+            CreatureState state = creature.Current;
+            CreatureBody body = state.Body;
+            Vector3 anchor = view.WorldToViewportPoint(origin + Vector3.up * (body.Top + 1.5f));
+            Vector3 crown = view.WorldToViewportPoint(origin + creature.DrawnRotation(blend) * body.Muzzle + Vector3.up * 1.5f);
             if (crown.z > 0f)
             {
                 anchor.y = Mathf.Max(anchor.y, crown.y);
@@ -194,17 +204,28 @@ namespace Game.Presentation
 
             float x = Mathf.Clamp(anchor.x * size.x, 168f, size.x - 168f);
             float y = anchor.z <= 0f ? 40f : Mathf.Clamp((1f - anchor.y) * size.y - 24f, 40f, size.y - 145f);
-            Vector3 health = creature.Current.Embers / creatures.Tuning.EmberHealth;
-            for (int i = 0; i < CreatureShape.Embers.Length; i++)
+            Vector3 full = creatures.Tuning.EmberHealthOf(state.Kind);
+            float middle = (body.Embers.Count - 1) * 0.5f;
+            for (int i = 0; i < body.Embers.Count; i++)
             {
                 // Keep an empty track for a broken ember so the other two never change slots.
-                HudInk.Bar(new Rect(x + (i - 1) * 96f - 42f, y, 84f, 9f), Mathf.Clamp01(health[i]), HudInk.Ice);
+                var slot = new Rect(x + (i - middle) * 96f - 42f, y, 84f, 9f);
+                bool returns = state.Embers[i] <= 0f && state.Relight > 0f;
+                if (returns)
+                {
+                    // Fills up until the ember burns again.
+                    HudInk.Bar(slot, 1f - state.Relight / creatures.Tuning.Gloamdrift.RelightTime, HudInk.Alarm);
+                }
+                else
+                {
+                    HudInk.Bar(slot, Mathf.Clamp01(state.Embers[i] / full[i]), state.IsShut(i) ? Shut : HudInk.Ice);
+                }
             }
         }
 
         private void DrawWarning(SimulatedCreature creature, Vector2 size)
         {
-            Vector3 centre = creature.DrawnPosition(creatures.DrawBlend) + CreatureShape.BodyCentre;
+            Vector3 centre = creature.DrawnPosition(creatures.DrawBlend) + creature.Current.Body.Centre;
             Vector3 p = view.WorldToViewportPoint(centre);
             if (p.z > 0f && p.x >= 0f && p.x <= 1f && p.y >= 0f && p.y <= 1f)
             {
