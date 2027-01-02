@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 - Players can fight each other online. A strike takes 20 to 50 health, depending on your speed, and throws the other player away. A dart takes 6. After a knockout you have 2 seconds of peace.
 - Online matches for two or more players. Hold the lit tower, kill creatures, above all the marked one, and knock out other players. The first to 1500 points wins, or whoever has the most after 10 minutes. Tab shows everyone's points.
 
+- A short booster dash to the side: Q for left and E for right, on the ground, in the air or on a line. It moves you about 4 m and keeps your momentum, and is ready again after a second.
+
 ### Changed
 
 - If you joined from the main menu and the connection ends, you return there instead of continuing alone.

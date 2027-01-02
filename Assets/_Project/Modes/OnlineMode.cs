@@ -421,14 +421,15 @@ namespace Game.Modes
             page.Binding(1, "Look", "Mouse");
             page.Binding(2, "Hold a grapple line", "Right click");
             page.Binding(3, "Jump / hold to reel in", "Space");
-            page.Binding(4, "Dash left / right", "Q / E");
-            page.Binding(5, "Restart", "R");
-            page.Binding(6, "Toggle fullscreen", "F11");
+            page.Binding(4, "Restart", "R");
+            page.Binding(5, "Toggle fullscreen", "F11");
             if (creatures)
             {
-                page.Binding(7, "Strike an ember", "F");
-                page.Binding(8, "Shoot a dart", "Left click");
+                page.Binding(6, "Strike an ember", "F");
+                page.Binding(7, "Shoot a dart", "Left click");
             }
+
+            page.Binding(creatures ? 8 : 6, "Dash left / right", "Q / E");
 
             if (online)
             {

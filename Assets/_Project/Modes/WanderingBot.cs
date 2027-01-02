@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Game.Modes
 {
-    /// <summary>Plays for a person in tests with many clients: circles the city and swings on alternating lines.</summary>
+    /// <summary>Plays for a person in tests with many clients: circles the city, swings on alternating lines and dashes on and off them.</summary>
     public sealed class WanderingBot : ICommandSource
     {
         private const float CycleSeconds = 3f;
@@ -44,6 +44,8 @@ namespace Game.Modes
                 Yaw = Mathf.Atan2(heading.x, heading.z) * Mathf.Rad2Deg,
                 Aim = (heading + Vector3.up * 0.7f + right * (left ? -0.4f : 0.4f)).normalized,
                 Jump = phase is (>= 0.4f and < 1.1f) or (>= 1.8f and < 2.5f),
+                DashLeft = phase is >= 0.4f and < 0.5f,
+                DashRight = phase is >= 1.45f and < 1.55f,
                 GrappleLeft = left,
                 GrappleRight = phase is >= 1.6f and < 2.8f,
             };

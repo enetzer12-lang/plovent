@@ -12,61 +12,44 @@ namespace Game.Presentation
         private const float Length = 1.7f;
 
         private static readonly Color Flame = new(3f, 1.1f, 0.3f);
-        private static readonly Color Core = new(4f, 3.4f, 2.4f);
 
         private readonly LineRenderer flame;
-        private readonly LineRenderer core;
 
         public DashJet(Material material)
         {
-            flame = Plume("Dash flame", material, Flame, 0.34f);
-            core = Plume("Dash core", material, Core, 0.15f);
+            // Not a child of the body: other players are copies of it, and would copy a burning jet.
+            flame = new GameObject("Dash flame").AddComponent<LineRenderer>();
+            flame.sharedMaterial = material;
+            flame.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            flame.positionCount = 5;
+            flame.widthCurve = new AnimationCurve(new Keyframe(0f, 0.15f), new Keyframe(0.25f, 0.34f), new Keyframe(1f, 0f));
+            var block = new MaterialPropertyBlock();
+            block.SetColor("_BaseColor", Flame);
+            flame.SetPropertyBlock(block);
         }
 
         /// <param name="feet">Where the player is drawn.</param>
         /// <param name="strength">How much of the dash is left: 1 at its start, 0 without one.</param>
         public void Draw(Vector3 feet, in PlayerState state, float strength)
         {
-            flame.enabled = core.enabled = strength > 0f;
-            if (strength > 0f)
+            flame.enabled = strength > 0f;
+            if (flame.enabled)
             {
                 Vector3 nozzle = feet + Vector3.up * HipHeight - state.DashDirection * HipWidth;
-                Stretch(flame, nozzle, -state.DashDirection * (Length * strength));
-                Stretch(core, nozzle, -state.DashDirection * (Length * 0.55f * strength));
+                Vector3 along = -state.DashDirection * (Length * strength);
+                for (int i = 0; i < flame.positionCount; i++)
+                {
+                    flame.SetPosition(i, nozzle + along * (i / (flame.positionCount - 1f)));
+                }
             }
         }
 
         public void Destroy()
         {
-            foreach (LineRenderer plume in new[] { flame, core })
+            if (flame)
             {
-                if (plume)
-                {
-                    Object.Destroy(plume.gameObject);
-                }
+                Object.Destroy(flame.gameObject);
             }
-        }
-
-        private static void Stretch(LineRenderer plume, Vector3 from, Vector3 along)
-        {
-            for (int i = 0; i < plume.positionCount; i++)
-            {
-                plume.SetPosition(i, from + along * (i / (plume.positionCount - 1f)));
-            }
-        }
-
-        private static LineRenderer Plume(string name, Material material, Color colour, float width)
-        {
-            // Not a child of the body: other players are copies of it, and would copy a burning jet.
-            var plume = new GameObject(name).AddComponent<LineRenderer>();
-            plume.sharedMaterial = material;
-            plume.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            plume.positionCount = 5;
-            plume.widthCurve = new AnimationCurve(new Keyframe(0f, width * 0.5f), new Keyframe(0.25f, width), new Keyframe(1f, 0f));
-            var block = new MaterialPropertyBlock();
-            block.SetColor("_BaseColor", colour);
-            plume.SetPropertyBlock(block);
-            return plume;
         }
     }
 }
