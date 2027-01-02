@@ -170,6 +170,8 @@ namespace Game.Tests.PlayMode
                 Jump = random.Next(2) == 0,
                 GrappleLeft = random.Next(2) == 0,
                 GrappleRight = random.Next(2) == 0,
+                DashLeft = random.Next(4) == 0,
+                DashRight = random.Next(4) == 0,
             };
         }
 

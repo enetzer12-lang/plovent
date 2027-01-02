@@ -36,6 +36,9 @@ namespace Game.Sandbox.Borgo.Tests
             yield return ("jump", square, 2f, (t, _) => new PlayerCommand
                 { Move = t > 0.2f ? Vector2.right : default, Jump = t is > 0.6f and < 0.7f });
             yield return ("hop", square, 1.8f, (t, _) => new PlayerCommand { Jump = t is > 0.3f and < 0.4f });
+            yield return ("dash", square, 1.6f, (t, _) => new PlayerCommand { Move = Vector2.up, DashLeft = t is > 0.5f and < 0.6f });
+            yield return ("air-dash", square, 1.6f, (t, _) => new PlayerCommand
+                { Move = Vector2.up, Jump = t is > 0.3f and < 0.4f, DashRight = t is > 0.6f and < 0.7f });
             yield return ("roofs", new Vector3(-16, 16, 46), 2f, (t, _) => new PlayerCommand { Move = t > 0.5f ? Vector2.right : default });
             yield return ("reel", new Vector3(0, 12.6f, -15), 3.2f, (t, s) => CourierStage.AimAt(clock, s, new PlayerCommand
                 { Move = Vector2.up, Jump = t is > 0.4f and < 1.2f, GrappleLeft = t is > 0.4f and < 1.3f }));

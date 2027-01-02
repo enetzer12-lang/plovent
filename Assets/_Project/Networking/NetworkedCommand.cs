@@ -11,6 +11,8 @@ namespace Game.Networking
         public float Yaw;
         public Vector3 Aim;
         public bool Jump;
+        public bool DashLeft;
+        public bool DashRight;
         public bool GrappleLeft;
         public bool GrappleRight;
         public bool Strike;
@@ -24,6 +26,8 @@ namespace Game.Networking
             Yaw = command.Yaw,
             Aim = command.Aim,
             Jump = command.Jump,
+            DashLeft = command.DashLeft,
+            DashRight = command.DashRight,
             GrappleLeft = command.GrappleLeft,
             GrappleRight = command.GrappleRight,
             Strike = command.Strike,
@@ -38,6 +42,8 @@ namespace Game.Networking
             Yaw = Yaw,
             Aim = Aim,
             Jump = Jump,
+            DashLeft = DashLeft,
+            DashRight = DashRight,
             GrappleLeft = GrappleLeft,
             GrappleRight = GrappleRight,
             Strike = Strike,
@@ -51,6 +57,8 @@ namespace Game.Networking
         {
             NetworkedCommand merged = this;
             merged.Jump |= earlier.Jump;
+            merged.DashLeft |= earlier.DashLeft;
+            merged.DashRight |= earlier.DashRight;
             merged.GrappleLeft |= earlier.GrappleLeft;
             merged.GrappleRight |= earlier.GrappleRight;
             merged.Strike |= earlier.Strike;

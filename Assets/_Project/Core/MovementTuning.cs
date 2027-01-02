@@ -28,6 +28,14 @@ namespace Game.Core
         public float CoyoteTime = 0.1f;
         public float JumpBufferTime = 0.12f;
 
+        [Header("Dash")]
+        [Tooltip("How far a dash shifts the player sideways. Their own flight continues on top of it.")]
+        public float DashDistance = 4f;
+        [Tooltip("How long the shift takes. It starts fast and eases out.")]
+        public float DashTime = 0.25f;
+        [Tooltip("Time from one dash to the next. Keep it longer than the dash itself.")]
+        public float DashInterval = 1f;
+
         [Header("Air")]
         public float Gravity = 24f;
         public float AirAcceleration = 70f;

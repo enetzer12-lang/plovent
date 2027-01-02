@@ -28,6 +28,7 @@ namespace Game.Autoplay
             yield return ("gap", Gap);
             yield return ("launch", Launch);
             yield return ("framing", Framing);
+            yield return ("dash", Dash);
         }
 
         private static IEnumerator RunAndJump(AutoplayDriver driver)
@@ -178,6 +179,55 @@ namespace Game.Autoplay
             yield return driver.Until(() => driver.State.Velocity.y < 0f, 3f);
             driver.Check("top speed", driver.TopSpeed, 25f, 50f, "m/s");
             driver.Check("height", driver.Highest, 8f, 30f, "m");
+        }
+
+        /// <summary>A dash moves the player a few metres to the side, and leaves the flight as it was.</summary>
+        private static IEnumerator Dash(AutoplayDriver driver)
+        {
+            yield return driver.Begin("dash", StreetStart);
+            driver.Forward = true;
+            yield return driver.Wait(0.5f);
+            driver.DashLeft = true;
+            yield return MeasureDash(driver, "running", -1f);
+            driver.DashLeft = false;
+
+            yield return driver.Begin("dash", BelowBeam);
+            yield return Attach(driver);
+            driver.Jump = true;
+            yield return driver.Wait(0.5f);
+            driver.Line = driver.Jump = false;
+            yield return driver.Wait(0.1f);
+            driver.DashRight = true;
+            yield return MeasureDash(driver, "flying", 1f, true);
+            driver.Check("still in the air", driver.State.Grounded ? 0f : 1f, 1f, 1f, "");
+
+            // Too early for another one.
+            driver.DashRight = false;
+            driver.DashLeft = true;
+            float x = driver.Position.x;
+            yield return driver.Wait(0.2f);
+            driver.Check("second dash at once", Mathf.Abs(driver.Position.x - x), 0f, 0.3f, "m");
+        }
+
+        private static IEnumerator MeasureDash(AutoplayDriver driver, string where, float side, bool picture = false)
+        {
+            float x = driver.Position.x;
+            Vector2 before = FlatVelocity(driver);
+            yield return driver.Wait(0.08f);
+            driver.Check($"shift after 0.08 s, {where}", (driver.Position.x - x) * side, 1f, 3.2f, "m");
+            if (picture)
+            {
+                yield return driver.Screenshot("burst");
+            }
+
+            yield return driver.Wait(0.24f);
+            driver.Check($"whole shift, {where}", (driver.Position.x - x) * side, 3.7f, 4.3f, "m");
+            driver.Check($"change of velocity, {where}", (FlatVelocity(driver) - before).magnitude, 0f, 0.1f, "m/s");
+        }
+
+        private static Vector2 FlatVelocity(AutoplayDriver driver)
+        {
+            return new Vector2(driver.State.Velocity.x, driver.State.Velocity.z);
         }
 
         private static IEnumerator Attach(AutoplayDriver driver)

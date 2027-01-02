@@ -44,6 +44,7 @@ namespace Game.Gameplay
                 state.JumpBufferTimer = 0f;
             }
 
+            Vector3 dash = Dash(ref state, command, tuning, deltaTime);
             bool reeling = command.Jump && state.AnyLineAttached;
             float startSpeed = state.Velocity.magnitude;
             float awayLeft = 0f;
@@ -67,10 +68,13 @@ namespace Game.Gameplay
             state.Velocity = Vector3.ClampMagnitude(state.Velocity, tuning.MaxSpeed);
 
             Slide(ref state, world, deltaTime);
+            Shift(ref state, dash, world, deltaTime);
             FindGround(ref state, tuning, world);
 
             state.MoveInput = wish;
             state.JumpHeld = command.Jump;
+            state.DashLeftHeld = command.DashLeft;
+            state.DashRightHeld = command.DashRight;
             state.GrappleLeftHeld = command.GrappleLeft;
             state.GrappleRightHeld = command.GrappleRight;
             state.StrikeHeld = command.Strike;
@@ -86,6 +90,12 @@ namespace Game.Gameplay
         public static Vector3 Chest(in PlayerState state, MovementTuning tuning)
         {
             return state.Position + Vector3.up * tuning.ChestHeight;
+        }
+
+        /// <summary>How much of the current dash is left: 1 at its start, 0 without one.</summary>
+        public static float DashLeft(in PlayerState state, MovementTuning tuning)
+        {
+            return Mathf.Clamp01((state.DashTimer - tuning.DashInterval + tuning.DashTime) / tuning.DashTime);
         }
 
         /// <summary>Finds where a line fired now would attach. The crosshair uses the same rule.</summary>
@@ -126,6 +136,48 @@ namespace Game.Gameplay
                     Length = Mathf.Max(tuning.MinLineLength, Vector3.Distance(Chest(state, tuning), anchor)),
                 };
             }
+        }
+
+        /// <summary>Starts a dash if asked to, and returns how far the current one shifts the player in this step.</summary>
+        private static Vector3 Dash(ref PlayerState state, in PlayerCommand command, MovementTuning tuning, float deltaTime)
+        {
+            int side = (command.DashRight && !state.DashRightHeld ? 1 : 0) - (command.DashLeft && !state.DashLeftHeld ? 1 : 0);
+            if (side != 0 && state.DashTimer <= 0f)
+            {
+                state.DashTimer = tuning.DashInterval;
+                state.DashDirection = Quaternion.Euler(0f, command.Yaw, 0f) * new Vector3(side, 0f, 0f);
+            }
+
+            // The part flown after a given time is 1 - left * left, which starts fast and eases out. Taking the
+            // difference makes one long step end in the same place as two short ones: servers combine steps.
+            float before = DashLeft(state, tuning);
+            state.DashTimer = Mathf.Max(0f, state.DashTimer - deltaTime);
+            float after = DashLeft(state, tuning);
+            return state.DashDirection * (tuning.DashDistance * (before * before - after * after));
+        }
+
+        /// <summary>
+        /// Moves the body sideways without touching its velocity. So a dash never costs or adds momentum, also
+        /// when a wall stops it, and it cannot make a strike hit harder. A line lets out as much as it needs.
+        /// </summary>
+        private static void Shift(ref PlayerState state, Vector3 offset, IWorldQuery world, float deltaTime)
+        {
+            float distance = offset.magnitude;
+            if (distance < 0.00001f)
+            {
+                return;
+            }
+
+            if (state.Grounded)
+            {
+                // Along the slope, instead of into it or off it.
+                offset = Vector3.ProjectOnPlane(offset, state.GroundNormal).normalized * distance;
+            }
+
+            PlayerState moved = state;
+            moved.Velocity = offset / deltaTime;
+            Slide(ref moved, world, deltaTime);
+            state.Position = moved.Position;
         }
 
         private static void AccelerateOnGround(ref PlayerState state, Vector3 wish, MovementTuning tuning, float deltaTime)

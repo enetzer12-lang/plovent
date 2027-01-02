@@ -97,6 +97,26 @@
                     "priority": 0
                 },
                 {
+                    "name": "DashLeft",
+                    "type": "Button",
+                    "id": "4cfaa107-35a7-4eaa-9e7d-0f713c855921",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "DashRight",
+                    "type": "Button",
+                    "id": "60d1a00f-6cc1-4748-a020-fd53498d7c58",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
                     "name": "GrappleRight",
                     "type": "Button",
                     "id": "4137afed-f35f-4d9e-910a-91b0a3787cd2",
@@ -510,6 +530,50 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Crouch",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "50aaf404-1cc1-4b1f-a7a6-7f2f9ae8c7e4",
+                    "path": "<Keyboard>/q",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "DashLeft",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "33a352fc-6031-4bee-ae9c-f429b613cb5c",
+                    "path": "<Gamepad>/leftShoulder",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "DashLeft",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "54cbca9b-0cb9-412b-983e-5abee81527e5",
+                    "path": "<Keyboard>/e",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "DashRight",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "4db3977c-18c2-4c63-b988-2e9e0a892e47",
+                    "path": "<Gamepad>/rightShoulder",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "DashRight",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
