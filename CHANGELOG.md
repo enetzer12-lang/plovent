@@ -4,6 +4,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+### Added
+
+- A main menu when the game starts. Free Roam opens the city. Multiplayer asks for the address and password of a server, and says why if it cannot connect. The Esc menu leads back to it.
+- Players can fight each other online. A strike takes 20 to 50 health, depending on your speed, and throws the other player away. A dart takes 6. After a knockout you have 2 seconds of peace.
+
+### Changed
+
+- If you joined from the main menu and the connection ends, you return there instead of continuing alone.
+
 ## [0.4.0] - 2027-01-01
 
 A clearer screen: less text while you play, and everything else behind Esc.

@@ -119,6 +119,9 @@ namespace Game.Presentation
                 case CombatEventKind.DartFired:
                     ShowDart(happened.Player, happened.Position);
                     break;
+                case CombatEventKind.PlayerStruck:
+                    Scatter(happened.Position, 7, 8f);
+                    break;
                 case CombatEventKind.DartBlocked:
                     Scatter(happened.Position, 2, 4f);
                     break;

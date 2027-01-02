@@ -42,6 +42,7 @@ namespace Game.Networking
         private readonly PlayerSimulation players;
         private readonly CreatureSimulation creatures;
         private readonly HerdTimeline timeline;
+        private readonly OnlineDuels duels;
         private readonly List<NetworkedCreature> ghosts = new();
         private readonly Dictionary<EmberShot, Flight> flights = new();
         private readonly List<EmberShot> burnt = new();
@@ -63,6 +64,7 @@ namespace Game.Networking
             this.creatures = creatures;
             int size = creatures ? creatures.HerdSize : 0;
             timeline = new HerdTimeline(size, creatures ? creatures.Tuning : null, TickTime);
+            duels = new OnlineDuels(players, creatures ? creatures.Tuning : null, this);
             before = new CreatureState[size];
             after = new CreatureState[size];
             posed = new CreatureState[size];
@@ -80,6 +82,7 @@ namespace Game.Networking
             timeline.Clear();
             flights.Clear();
             noted.Clear();
+            duels.Clear();
             preparedTick = 0;
             announced = 0;
         }
@@ -116,8 +119,8 @@ namespace Game.Networking
         }
 
         /// <summary>
-        /// Call after a player has moved: everything the herd does to them in this step, and their strike. The
-        /// order is the same as in <see cref="CreatureSimulation"/>.
+        /// Call after a player has moved: everything the herd and other players do to them in this step, and
+        /// their strike. The order is the same as in <see cref="CreatureSimulation"/>.
         /// </summary>
         /// <param name="previous">The player before this step, or the same as the player if they were put back.</param>
         internal void Meet(ref PlayerState player, PlayerState previous, NetworkedPlayer self, uint tick, uint ticks, float deltaTime)
@@ -132,7 +135,7 @@ namespace Game.Networking
             timeline.CopyTo(before, start);
             CreatureContact.HoldOn(ref player, previous, before);
             CreatureCombat.StepPlayer(ref player, previous.StrikeHeld, tuning, deltaTime);
-            Fire(ref player, previous, self, deltaTime);
+            Fire(ref player, previous, self, tick, deltaTime);
             for (uint step = start + 1; step <= tick; step++)
             {
                 timeline.CopyTo(after, step);
@@ -151,10 +154,20 @@ namespace Game.Networking
                 }
             }
 
+            if (self.IsServer)
+            {
+                duels.Suffer(self, ref player, ref previous, tick);
+            }
+
+            // A weak point comes first. Otherwise friends who fight the same creature would only hit each other.
             if (CreatureContact.TryStrike(ref player, previous, after, tuning, players.Tuning,
                 out int struck, out int ember, out float power))
             {
                 Wound(self, struck, ember, power, after[struck]);
+            }
+            else if (duels.Strike(self, ref player, previous, tick, out Vector3 place))
+            {
+                Note(self, new CombatEvent(CombatEventKind.PlayerStruck, place, self.Shown));
             }
         }
 
@@ -280,14 +293,15 @@ namespace Game.Networking
             bool knockedOut = CreatureCombat.Hurt(ref player, velocity, damage, creatures.Tuning);
             if (knockedOut)
             {
-                player = previous = PlayerState.At(self.SpawnPoint);
+                player = previous = PlayerCombat.Return(self.SpawnPoint, creatures.Tuning);
+                self.Trail.Clear();
             }
 
             Note(self, new CombatEvent(knockedOut ? CombatEventKind.PlayerKnockedOut : CombatEventKind.PlayerHurt,
                 position, self.Shown, damage));
         }
 
-        private void Fire(ref PlayerState player, in PlayerState previous, NetworkedPlayer self, float deltaTime)
+        private void Fire(ref PlayerState player, in PlayerState previous, NetworkedPlayer self, uint tick, float deltaTime)
         {
             DartShot shot = CreatureContact.Shoot(ref player, previous, before, creatures.Tuning, players.Tuning, players.World, deltaTime);
             if (shot.Empty)
@@ -300,8 +314,13 @@ namespace Game.Networking
                 return;
             }
 
+            bool hitPlayer = duels.Shoot(self, player, previous, tick, ref shot);
             Note(self, new CombatEvent(CombatEventKind.DartFired, shot.End, self.Shown));
-            if (shot.Creature >= 0)
+            if (hitPlayer)
+            {
+                Note(self, new CombatEvent(CombatEventKind.PlayerStruck, shot.End, self.Shown));
+            }
+            else if (shot.Creature >= 0)
             {
                 if (self.IsServer)
                 {
@@ -403,6 +422,7 @@ namespace Game.Networking
             creatures.Pose(after);
             ShowDartsOfOthers();
             Announce(tick);
+            duels.Show(noted);
             foreach (CombatEvent happened in noted)
             {
                 creatures.Raise(happened);
@@ -423,33 +443,44 @@ namespace Game.Networking
             Vector3 shift = default;
             if (timeline.Newest != 0 && Netcode.InterpolationTick.IsValid && Now(out uint tick, out float blend))
             {
-                uint past = Netcode.InterpolationTick.TickIndexForValidTick;
-                float pastBlend = Netcode.Time.InterpolationTickFraction;
-                CarryLine(ref state.Right, ref shift);
-                CarryLine(ref state.Left, ref shift);
-                for (int i = 0; i < Size; i++)
-                {
-                    CreatureState then = Drawn(i, past, pastBlend);
-                    if (CreatureCombat.StandsOn(then, state))
-                    {
-                        shift = Drawn(i, tick, blend).ToWorld(then.ToLocal(position)) - position;
-                    }
-                }
-
-                void CarryLine(ref GrappleLine line, ref Vector3 moved)
-                {
-                    if (line.Attached && line.Creature > 0 && line.Creature <= Size)
-                    {
-                        Vector3 held = Drawn(line.Creature - 1, past, pastBlend).ToLocal(line.Anchor);
-                        Vector3 anchor = Drawn(line.Creature - 1, tick, blend).ToWorld(held);
-                        moved = anchor - line.Anchor;
-                        line.Anchor = anchor;
-                    }
-                }
+                shift = ShiftWithCreature(ref state, position, Netcode.InterpolationTick.TickIndexForValidTick,
+                    Netcode.Time.InterpolationTickFraction, tick, blend);
             }
 
             self.Shift = Vector3.Lerp(self.Shift, shift, 1f - Mathf.Exp(-ShiftRate * Time.deltaTime));
             return position + self.Shift;
+        }
+
+        /// <summary>
+        /// How far a creature took a player with it between two steps, if they held on to it or stood on it.
+        /// Their lines move along. The server uses it too, to judge a hit by what the attacker saw.
+        /// </summary>
+        internal Vector3 ShiftWithCreature(ref PlayerState state, Vector3 position, uint past, float pastBlend, uint tick, float blend)
+        {
+            Vector3 shift = default;
+            CarryLine(ref state.Right);
+            CarryLine(ref state.Left);
+            for (int i = 0; i < Size; i++)
+            {
+                CreatureState then = Drawn(i, past, pastBlend);
+                if (CreatureCombat.StandsOn(then, state))
+                {
+                    shift = Drawn(i, tick, blend).ToWorld(then.ToLocal(position)) - position;
+                }
+            }
+
+            return shift;
+
+            void CarryLine(ref GrappleLine line)
+            {
+                if (line.Attached && line.Creature > 0 && line.Creature <= Size)
+                {
+                    Vector3 held = Drawn(line.Creature - 1, past, pastBlend).ToLocal(line.Anchor);
+                    Vector3 anchor = Drawn(line.Creature - 1, tick, blend).ToWorld(held);
+                    shift = anchor - line.Anchor;
+                    line.Anchor = anchor;
+                }
+            }
         }
 
         /// <summary>A creature between the step before the given one and that step.</summary>

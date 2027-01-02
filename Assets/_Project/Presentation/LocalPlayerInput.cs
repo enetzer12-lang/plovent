@@ -62,10 +62,10 @@ namespace Game.Presentation
         }
 
         /// <summary>
-        /// Weak points have no collider. Without them the crosshair would measure to the wall behind, and a
-        /// dart, which starts beside the camera, would fly past the weak point.
+        /// Weak points and other players have no collider. Without them the crosshair would measure to the wall
+        /// behind, and a dart, which starts beside the camera, would fly past them.
         /// </summary>
-        private Vector3 Aim(bool atEmbers)
+        private Vector3 Aim(bool atTargets)
         {
             if (player == null)
             {
@@ -80,9 +80,17 @@ namespace Game.Presentation
             float distance = simulation.World.Raycast(origin, view.forward, AimDistance, out SurfaceHit hit)
                 ? hit.Distance
                 : AimDistance;
-            if (atEmbers && simulation.Creatures != null)
+            if (atTargets && simulation.Creatures != null)
             {
                 simulation.Creatures.TryFindEmberAhead(origin, view.forward, ref distance, out _, out _);
+                foreach (SimulatedPlayer other in simulation.Players)
+                {
+                    if (other != player)
+                    {
+                        PlayerCombat.IsAhead(origin, view.forward, other.Current.Position, simulation.Creatures.Tuning,
+                            simulation.Tuning, ref distance);
+                    }
+                }
             }
 
             return (origin + view.forward * distance - chest).normalized;

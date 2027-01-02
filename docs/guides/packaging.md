@@ -34,7 +34,7 @@ Every build is **smoke-tested**: the script launches the game, waits until the f
 
 ## Adding a scene to the game
 
-Add it to `BuildCommand.Scenes` and to the scene list in Unity's Build Profiles window. An EditMode test fails if the two differ. `Bootstrap` stays first, and it opens the second scene in the list. That is the one players see: the Borgo city for now.
+Add it to `BuildCommand.Scenes` and to the scene list in Unity's Build Profiles window. An EditMode test fails if the two differ. `Bootstrap` stays first, and the main menu in it opens the second scene in the list: the Borgo city for now.
 
 ## The one file players download
 
