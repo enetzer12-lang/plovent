@@ -438,14 +438,19 @@ namespace Game.Autoplay
         {
             const float strikeDistance = 3.5f;
             CreatureBody body = creature.Current.Body;
-            Vector3 outward = Vector3.ProjectOnPlane(body.Embers[ember], Vector3.up).normalized * 9f;
+
+            // From here, the straight way to the body leads past the weak point.
+            Vector3 aside = Vector3.ProjectOnPlane(body.Embers[ember], Vector3.up);
+            float chest = driver.Tuning.ChestHeight;
+            float share = (body.Embers[ember].y - chest) / (body.Centre.y - chest);
+            Vector3 outward = aside / (1f - share);
             float end = driver.Seconds + 2f;
             while (driver.Seconds < end && creature.Current.Alive)
             {
                 Vector3 place = creature.Current.ToWorld(outward);
                 driver.LookAt(new Vector3(place.x, driver.Position.y + 1.5f, place.z));
                 driver.Forward = true;
-                if (Vector3.ProjectOnPlane(place - driver.Position, Vector3.up).magnitude < 2f)
+                if (Vector3.ProjectOnPlane(place - driver.Position, Vector3.up).magnitude < 1f)
                 {
                     break;
                 }
