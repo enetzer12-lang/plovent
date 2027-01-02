@@ -41,6 +41,7 @@ Every hit cuts both lines and replaces the player's velocity. Nothing can hit th
 | `LoadoutRules` | Turns a player's loadout into their own numbers |
 | `CreatureShape` | Body measurements shared by colliders, rules and visuals |
 | `HerdView`, `CreatureView`, `CombatHud` | Read the state and draw |
+| `WeaponMarks` | Shows [what weapons really hit](loadouts.md#seeing-what-a-weapon-hits) |
 
 - **Creatures only walk on a graph of streets,** stored as points and links on the same object. They cannot reach players away from it, but their bolts reach roofs. After changing the city, run `BorgoCreatureTests`: it checks that a body fits everywhere on the graph.
 - **A line on a creature moves with it.** `CreatureSimulation` notices that a new anchor lies on a body, and carries it along every step. Players standing on the back are carried too.

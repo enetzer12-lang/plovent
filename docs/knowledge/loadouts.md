@@ -48,6 +48,18 @@ Players choose a weapon to strike with, one to fire and up to two perks, under [
 - **After changing shared numbers while the game runs, call `RefreshTuning`.** Otherwise the copies keep the old ones.
 - **Bots and autoplay do not use the stored choice,** and neither do tests in batch mode. Otherwise results would depend on the computer.
 
+## Seeing what a weapon hits
+
+[What it looks like](../screenshots/weapon-marks.jpg). `WeaponMarks` draws it for every player, from the same numbers as the rules. Blue has hit nothing, and gold has.
+
+- **A strike hits in all directions.** Everything within its reach of the chest counts, not only what the blade sweeps over. So a ball with a grid shows the reach, for as long as the strike can hit. The arc on it is only decoration.
+- **A shot leaves its way for 0.4 s and a mark where it ended for 0.8 s,** one for each projectile. A mark in the air is the end of the weapon's range. Both get wider with distance, so that they stay visible.
+- **Only the far side of the ball is drawn.** The lance reaches almost to the camera, and its near side would tint the whole screen.
+- **Do not read the depth texture in Borgo.** The city's own shader does not write to it, so walls and ground are missing there.
+- **A strike can hit in its first step.** Then `StrikeSpent` never looks false in between, and only a higher `StrikeTimer` tells that a new one began.
+
+`WeaponMarkTests` and the autoplay route `reach` check that the drawn size is the real one.
+
 **Add a weapon or perk:** extend the enum in `Loadout.cs` at its end and the limit in `Allowed`, add the numbers to `LoadoutTuning`, apply them in `LoadoutRules`, and describe it in `LoadoutForm`. A new melee weapon also needs a body in `CourierWeapon.Create`.
 
 **Test it online:** like [the herd](creatures-and-combat.md#online), with `-loadout Lance,Scatter,KeenEdge,DeepPouch` for each bot.

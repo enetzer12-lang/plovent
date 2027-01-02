@@ -11,13 +11,8 @@ namespace Game.Presentation
     {
         private const float WaveTime = 0.45f;
         private const float ShardTime = 1.1f;
-        private const int ArcPoints = 14;
-        private const float DartTime = 0.1f;
-        private const float ArmLength = 0.53f;
-        private const float ShoulderWidth = 0.2f;
 
         private static readonly Color Hot = new(1f, 0.2f, 0.15f);
-        private static readonly Color Steel = new(1f, 0.9f, 0.7f);
 
         [SerializeField] private PlayerSimulation players;
         [SerializeField] private CreatureSimulation creatures;
@@ -34,15 +29,13 @@ namespace Game.Presentation
         }
 
         private readonly Dictionary<SimulatedCreature, CreatureView> views = new();
-        private readonly Dictionary<SimulatedPlayer, LineRenderer> arcs = new();
         private readonly List<Shard> shards = new();
         private readonly List<(Transform ring, float started, float radius)> waves = new();
         private readonly Dictionary<int, Transform> bolts = new();
         private readonly List<int> finishedBolts = new();
-        private readonly List<(LineRenderer streak, SimulatedPlayer player, Vector3 end, float started)> darts = new();
         private MaterialPropertyBlock hot;
-        private MaterialPropertyBlock steel;
         private CreatureMeshes meshes;
+        private WeaponMarks marks;
 
         private void OnEnable()
         {
@@ -50,9 +43,7 @@ namespace Game.Presentation
             hot = new MaterialPropertyBlock();
             hot.SetColor("_BaseColor", Hot);
             hot.SetColor("_EmissionColor", Hot.linear * 5f);
-            steel = new MaterialPropertyBlock();
-            steel.SetColor("_BaseColor", Steel);
-            steel.SetColor("_EmissionColor", Steel.linear * 3f);
+            marks = new WeaponMarks(transform, players, creatures, glow);
             creatures.Happened += Show;
             ShowHerd();
         }
@@ -66,12 +57,11 @@ namespace Game.Presentation
             }
 
             views.Clear();
-            arcs.Clear();
             shards.Clear();
             waves.Clear();
             bolts.Clear();
-            darts.Clear();
             meshes.Destroy();
+            marks.Destroy();
         }
 
         private void ShowHerd()
@@ -93,6 +83,7 @@ namespace Game.Presentation
 
         private void Show(CombatEvent happened)
         {
+            marks.Note(happened);
             switch (happened.Kind)
             {
                 case CombatEventKind.HerdArrived:
@@ -115,9 +106,6 @@ namespace Game.Presentation
                     Wave(happened.Position, Quaternion.identity, radius);
                     Wave(happened.Position, Quaternion.Euler(70f, 0f, 0f), radius);
                     Wave(happened.Position, Quaternion.Euler(0f, 0f, 70f), radius);
-                    break;
-                case CombatEventKind.DartFired:
-                    ShowDart(happened.Player, happened.Position);
                     break;
                 case CombatEventKind.PlayerStruck:
                     Scatter(happened.Position, 7, 8f);
@@ -205,11 +193,7 @@ namespace Game.Presentation
             }
 
             DrawBolts();
-            DrawDarts();
-            foreach (SimulatedPlayer player in players.Players)
-            {
-                DrawStrike(player);
-            }
+            marks.Draw();
         }
 
         private void DrawBolts()
@@ -242,74 +226,6 @@ namespace Game.Presentation
             }
 
             finishedBolts.Clear();
-        }
-
-        private void ShowDart(SimulatedPlayer player, Vector3 end)
-        {
-            var streak = new GameObject("Dart").AddComponent<LineRenderer>();
-            streak.transform.SetParent(transform, false);
-            streak.sharedMaterial = glow;
-            streak.SetPropertyBlock(steel);
-            streak.startWidth = 0.02f;
-            streak.endWidth = 0.03f * Mathf.Sqrt(creatures.TuningOf(player.Current).DartDamage);
-            darts.Add((streak, player, end, Time.time));
-        }
-
-        /// <summary>The dart has already hit. Its streak runs after it, from the wrist to where it ended.</summary>
-        private void DrawDarts()
-        {
-            for (int i = darts.Count - 1; i >= 0; i--)
-            {
-                (LineRenderer streak, SimulatedPlayer player, Vector3 end, float started) = darts[i];
-                float part = (Time.time - started) / DartTime;
-                if (part >= 1f)
-                {
-                    Destroy(streak.gameObject);
-                    darts.RemoveAt(i);
-                    continue;
-                }
-
-                Vector3 chest = player.DrawnPosition(PlayerSimulation.DrawBlend) + Vector3.up * players.Tuning.ChestHeight;
-                Vector3 aim = (end - chest).normalized;
-
-                // The launcher is on the left wrist, because the right hand holds the line.
-                Vector3 wrist = chest + aim * ArmLength - Vector3.Cross(Vector3.up, aim).normalized * ShoulderWidth;
-                streak.SetPosition(0, Vector3.Lerp(wrist, end, part));
-                streak.SetPosition(1, end);
-            }
-        }
-
-        /// <summary>A bright arc that sweeps around the striking player.</summary>
-        private void DrawStrike(SimulatedPlayer player)
-        {
-            if (!arcs.TryGetValue(player, out LineRenderer arc))
-            {
-                arc = new GameObject("Strike").AddComponent<LineRenderer>();
-                arc.transform.SetParent(transform, false);
-                arc.sharedMaterial = glow;
-                arc.positionCount = ArcPoints;
-                arc.widthCurve = new AnimationCurve(new Keyframe(0f, 0f), new Keyframe(0.8f, 0.34f), new Keyframe(1f, 0.05f));
-                arcs.Add(player, arc);
-            }
-
-            PlayerState state = player.Current;
-            CreatureTuning tuning = creatures.TuningOf(state);
-            float part = (tuning.StrikeTime - state.StrikeTimer) / tuning.StrikeActiveTime;
-            arc.enabled = state.StrikeTimer > 0f && part < 1f;
-            if (!arc.enabled)
-            {
-                return;
-            }
-
-            Vector3 flight = Vector3.ProjectOnPlane(state.Velocity, Vector3.up);
-            Vector3 ahead = state.MoveInput.sqrMagnitude > 0.01f ? state.MoveInput : flight.sqrMagnitude > 0.1f ? flight : Vector3.forward;
-            Quaternion plane = Quaternion.LookRotation(ahead) * Quaternion.Euler(0f, 0f, 24f);
-            Vector3 centre = player.DrawnPosition(PlayerSimulation.DrawBlend) + Vector3.up * players.Tuning.ChestHeight;
-            for (int i = 0; i < ArcPoints; i++)
-            {
-                float angle = Mathf.Lerp(-120f, 120f, part) - (ArcPoints - 1 - i) * 7f;
-                arc.SetPosition(i, centre + plane * (Quaternion.Euler(0f, angle, 0f) * Vector3.forward * (tuning.StrikeReach * 0.8f)));
-            }
         }
     }
 }

@@ -35,6 +35,7 @@ namespace Game.Autoplay
             yield return ("darts", Darts);
             yield return ("heavy-bolt", HeavyBolt);
             yield return ("scatter", Scatter);
+            yield return ("reach", Reach);
             yield return ("charge", Charge);
             yield return ("reckless", Reckless);
             yield return ("hunt", Hunt);
@@ -218,6 +219,26 @@ namespace Game.Autoplay
             yield return Press(driver, creature, 1);
             driver.Check("damage of a shot from afar", before - creature.Current.Embers[CreatureShape.ThroatEmber], 3f, 9f, "");
             driver.Check("shots used", driver.State.DartsUsed, 1f, 1f, "");
+        }
+
+        /// <summary>What a strike shows has to be what it can hit.</summary>
+        private IEnumerator Reach(AutoplayDriver driver)
+        {
+            Vector3 start = UnityEngine.Object.FindAnyObjectByType<PrototypeSession>().SpawnPoint;
+            foreach (MeleeWeapon weapon in new[] { MeleeWeapon.TwinBlades, MeleeWeapon.Lance, MeleeWeapon.Maul })
+            {
+                yield return driver.Begin($"reach-{weapon}".ToLowerInvariant(), start, new Loadout { Melee = weapon });
+                float reach = simulation.TuningOf(driver.State).StrikeReach;
+                driver.Strike = true;
+                yield return driver.Until(() => driver.State.StrikeTimer > 0f, 0.2f);
+                yield return driver.Wait(0.08f);
+                Renderer ball = GameObject.Find("Strike reach").GetComponent<Renderer>();
+                driver.Check("shown while it can hit", ball.enabled ? ball.bounds.extents.y : 0f, reach - 0.05f, reach + 0.05f, "m");
+                yield return driver.Screenshot("ready");
+                driver.Strike = false;
+                yield return driver.Wait(0.5f);
+                driver.Check("shown after that", ball.enabled ? 1f : 0f, 0f, 0f, "");
+            }
         }
 
         private static IEnumerator Press(AutoplayDriver driver, SimulatedCreature creature, int times)

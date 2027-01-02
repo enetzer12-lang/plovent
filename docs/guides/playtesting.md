@@ -30,7 +30,7 @@ It starts the real game and plays set routes through a simulated keyboard and mo
 
 - Runs are repeatable: the same build gives the same numbers on any frame rate.
 - The game window takes the focus for a few seconds while it runs.
-- Routes are in `GrappleRoutes.cs` and `CreatureRoutes.cs` in `Assets/_Project/Autoplay/`. The `controls` route checks Esc and captures the menu and the resumed game. It and the creature routes `patrol`, `stomp`, `bolts`, `darts`, `heavy-bolt`, `scatter`, `charge`, `reckless` and `hunt` need `--scene Assets/_Project/Prototypes/Borgo/Borgo.unity`. Run each creature route separately with `--route` so it starts with a fresh herd. Use the default grapple scene for the street, gap and launch routes. Their targets describe agreed behaviour, so changing one is a design decision.
+- Routes are in `GrappleRoutes.cs` and `CreatureRoutes.cs` in `Assets/_Project/Autoplay/`. The `controls` route checks Esc and captures the menu and the resumed game. It and the creature routes `patrol`, `stomp`, `bolts`, `darts`, `heavy-bolt`, `scatter`, `reach`, `charge`, `reckless` and `hunt` need `--scene Assets/_Project/Prototypes/Borgo/Borgo.unity`. Run each creature route separately with `--route` so it starts with a fresh herd. Use the default grapple scene for the street, gap and launch routes. Their targets describe agreed behaviour, so changing one is a design decision.
 - Only playtest builds contain the autopilot. `build` fails if it ends up anywhere else.
 
 Autoplay does not publish a merge status. `verify` remains the required check.
