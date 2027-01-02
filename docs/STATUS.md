@@ -20,4 +20,6 @@ Borgo can also be played online by up to 8 people, with a shared password, on a 
 
 **Known breakage:** none.
 
+**Universe and story:** [the world in one page](knowledge/world/overview.md). Nothing of the story mode is built yet.
+
 **Open decisions:** the game's real name.
