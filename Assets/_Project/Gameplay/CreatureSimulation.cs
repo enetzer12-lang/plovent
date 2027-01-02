@@ -62,6 +62,12 @@ namespace Game.Gameplay
         DartBlocked,
         OutOfDarts,
 
+        /// <summary>A player hit another player. The player of the event is the attacker.</summary>
+        PlayerStruck,
+
+        /// <summary>A player knocked out another player. The player of the event is the attacker.</summary>
+        PlayerDefeated,
+
         /// <summary>Other creatures are shown now, because the player joined or left a server.</summary>
         HerdReplaced,
     }
